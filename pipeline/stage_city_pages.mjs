@@ -36,7 +36,10 @@ export function planCityPages(cityRoot, sourceCommit) {
   const metro = fs.existsSync(metroPath) ? readJson(metroPath) : null;
   const indexPath = path.join(root, 'index.json');
   const index = fs.existsSync(indexPath) ? readJson(indexPath) : null;
-  const cityId = metro?.id || index?.id;
+  const districtManifests = fs.readdirSync(root, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(root, entry.name, 'manifest.json')))
+    .map(entry => readJson(path.join(root, entry.name, 'manifest.json')));
+  const cityId = metro?.id || index?.id || districtManifests[0]?.id?.split('/').slice(0, 4).join('/');
   if (!cityId || cityId.split('/').length !== 4) throw new Error(`Missing city ID in ${root}`);
   const files = new Map();
 
@@ -99,7 +102,7 @@ export function planCityPages(cityRoot, sourceCommit) {
       include(base, 'manifest.json', jsonText({ ...manifest, layers }));
     }
   } else {
-    const districts = index?.districts?.filter(region => region.status === 'ready') || [];
+    const districts = districtManifests;
     if (!districts.length) throw new Error(`No ready districts in ${cityId}`);
     for (const region of districts) {
       const base = districtDirectory(region.id);
