@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 
@@ -21,6 +22,21 @@ def photo_url(photo):
     return None
 
 
+def documented_agl(photo):
+    """Retain explicitly stated heights above ground; never convert ASL here."""
+    if not isinstance(photo, dict) or not photo_url(photo):
+        return None
+    for key in ("estimatedAGLM", "cameraHeightAGLM", "heightAboveGroundM", "heightAGLM", "cameraAglM", "cameraAGLM", "aglM"):
+        value = photo.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 100:
+            return {
+                "url": photo_url(photo), "statedAGLM": value, "sourceField": key,
+                "viewpoint": photo.get("viewpoint", photo.get("cameraView")),
+                "heightEvidence": photo.get("altitudeEvidence", photo.get("heightEvidence", photo.get("viewHeightEvidence"))),
+            }
+    return None
+
+
 def sync_city(city_dir):
     metro = read_json(city_dir / "metro.json")
     destination = city_dir / "photo-audit.json"
@@ -29,6 +45,8 @@ def sync_city(city_dir):
     photo_urls = set()
     references = 0
     with_photos = 0
+    low_height_evidence = {}
+    tall_model_triangles = {}
     for region_id in metro["districts"]:
         slug = region_id.rsplit("/", 1)[-1]
         region_dir = city_dir / slug
@@ -39,10 +57,15 @@ def sync_city(city_dir):
             dossier_path = region_dir / "building" / (landmark["id"] + ".json")
             dossier = read_json(dossier_path)
             audit = dossier["architecturalAudit"]
+            if landmark.get("tallBuildingRank") is not None:
+                tall_model_triangles[landmark["tallBuildingRank"]] = dossier.get("modelArtifact", {}).get("triangles")
             photos = audit.get("photoReferences") or []
             refs = audit.get("referenceSources") or []
             urls = {url for photo in photos if (url := photo_url(photo))}
             photo_urls.update(urls)
+            for photo in photos:
+                if evidence := documented_agl(photo):
+                    low_height_evidence[evidence["url"]] = evidence
             references += len(photos)
             with_photos += bool(photos)
             landmarks.append({
@@ -85,6 +108,10 @@ def sync_city(city_dir):
             "photoReferenceRecords": references,
             "distinctPhotoReferenceUrls": len(photo_urls),
         },
+        "cameraAltitudeEvidence": {
+            "method": "Unique source photographs with an explicitly recorded numeric above-ground height at or below 100m. Includes approximate or bounded observations where the source dossier says so; these are not necessarily drone photographs or calibrated measurements.",
+            "atOrBelow100m": list(low_height_evidence.values()),
+        },
         "metropolitanContext": {
             "candidateFootprints": stats.get("inputFootprints", stats["buildingsCount"]),
             "validCompiledBuildingFootprints": stats["buildingsCount"],
@@ -103,6 +130,19 @@ def sync_city(city_dir):
         tall = read_json(inventory)
         ranks = {lm["tallBuildingRank"] for d in districts for lm in d["landmarks"] if lm["tallBuildingRank"] is not None}
         result["tallBuildingCoverage"] = {"inventory": inventory.name, "thresholdM": tall["thresholdM"], "confirmedBuildings": tall["count"], "registeredRanks": len(ranks)}
+        measured_triangles = [count for count in tall_model_triangles.values() if isinstance(count, int) and count > 0]
+        if measured_triangles:
+            result["tallBuildingCoverage"]["modelTriangleRange"] = [min(measured_triangles), max(measured_triangles)]
+            result["tallBuildingCoverage"]["modelsAtLeast25000Triangles"] = sum(count >= 25000 for count in measured_triangles)
+        if "completedCount" in tall:
+            result["tallBuildingCoverage"]["completedBuildings"] = tall["completedCount"]
+            result["tallBuildingCoverage"]["toppedOutUnderConstruction"] = tall["toppedOutCount"]
+        level_review = city_dir / "tall-building-level-review.json"
+        if level_review.is_file():
+            reviewed = read_json(level_review)
+            result["tallBuildingCoverage"]["levelOnlyReview"] = {"file": level_review.name,
+                **{key: reviewed[key] for key in ("sourceCount", "independentSites", "belowThreshold",
+                   "unconfirmedConstruction", "unconfirmedHeight", "additionalConfirmedTowers")}}
     destination.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"{destination}: {len(districts)} districts, {stats['landmarksCount']} landmarks, {references} photo references")
 

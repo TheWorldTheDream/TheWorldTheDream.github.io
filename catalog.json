@@ -2,7 +2,7 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2026-12-31T16:27:36.336Z",
+  "updatedAt": "2026-12-31T17:00:10.232Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "submodules": {
     "asia/china/zhejiang/hangzhou": {
@@ -26,8 +26,14 @@
     "north-america/united-states/california/san-francisco": {
       "repo": "TheWorldTheDream/north-america-united-states-california-san-francisco",
       "branch": "main",
-      "commit": "10e551155f3fe228996e6c7575fc71dc5dbf4064",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064"
+      "commit": "b761f3ad6b9955b04991a8ac99afa5eb8c99417f",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f"
+    },
+    "oceania/australia/new-south-wales/sydney": {
+      "repo": "TheWorldTheDream/oceania-australia-new-south-wales-sydney",
+      "branch": "main",
+      "commit": "d5811ff2e5825c4805ba35c4ee05b51fe0b63c99",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99"
     }
   },
   "regions": [
@@ -423,7 +429,7 @@
           "water": 10732,
           "roads": 710092,
           "buildingsLow": 249904,
-          "buildingsMid": 8072508
+          "buildingsMid": 589520
         },
         "triangles": {
           "terrainLow": 6652,
@@ -431,10 +437,8 @@
           "water": 208,
           "roads": 7068,
           "buildingsLow": 2725,
-          "buildingsMid": 82238
-        },
-        "refinedHighRiseCount": 9,
-        "unmodeledOver100mCount": 0
+          "buildingsMid": 7689
+        }
       },
       "tags": [
         "threejs",
@@ -637,23 +641,22 @@
       ],
       "stats": {
         "buildingsCount": 285,
-        "buildingsMidCount": 273,
-        "landmarkCutouts": 12,
+        "buildingsMidCount": 274,
+        "landmarkCutouts": 11,
         "landmarksCount": 3,
         "heightSources": {
-          "osm": 66,
+          "osm": 68,
           "dsm": 102,
-          "typology": 115,
-          "reference": 2
+          "typology": 115
         },
         "buildingArchetypes": {
           "modern_curtain_tower": 70,
           "commercial_mall": 6,
           "academic_campus": 27,
           "residential_balcony_tower": 156,
+          "civic_arena_hub": 2,
           "industrial_depot": 2,
-          "jiangnan_heritage": 11,
-          "civic_arena_hub": 1
+          "jiangnan_heritage": 11
         },
         "maxBuildingHeightM": 350,
         "elevationRangeM": [
@@ -666,7 +669,7 @@
           "water": 8924,
           "roads": 565088,
           "buildingsLow": 572604,
-          "buildingsMid": 28111504
+          "buildingsMid": 1465336
         },
         "triangles": {
           "terrainLow": 5660,
@@ -674,10 +677,8 @@
           "water": 170,
           "roads": 5618,
           "buildingsLow": 6204,
-          "buildingsMid": 285359
-        },
-        "refinedHighRiseCount": 18,
-        "unmodeledOver100mCount": 0
+          "buildingsMid": 19635
+        }
       },
       "tags": [
         "threejs",
@@ -1700,7 +1701,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/civic-plaza",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/civic-plaza",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/civic-plaza",
       "manifest": "manifest.json",
       "bounds": [
         -122.4214,
@@ -1780,7 +1781,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/ferry-building",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/ferry-building",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/ferry-building",
       "manifest": "manifest.json",
       "bounds": [
         -122.3995,
@@ -1864,7 +1865,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/golden-gate-south",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/golden-gate-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/golden-gate-south",
       "manifest": "manifest.json",
       "bounds": [
         -122.481,
@@ -1943,7 +1944,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/lombard-street",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/lombard-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/lombard-street",
       "manifest": "manifest.json",
       "bounds": [
         -122.41975,
@@ -2021,7 +2022,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/market-van-ness",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/market-van-ness",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/market-van-ness",
       "manifest": "manifest.json",
       "bounds": [
         -122.4202,
@@ -2103,7 +2104,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/montgomery-market",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/montgomery-market",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/montgomery-market",
       "manifest": "manifest.json",
       "bounds": [
         -122.4055,
@@ -2182,7 +2183,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/pier-39",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/pier-39",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/pier-39",
       "manifest": "manifest.json",
       "bounds": [
         -122.414,
@@ -2263,7 +2264,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/rincon-hill",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/rincon-hill",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/rincon-hill",
       "manifest": "manifest.json",
       "bounds": [
         -122.392,
@@ -2344,7 +2345,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/russian-hill",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/russian-hill",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/russian-hill",
       "manifest": "manifest.json",
       "bounds": [
         -122.4137,
@@ -2422,7 +2423,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/salesforce-transbay",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/salesforce-transbay",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/salesforce-transbay",
       "manifest": "manifest.json",
       "bounds": [
         -122.3995,
@@ -2503,7 +2504,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/transamerica",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/transamerica",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/transamerica",
       "manifest": "manifest.json",
       "bounds": [
         -122.4055,
@@ -2586,7 +2587,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/union-square",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/union-square",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/union-square",
       "manifest": "manifest.json",
       "bounds": [
         -122.4119,
@@ -2669,7 +2670,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/yerba-buena",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064/yerba-buena",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/yerba-buena",
       "manifest": "manifest.json",
       "bounds": [
         -122.4065,
@@ -2727,6 +2728,2197 @@
           "roads": 1950,
           "buildingsLow": 6257,
           "buildingsMid": 13682
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/australia-square-wynyard",
+      "name": "悉尼 · 澳大利亚广场与温亚德",
+      "nameEn": "Sydney — Australia Square / Wynyard",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "australia-square-wynyard",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/australia-square-wynyard",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/australia-square-wynyard",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2062,
+        -33.8664,
+        151.21065,
+        -33.8647
+      ],
+      "origin": {
+        "lon": 151.208425,
+        "lat": -33.86555,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 44,
+        "buildingsMidCount": 38,
+        "landmarkCutouts": 6,
+        "landmarksCount": 6,
+        "landmarkBuildingsCount": 6,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 34,
+          "dsm": 0,
+          "typology": 4,
+          "reference": 6
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 28,
+          "civic_arena_hub": 10
+        },
+        "maxBuildingHeightM": 170,
+        "elevationRangeM": [
+          5.9434,
+          23.4926
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 20216,
+          "buildingsLow": 105032,
+          "buildingsMid": 260012
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 272,
+          "buildingsLow": 1139,
+          "buildingsMid": 3382
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/barangaroo-south",
+      "name": "悉尼市 · 巴兰加鲁南部滨水商务区",
+      "nameEn": "Sydney, New South Wales — Barangaroo South",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "barangaroo-south",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/barangaroo-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/barangaroo-south",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.199,
+        -33.8679,
+        151.20335,
+        -33.8603
+      ],
+      "origin": {
+        "lon": 151.201175,
+        "lat": -33.8641,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 76,
+        "buildingsMidCount": 68,
+        "landmarkCutouts": 8,
+        "landmarksCount": 8,
+        "landmarkBuildingsCount": 8,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 40,
+          "dsm": 0,
+          "typology": 25,
+          "reference": 11
+        },
+        "buildingArchetypes": {
+          "commercial_mall": 5,
+          "residential_balcony_tower": 8,
+          "modern_curtain_tower": 49,
+          "industrial_depot": 6
+        },
+        "maxBuildingHeightM": 271.3,
+        "elevationRangeM": [
+          0.03,
+          20.9747
+        ],
+        "bytes": {
+          "terrainLow": 184560,
+          "terrainMid": 804980,
+          "water": 2204,
+          "roads": 66676,
+          "buildingsLow": 204876,
+          "buildingsMid": 352292
+        },
+        "triangles": {
+          "terrainLow": 4342,
+          "terrainMid": 21312,
+          "water": 21,
+          "roads": 634,
+          "buildingsLow": 2254,
+          "buildingsMid": 4651
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/bathurst-street",
+      "name": "悉尼 · 巴瑟斯特街高层建筑群",
+      "nameEn": "Sydney — Bathurst Street",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "bathurst-street",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/bathurst-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/bathurst-street",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2049,
+        -33.8763,
+        151.2092,
+        -33.8742
+      ],
+      "origin": {
+        "lon": 151.20705,
+        "lat": -33.87525,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 63,
+        "buildingsMidCount": 52,
+        "landmarkCutouts": 11,
+        "landmarksCount": 11,
+        "landmarkBuildingsCount": 11,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 63
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 2,
+          "office_mixed_use": 35,
+          "residential_balcony_tower": 7,
+          "academic_campus": 5,
+          "industrial_depot": 2,
+          "jiangnan_heritage": 1
+        },
+        "maxBuildingHeightM": 235.7,
+        "elevationRangeM": [
+          11.4047,
+          26.6665
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 26460,
+          "buildingsLow": 147844,
+          "buildingsMid": 288820
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 374,
+          "buildingsLow": 1608,
+          "buildingsMid": 3669
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/capitol-sydney-central",
+      "name": "悉尼 · 海市场与国会剧院",
+      "nameEn": "Sydney · Haymarket & Capitol Theatre",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "capitol-sydney-central",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/capitol-sydney-central",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/capitol-sydney-central",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2036,
+        -33.8822,
+        151.2092,
+        -33.8795
+      ],
+      "origin": {
+        "lon": 151.2064,
+        "lat": -33.880849999999995,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 67,
+        "buildingsMidCount": 63,
+        "landmarkCutouts": 4,
+        "landmarksCount": 4,
+        "landmarkBuildingsCount": 4,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 67
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 23,
+          "industrial_depot": 29,
+          "jiangnan_heritage": 3,
+          "residential_balcony_tower": 5,
+          "academic_campus": 2,
+          "civic_arena_hub": 1
+        },
+        "maxBuildingHeightM": 152.3,
+        "elevationRangeM": [
+          2.6873,
+          20.8903
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 66172,
+          "buildingsLow": 157220,
+          "buildingsMid": 275416
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 940,
+          "buildingsLow": 1711,
+          "buildingsMid": 3494
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/central-park-uts",
+      "name": "悉尼 · 中央公园与悉尼科技大学",
+      "nameEn": "Sydney · Central Park and UTS",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "central-park-uts",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/central-park-uts",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/central-park-uts",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.1998,
+        -33.8858,
+        151.2022,
+        -33.8828
+      ],
+      "origin": {
+        "lon": 151.201,
+        "lat": -33.8843,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 45,
+        "buildingsMidCount": 42,
+        "landmarkCutouts": 3,
+        "landmarksCount": 3,
+        "landmarkBuildingsCount": 3,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 25,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 20
+        },
+        "buildingArchetypes": {
+          "academic_campus": 23,
+          "modern_curtain_tower": 4,
+          "residential_balcony_tower": 9,
+          "commercial_mall": 6
+        },
+        "maxBuildingHeightM": 121,
+        "elevationRangeM": [
+          9.3769,
+          19.3251
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 22940,
+          "buildingsLow": 110132,
+          "buildingsMid": 217064
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 304,
+          "buildingsLow": 1197,
+          "buildingsMid": 2740
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/central-station-atlassian",
+      "name": "悉尼 · 中央车站与 Atlassian Central",
+      "nameEn": "Sydney · Central Station and Atlassian Central",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "central-station-atlassian",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/central-station-atlassian",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/central-station-atlassian",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2036,
+        -33.8847,
+        151.2075,
+        -33.8822
+      ],
+      "origin": {
+        "lon": 151.20555000000002,
+        "lat": -33.883449999999996,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 27,
+        "buildingsMidCount": 24,
+        "landmarkCutouts": 3,
+        "landmarksCount": 2,
+        "landmarkBuildingsCount": 2,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 7,
+          "dsm": 0,
+          "typology": 3,
+          "reference": 17
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 5,
+          "academic_campus": 14,
+          "commercial_mall": 3,
+          "residential_balcony_tower": 1,
+          "civic_arena_hub": 1
+        },
+        "maxBuildingHeightM": 182.6,
+        "elevationRangeM": [
+          11.9805,
+          22.2864
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 25492,
+          "buildingsLow": 76004,
+          "buildingsMid": 130472
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 334,
+          "buildingsLow": 828,
+          "buildingsMid": 1586
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/circular-quay-east",
+      "name": "悉尼 · 环形码头东岸（歌剧院与皇家植物园）",
+      "nameEn": "Sydney — Circular Quay East / Bennelong Point",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "circular-quay-east",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/circular-quay-east",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/circular-quay-east",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.21065,
+        -33.8641,
+        151.2194,
+        -33.8527
+      ],
+      "origin": {
+        "lon": 151.215025,
+        "lat": -33.8584,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 85,
+        "buildingsMidCount": 76,
+        "landmarkCutouts": 9,
+        "landmarksCount": 8,
+        "landmarkBuildingsCount": 8,
+        "heightSources": {
+          "osm": 51,
+          "dsm": 0,
+          "typology": 4,
+          "reference": 30
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 6,
+          "residential_balcony_tower": 12,
+          "civic_arena_hub": 41,
+          "industrial_depot": 13,
+          "commercial_mall": 4
+        },
+        "maxBuildingHeightM": 227,
+        "elevationRangeM": [
+          -2.5515,
+          27.2875
+        ],
+        "bytes": {
+          "terrainLow": 171288,
+          "terrainMid": 599576,
+          "water": 5556,
+          "roads": 109284,
+          "buildingsLow": 247924,
+          "buildingsMid": 365832
+        },
+        "triangles": {
+          "terrainLow": 3412,
+          "terrainMid": 14609,
+          "water": 97,
+          "roads": 1060,
+          "buildingsLow": 2743,
+          "buildingsMid": 4678
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/circular-quay-west-bridge-street",
+      "name": "悉尼市 · 环形码头西与Bridge Street金融区",
+      "nameEn": "Sydney, New South Wales — Circular Quay West · Bridge Street",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "circular-quay-west-bridge-street",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/circular-quay-west-bridge-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/circular-quay-west-bridge-street",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2075,
+        -33.8647,
+        151.21065,
+        -33.8616
+      ],
+      "origin": {
+        "lon": 151.209075,
+        "lat": -33.86315,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 59,
+        "buildingsMidCount": 46,
+        "landmarkCutouts": 13,
+        "landmarksCount": 12,
+        "landmarkBuildingsCount": 12,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 36,
+          "dsm": 0,
+          "typology": 10,
+          "reference": 13
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 32,
+          "commercial_mall": 9,
+          "residential_balcony_tower": 4,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 263.1,
+        "elevationRangeM": [
+          1.8534,
+          17.452
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 37684,
+          "buildingsLow": 166120,
+          "buildingsMid": 297376
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 532,
+          "buildingsLow": 1829,
+          "buildingsMid": 3882
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/darling-harbour",
+      "name": "悉尼 · 达令港",
+      "nameEn": "Sydney · Darling Harbour",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "darling-harbour",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/darling-harbour",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darling-harbour",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.1975,
+        -33.8763,
+        151.2036,
+        -33.8679
+      ],
+      "origin": {
+        "lon": 151.20055,
+        "lat": -33.8721,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 76,
+        "buildingsMidCount": 70,
+        "landmarkCutouts": 6,
+        "landmarksCount": 6,
+        "landmarkBuildingsCount": 6,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 35,
+          "dsm": 0,
+          "typology": 1,
+          "reference": 40
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 7,
+          "modern_curtain_tower": 26,
+          "jiangnan_heritage": 4,
+          "industrial_depot": 1,
+          "commercial_mall": 2,
+          "academic_campus": 30
+        },
+        "maxBuildingHeightM": 166.7,
+        "elevationRangeM": [
+          -0.2885,
+          18.9669
+        ],
+        "bytes": {
+          "terrainLow": 265360,
+          "terrainMid": 1100928,
+          "water": 3336,
+          "roads": 285084,
+          "buildingsLow": 319052,
+          "buildingsMid": 398132
+        },
+        "triangles": {
+          "terrainLow": 5964,
+          "terrainMid": 28510,
+          "water": 48,
+          "roads": 2818,
+          "buildingsLow": 3592,
+          "buildingsMid": 5223
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/darling-square-haymarket",
+      "name": "悉尼市 · Darling Square与干草市场",
+      "nameEn": "Sydney, New South Wales — Darling Square · Haymarket",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "darling-square-haymarket",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/darling-square-haymarket",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darling-square-haymarket",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2006,
+        -33.8822,
+        151.2036,
+        -33.8763
+      ],
+      "origin": {
+        "lon": 151.2021,
+        "lat": -33.87925,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 43,
+        "buildingsMidCount": 40,
+        "landmarkCutouts": 3,
+        "landmarksCount": 3,
+        "landmarkBuildingsCount": 3,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 25,
+          "dsm": 0,
+          "typology": 15,
+          "reference": 3
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 9,
+          "modern_curtain_tower": 26,
+          "industrial_depot": 2,
+          "commercial_mall": 3
+        },
+        "maxBuildingHeightM": 168,
+        "elevationRangeM": [
+          1.9413,
+          13.0514
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 58692,
+          "buildingsLow": 175720,
+          "buildingsMid": 279372
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 850,
+          "buildingsLow": 1969,
+          "buildingsMid": 3734
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/darlinghurst-horizon",
+      "name": "悉尼 · 福布斯街地平线公寓",
+      "nameEn": "Sydney · Forbes Street · Horizon",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "darlinghurst-horizon",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/darlinghurst-horizon",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darlinghurst-horizon",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2187,
+        -33.8766,
+        151.2198,
+        -33.8753
+      ],
+      "origin": {
+        "lon": 151.21925,
+        "lat": -33.87595,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 12,
+        "buildingsMidCount": 11,
+        "landmarkCutouts": 1,
+        "landmarksCount": 1,
+        "landmarkBuildingsCount": 1,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 11,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 1
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 9,
+          "academic_campus": 2
+        },
+        "maxBuildingHeightM": 144,
+        "elevationRangeM": [
+          27.1208,
+          46.3897
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 6536,
+          "buildingsLow": 38976,
+          "buildingsMid": 57396
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 72,
+          "buildingsLow": 420,
+          "buildingsMid": 680
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/darlinghurst-west",
+      "name": "悉尼 · 威廉街西段",
+      "nameEn": "Sydney · William Street West",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "darlinghurst-west",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/darlinghurst-west",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darlinghurst-west",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2164,
+        -33.8745,
+        151.2173,
+        -33.8736
+      ],
+      "origin": {
+        "lon": 151.21685,
+        "lat": -33.87405,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2,
+        "buildingsMidCount": 1,
+        "landmarkCutouts": 1,
+        "landmarksCount": 1,
+        "landmarkBuildingsCount": 1,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 1
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1
+        },
+        "maxBuildingHeightM": 103,
+        "elevationRangeM": [
+          11.6762,
+          18.1013
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 8268,
+          "buildingsLow": 8492,
+          "buildingsMid": 7476
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 74,
+          "buildingsLow": 80,
+          "buildingsMid": 55
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/east-bridge-chifley",
+      "name": "悉尼 · 希夫利广场与东桥街",
+      "nameEn": "Sydney — East Bridge Street / Chifley Square",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "east-bridge-chifley",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/east-bridge-chifley",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/east-bridge-chifley",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.21065,
+        -33.8664,
+        151.2132,
+        -33.8641
+      ],
+      "origin": {
+        "lon": 151.211925,
+        "lat": -33.86525,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 25,
+        "buildingsMidCount": 22,
+        "landmarkCutouts": 3,
+        "landmarksCount": 4,
+        "landmarkBuildingsCount": 4,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 16,
+          "dsm": 0,
+          "typology": 6,
+          "reference": 3
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 11,
+          "civic_arena_hub": 7,
+          "residential_balcony_tower": 3,
+          "commercial_mall": 1
+        },
+        "maxBuildingHeightM": 160,
+        "elevationRangeM": [
+          15.1044,
+          33.1483
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 23304,
+          "buildingsLow": 73236,
+          "buildingsMid": 130992
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 314,
+          "buildingsLow": 799,
+          "buildingsMid": 1599
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/hyde-park-south",
+      "name": "悉尼市 · 海德公园南",
+      "nameEn": "Sydney, New South Wales — Hyde Park South",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "hyde-park-south",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/hyde-park-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/hyde-park-south",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2092,
+        -33.8792,
+        151.213,
+        -33.8742
+      ],
+      "origin": {
+        "lon": 151.2111,
+        "lat": -33.8767,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 88,
+        "buildingsMidCount": 83,
+        "landmarkCutouts": 5,
+        "landmarksCount": 5,
+        "landmarkBuildingsCount": 5,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 75,
+          "dsm": 0,
+          "typology": 8,
+          "reference": 5
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 27,
+          "modern_curtain_tower": 43,
+          "commercial_mall": 9,
+          "academic_campus": 2,
+          "industrial_depot": 2
+        },
+        "maxBuildingHeightM": 123,
+        "elevationRangeM": [
+          14.8531,
+          35.3294
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 55908,
+          "buildingsLow": 183344,
+          "buildingsMid": 454248
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 818,
+          "buildingsLow": 1981,
+          "buildingsMid": 5982
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/king-street-north",
+      "name": "悉尼 · 国王街北段",
+      "nameEn": "Sydney · King Street North",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "king-street-north",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/king-street-north",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/king-street-north",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2062,
+        -33.8704,
+        151.2132,
+        -33.8686
+      ],
+      "origin": {
+        "lon": 151.2097,
+        "lat": -33.8695,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 72,
+        "buildingsMidCount": 65,
+        "landmarkCutouts": 7,
+        "landmarksCount": 7,
+        "landmarkBuildingsCount": 7,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 56,
+          "dsm": 0,
+          "typology": 9,
+          "reference": 7
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 47,
+          "tech_headquarters": 1,
+          "commercial_mall": 14,
+          "civic_arena_hub": 1,
+          "residential_balcony_tower": 2
+        },
+        "maxBuildingHeightM": 118,
+        "elevationRangeM": [
+          12.8761,
+          32.9628
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 36584,
+          "buildingsLow": 180140,
+          "buildingsMid": 423484
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 528,
+          "buildingsLow": 1971,
+          "buildingsMid": 5563
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/kings-cross-elan",
+      "name": "悉尼 · 国王十字路口伊兰公寓",
+      "nameEn": "Sydney · Kings Cross · The Elan",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "kings-cross-elan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/kings-cross-elan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/kings-cross-elan",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2225,
+        -33.8767,
+        151.2236,
+        -33.8755
+      ],
+      "origin": {
+        "lon": 151.22305,
+        "lat": -33.8761,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 10,
+        "buildingsMidCount": 8,
+        "landmarkCutouts": 2,
+        "landmarksCount": 1,
+        "landmarkBuildingsCount": 1,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 9,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 1
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 4,
+          "academic_campus": 4
+        },
+        "maxBuildingHeightM": 139,
+        "elevationRangeM": [
+          42.1441,
+          51.8846
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 6068,
+          "buildingsLow": 34928,
+          "buildingsMid": 55500
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 62,
+          "buildingsLow": 376,
+          "buildingsMid": 619
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/kirribilli-point",
+      "name": "悉尼 · 基里比利角",
+      "nameEn": "Sydney · Kirribilli Point",
+      "adcode": "15950",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "kirribilli-point",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/kirribilli-point",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/kirribilli-point",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2166,
+        -33.8527,
+        151.2204,
+        -33.8502
+      ],
+      "origin": {
+        "lon": 151.2185,
+        "lat": -33.85145,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 66,
+        "buildingsMidCount": 62,
+        "landmarkCutouts": 4,
+        "landmarksCount": 4,
+        "landmarkBuildingsCount": 4,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 47,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 19
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 29,
+          "academic_campus": 21,
+          "industrial_depot": 12
+        },
+        "maxBuildingHeightM": 28.8,
+        "elevationRangeM": [
+          0.03,
+          29.5536
+        ],
+        "bytes": {
+          "terrainLow": 209036,
+          "terrainMid": 890640,
+          "water": 3200,
+          "roads": 19708,
+          "buildingsLow": 132672,
+          "buildingsMid": 260904
+        },
+        "triangles": {
+          "terrainLow": 4878,
+          "terrainMid": 23566,
+          "water": 42,
+          "roads": 274,
+          "buildingsLow": 1425,
+          "buildingsMid": 3287
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/martin-place",
+      "name": "悉尼 · 马丁广场",
+      "nameEn": "Sydney · Martin Place",
+      "adcode": "117031644",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "martin-place",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/martin-place",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/martin-place",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2062,
+        -33.8686,
+        151.213,
+        -33.8664
+      ],
+      "origin": {
+        "lon": 151.2096,
+        "lat": -33.8675,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 81,
+        "buildingsMidCount": 63,
+        "landmarkCutouts": 18,
+        "landmarksCount": 17,
+        "landmarkBuildingsCount": 17,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 53,
+          "dsm": 0,
+          "typology": 8,
+          "reference": 20
+        },
+        "buildingArchetypes": {
+          "civic_arena_hub": 2,
+          "modern_curtain_tower": 24,
+          "academic_campus": 34,
+          "commercial_mall": 3
+        },
+        "maxBuildingHeightM": 240,
+        "elevationRangeM": [
+          10.3079,
+          34.2034
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 29288,
+          "buildingsLow": 214480,
+          "buildingsMid": 380024
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 412,
+          "buildingsLow": 2358,
+          "buildingsMid": 5033
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/millers-point-grosvenor",
+      "name": "悉尼 · 米勒斯角与格罗夫纳街",
+      "nameEn": "Sydney · Millers Point and Grosvenor Street",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "millers-point-grosvenor",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/millers-point-grosvenor",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/millers-point-grosvenor",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.20335,
+        -33.8647,
+        151.2075,
+        -33.8607
+      ],
+      "origin": {
+        "lon": 151.205425,
+        "lat": -33.862700000000004,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 96,
+        "buildingsMidCount": 84,
+        "landmarkCutouts": 12,
+        "landmarksCount": 12,
+        "landmarkBuildingsCount": 12,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 60,
+          "dsm": 0,
+          "typology": 8,
+          "reference": 28
+        },
+        "buildingArchetypes": {
+          "academic_campus": 67,
+          "residential_balcony_tower": 7,
+          "modern_curtain_tower": 10
+        },
+        "maxBuildingHeightM": 193,
+        "elevationRangeM": [
+          3.5606,
+          40.4469
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 94880,
+          "buildingsLow": 291952,
+          "buildingsMid": 540576
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 1422,
+          "buildingsLow": 3240,
+          "buildingsMid": 7183
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/milsons-point",
+      "name": "悉尼 · 米尔森角与月神公园",
+      "nameEn": "Sydney · Milsons Point & Luna Park",
+      "adcode": "15950",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "milsons-point",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/milsons-point",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/milsons-point",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.206,
+        -33.8519,
+        151.213,
+        -33.84595
+      ],
+      "origin": {
+        "lon": 151.2095,
+        "lat": -33.848925,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 107,
+        "buildingsMidCount": 94,
+        "landmarkCutouts": 13,
+        "landmarksCount": 7,
+        "landmarkBuildingsCount": 6,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 107
+        },
+        "buildingArchetypes": {
+          "jiangnan_heritage": 15,
+          "residential_balcony_tower": 21,
+          "civic_arena_hub": 11,
+          "academic_campus": 1,
+          "modern_curtain_tower": 7,
+          "industrial_depot": 39
+        },
+        "maxBuildingHeightM": 76.2,
+        "elevationRangeM": [
+          0.03,
+          43.6091
+        ],
+        "bytes": {
+          "terrainLow": 146440,
+          "terrainMid": 539128,
+          "water": 4012,
+          "roads": 109088,
+          "buildingsLow": 280928,
+          "buildingsMid": 352004
+        },
+        "triangles": {
+          "terrainLow": 2988,
+          "terrainMid": 13242,
+          "water": 62,
+          "roads": 1058,
+          "buildingsLow": 3092,
+          "buildingsMid": 4536
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/north-sydney-cbd",
+      "name": "悉尼 · 北悉尼商务中心",
+      "nameEn": "Sydney · North Sydney CBD",
+      "adcode": "15950",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "north-sydney-cbd",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/north-sydney-cbd",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/north-sydney-cbd",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2055,
+        -33.8407,
+        151.2103,
+        -33.8366
+      ],
+      "origin": {
+        "lon": 151.2079,
+        "lat": -33.83865,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 110,
+        "buildingsMidCount": 100,
+        "landmarkCutouts": 10,
+        "landmarksCount": 10,
+        "landmarkBuildingsCount": 10,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 110
+        },
+        "buildingArchetypes": {
+          "jiangnan_heritage": 6,
+          "modern_curtain_tower": 55,
+          "residential_balcony_tower": 19,
+          "academic_campus": 3,
+          "industrial_depot": 17
+        },
+        "maxBuildingHeightM": 179.4,
+        "elevationRangeM": [
+          32.0193,
+          76.452
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 81172,
+          "buildingsLow": 287008,
+          "buildingsMid": 593924
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 1204,
+          "buildingsLow": 3158,
+          "buildingsMid": 7824
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/pitt-street-sydney-tower",
+      "name": "悉尼 · 皮特街与悉尼塔",
+      "nameEn": "Sydney · Pitt Street and Sydney Tower",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "pitt-street-sydney-tower",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/pitt-street-sydney-tower",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/pitt-street-sydney-tower",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.208,
+        -33.8742,
+        151.2132,
+        -33.8704
+      ],
+      "origin": {
+        "lon": 151.2106,
+        "lat": -33.8723,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 67,
+        "buildingsMidCount": 59,
+        "landmarkCutouts": 8,
+        "landmarksCount": 9,
+        "landmarkBuildingsCount": 8,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 29,
+          "dsm": 0,
+          "typology": 30,
+          "reference": 8
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 38,
+          "commercial_mall": 5,
+          "civic_arena_hub": 3,
+          "residential_balcony_tower": 3,
+          "industrial_depot": 10
+        },
+        "maxBuildingHeightM": 165,
+        "elevationRangeM": [
+          17.7808,
+          31.5612
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 37940,
+          "buildingsLow": 156708,
+          "buildingsMid": 325148
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 546,
+          "buildingsLow": 1705,
+          "buildingsMid": 4153
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/sussex-kent-towers",
+      "name": "悉尼 · 苏塞克斯街与肯特街",
+      "nameEn": "Sydney · Sussex and Kent Streets",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "sussex-kent-towers",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/sussex-kent-towers",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/sussex-kent-towers",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2036,
+        -33.8742,
+        151.2049,
+        -33.8704
+      ],
+      "origin": {
+        "lon": 151.20425,
+        "lat": -33.872299999999996,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 35,
+        "buildingsMidCount": 31,
+        "landmarkCutouts": 4,
+        "landmarksCount": 4,
+        "landmarkBuildingsCount": 4,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 26,
+          "dsm": 0,
+          "typology": 4,
+          "reference": 5
+        },
+        "buildingArchetypes": {
+          "academic_campus": 22,
+          "residential_balcony_tower": 3,
+          "modern_curtain_tower": 6
+        },
+        "maxBuildingHeightM": 132,
+        "elevationRangeM": [
+          3.4288,
+          18.3274
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 21708,
+          "buildingsLow": 101924,
+          "buildingsMid": 192420
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 284,
+          "buildingsLow": 1118,
+          "buildingsMid": 2457
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/the-rocks-waterfront",
+      "name": "悉尼 · 岩石区滨海历史街坊",
+      "nameEn": "Sydney — The Rocks Waterfront",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "the-rocks-waterfront",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/the-rocks-waterfront",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/the-rocks-waterfront",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2075,
+        -33.8616,
+        151.21065,
+        -33.8519
+      ],
+      "origin": {
+        "lon": 151.209075,
+        "lat": -33.85675,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 131,
+        "buildingsMidCount": 124,
+        "landmarkCutouts": 7,
+        "landmarksCount": 7,
+        "landmarkBuildingsCount": 7,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 103,
+          "dsm": 0,
+          "typology": 0,
+          "reference": 28
+        },
+        "buildingArchetypes": {
+          "office_mixed_use": 78,
+          "academic_campus": 6,
+          "residential_balcony_tower": 31,
+          "industrial_depot": 7,
+          "jiangnan_heritage": 1,
+          "modern_curtain_tower": 1
+        },
+        "maxBuildingHeightM": 48.3,
+        "elevationRangeM": [
+          0.03,
+          28.726
+        ],
+        "bytes": {
+          "terrainLow": 245296,
+          "terrainMid": 985280,
+          "water": 3964,
+          "roads": 83964,
+          "buildingsLow": 286048,
+          "buildingsMid": 492736
+        },
+        "triangles": {
+          "terrainLow": 5378,
+          "terrainMid": 25140,
+          "water": 61,
+          "roads": 1304,
+          "buildingsLow": 3111,
+          "buildingsMid": 6414
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/town-hall",
+      "name": "悉尼 · 市政厅历史街区",
+      "nameEn": "Sydney · Town Hall Heritage Precinct",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "town-hall",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/town-hall",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/town-hall",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2049,
+        -33.8742,
+        151.208,
+        -33.8704
+      ],
+      "origin": {
+        "lon": 151.20645,
+        "lat": -33.8723,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 77,
+        "buildingsMidCount": 68,
+        "landmarkCutouts": 9,
+        "landmarksCount": 9,
+        "landmarkBuildingsCount": 9,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 52,
+          "dsm": 0,
+          "typology": 14,
+          "reference": 11
+        },
+        "buildingArchetypes": {
+          "commercial_mall": 9,
+          "modern_curtain_tower": 46,
+          "residential_balcony_tower": 8,
+          "academic_campus": 4,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 123,
+        "elevationRangeM": [
+          9.4968,
+          24.7806
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 34196,
+          "buildingsLow": 167480,
+          "buildingsMid": 353336
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 476,
+          "buildingsLow": 1814,
+          "buildingsMid": 4454
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/west-wynyard",
+      "name": "悉尼 · 温亚德西区",
+      "nameEn": "Sydney · West Wynyard",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "west-wynyard",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/west-wynyard",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/west-wynyard",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.20335,
+        -33.8679,
+        151.2062,
+        -33.8647
+      ],
+      "origin": {
+        "lon": 151.20477499999998,
+        "lat": -33.866299999999995,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 61,
+        "buildingsMidCount": 57,
+        "landmarkCutouts": 4,
+        "landmarksCount": 4,
+        "landmarkBuildingsCount": 4,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 48,
+          "dsm": 0,
+          "typology": 5,
+          "reference": 8
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 6,
+          "modern_curtain_tower": 24,
+          "academic_campus": 27
+        },
+        "maxBuildingHeightM": 166,
+        "elevationRangeM": [
+          2.6448,
+          25.2793
+        ],
+        "bytes": {
+          "terrainLow": 279232,
+          "terrainMid": 1328108,
+          "water": 0,
+          "roads": 36920,
+          "buildingsLow": 100280,
+          "buildingsMid": 306816
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 502,
+          "buildingsLow": 1054,
+          "buildingsMid": 3842
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney/world-square-liverpool",
+      "name": "悉尼 · 世界广场与利物浦街",
+      "nameEn": "Sydney · World Square and Liverpool Street",
+      "adcode": "17200",
+      "continent": "oceania",
+      "country": "australia",
+      "province": "new-south-wales",
+      "city": "sydney",
+      "district": "world-square-liverpool",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "oceania/australia/new-south-wales/sydney/world-square-liverpool",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/world-square-liverpool",
+      "manifest": "manifest.json",
+      "bounds": [
+        151.2036,
+        -33.8795,
+        151.2092,
+        -33.8763
+      ],
+      "origin": {
+        "lon": 151.2064,
+        "lat": -33.8779,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 161,
+        "buildingsMidCount": 149,
+        "landmarkCutouts": 12,
+        "landmarksCount": 13,
+        "landmarkBuildingsCount": 13,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 140,
+          "dsm": 0,
+          "typology": 6,
+          "reference": 15
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 11,
+          "commercial_mall": 13,
+          "modern_curtain_tower": 69,
+          "civic_arena_hub": 2,
+          "academic_campus": 54
+        },
+        "maxBuildingHeightM": 230,
+        "elevationRangeM": [
+          3.1602,
+          24.9018
+        ],
+        "bytes": {
+          "terrainLow": 279236,
+          "terrainMid": 1328112,
+          "water": 0,
+          "roads": 46588,
+          "buildingsLow": 382556,
+          "buildingsMid": 811236
+        },
+        "triangles": {
+          "terrainLow": 7120,
+          "terrainMid": 36592,
+          "water": 0,
+          "roads": 680,
+          "buildingsLow": 4190,
+          "buildingsMid": 10768
         }
       },
       "tags": [
@@ -2864,18 +5056,17 @@
         "roadWaysClipped": 25181,
         "waterPolygons": 308,
         "heightSources": {
-          "osm": 1626,
+          "osm": 1631,
           "dsm": 6519,
           "typology": 27154,
-          "reference": 25
+          "reference": 20
         },
         "maxBuildingHeightM": 458.2,
         "elevationRangeM": [
           166.524,
           751.036
         ],
-        "contextBytes": 421103424,
-        "refinedHighRiseCount": 98
+        "contextBytes": 294190912
       },
       "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035"
     },
@@ -3004,10 +5195,10 @@
         "detailedBuildingLandmarkRatio": 0.0859375,
         "maxBuildingHeightM": 326,
         "elevationRangeM": [
-          -6.008,
-          284.138
+          -6.0076,
+          284.1382
         ],
-        "contextBytes": 441030172,
+        "contextBytes": 374483208,
         "contextStyleStats": {
           "residentialPalette": 92027,
           "commercialStonePalette": 5587,
@@ -3022,7 +5213,259 @@
           "taggedRoofBuilt:hipped": 20
         }
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/10e551155f3fe228996e6c7575fc71dc5dbf4064"
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f"
+    },
+    {
+      "id": "oceania/australia/new-south-wales/sydney",
+      "name": "悉尼",
+      "nameEn": "Sydney, New South Wales, Australia",
+      "adcode": "1GSYD",
+      "path": "oceania/australia/new-south-wales/sydney",
+      "manifest": "metro.json",
+      "stats": {
+        "inputFootprints": 14765,
+        "buildingsCount": 14765,
+        "contextBuildingsCount": 12979,
+        "excludedFootprints": 0,
+        "districtFootprints": 1786,
+        "districtDuplicatesRemoved": 0,
+        "districtBuildingsMidCount": 1600,
+        "landmarksCount": 178,
+        "landmarkBuildingsCount": 176,
+        "landmarkCutouts": 186,
+        "roadWaysClipped": 6376,
+        "waterPolygons": 89,
+        "tallBuildingsCount": 137,
+        "tallBuildingsModeledCount": 137,
+        "tallBuildingsCompletedCount": 132,
+        "tallBuildingsToppedOutCount": 5,
+        "tallBuildingsUnconfirmedLevelOnlyCount": 1,
+        "tallBuildingsLevelOnlyReviewedSourceCount": 32,
+        "tallBuildingsLevelOnlyReviewedSiteCount": 31,
+        "tallBuildingsLevelOnlyExcludedBelowThresholdCount": 29,
+        "tallBuildingsLevelOnlyPendingConstructionCount": 1,
+        "tallBuildingsLevelOnlyContextHeightCorrectionsCount": 4,
+        "archiveWaterPolygons": 6,
+        "inlandWaterPolygons": 83,
+        "heightSources": {
+          "osm": 6750,
+          "dsm": 0,
+          "typology": 6862,
+          "reference": 1153
+        },
+        "districtCoverage": {
+          "circular-quay-east": {
+            "buildingsCount": 85,
+            "distinctOwnedFootprints": 85,
+            "landmarksCount": 8,
+            "landmarkBuildingsCount": 8,
+            "buildingLandmarkRatio": 0.09411764705882353
+          },
+          "the-rocks-waterfront": {
+            "buildingsCount": 131,
+            "distinctOwnedFootprints": 131,
+            "landmarksCount": 7,
+            "landmarkBuildingsCount": 7,
+            "buildingLandmarkRatio": 0.05343511450381679
+          },
+          "martin-place": {
+            "buildingsCount": 81,
+            "distinctOwnedFootprints": 81,
+            "landmarksCount": 17,
+            "landmarkBuildingsCount": 17,
+            "buildingLandmarkRatio": 0.20987654320987653
+          },
+          "town-hall": {
+            "buildingsCount": 77,
+            "distinctOwnedFootprints": 77,
+            "landmarksCount": 9,
+            "landmarkBuildingsCount": 9,
+            "buildingLandmarkRatio": 0.11688311688311688
+          },
+          "barangaroo-south": {
+            "buildingsCount": 76,
+            "distinctOwnedFootprints": 76,
+            "landmarksCount": 8,
+            "landmarkBuildingsCount": 8,
+            "buildingLandmarkRatio": 0.10526315789473684
+          },
+          "darling-harbour": {
+            "buildingsCount": 76,
+            "distinctOwnedFootprints": 76,
+            "landmarksCount": 6,
+            "landmarkBuildingsCount": 6,
+            "buildingLandmarkRatio": 0.07894736842105263
+          },
+          "milsons-point": {
+            "buildingsCount": 107,
+            "distinctOwnedFootprints": 107,
+            "landmarksCount": 7,
+            "landmarkBuildingsCount": 6,
+            "buildingLandmarkRatio": 0.056074766355140186
+          },
+          "kirribilli-point": {
+            "buildingsCount": 66,
+            "distinctOwnedFootprints": 66,
+            "landmarksCount": 4,
+            "landmarkBuildingsCount": 4,
+            "buildingLandmarkRatio": 0.06060606060606061
+          },
+          "north-sydney-cbd": {
+            "buildingsCount": 110,
+            "distinctOwnedFootprints": 110,
+            "landmarksCount": 10,
+            "landmarkBuildingsCount": 10,
+            "buildingLandmarkRatio": 0.09090909090909091
+          },
+          "millers-point-grosvenor": {
+            "buildingsCount": 96,
+            "distinctOwnedFootprints": 96,
+            "landmarksCount": 12,
+            "landmarkBuildingsCount": 12,
+            "buildingLandmarkRatio": 0.125
+          },
+          "circular-quay-west-bridge-street": {
+            "buildingsCount": 59,
+            "distinctOwnedFootprints": 59,
+            "landmarksCount": 12,
+            "landmarkBuildingsCount": 12,
+            "buildingLandmarkRatio": 0.2033898305084746
+          },
+          "west-wynyard": {
+            "buildingsCount": 61,
+            "distinctOwnedFootprints": 61,
+            "landmarksCount": 4,
+            "landmarkBuildingsCount": 4,
+            "buildingLandmarkRatio": 0.06557377049180328
+          },
+          "australia-square-wynyard": {
+            "buildingsCount": 44,
+            "distinctOwnedFootprints": 44,
+            "landmarksCount": 6,
+            "landmarkBuildingsCount": 6,
+            "buildingLandmarkRatio": 0.13636363636363635
+          },
+          "east-bridge-chifley": {
+            "buildingsCount": 25,
+            "distinctOwnedFootprints": 25,
+            "landmarksCount": 4,
+            "landmarkBuildingsCount": 4,
+            "buildingLandmarkRatio": 0.16
+          },
+          "king-street-north": {
+            "buildingsCount": 72,
+            "distinctOwnedFootprints": 72,
+            "landmarksCount": 7,
+            "landmarkBuildingsCount": 7,
+            "buildingLandmarkRatio": 0.09722222222222222
+          },
+          "sussex-kent-towers": {
+            "buildingsCount": 35,
+            "distinctOwnedFootprints": 35,
+            "landmarksCount": 4,
+            "landmarkBuildingsCount": 4,
+            "buildingLandmarkRatio": 0.11428571428571428
+          },
+          "pitt-street-sydney-tower": {
+            "buildingsCount": 67,
+            "distinctOwnedFootprints": 67,
+            "landmarksCount": 9,
+            "landmarkBuildingsCount": 8,
+            "buildingLandmarkRatio": 0.11940298507462686
+          },
+          "bathurst-street": {
+            "buildingsCount": 63,
+            "distinctOwnedFootprints": 63,
+            "landmarksCount": 11,
+            "landmarkBuildingsCount": 11,
+            "buildingLandmarkRatio": 0.1746031746031746
+          },
+          "world-square-liverpool": {
+            "buildingsCount": 161,
+            "distinctOwnedFootprints": 161,
+            "landmarksCount": 13,
+            "landmarkBuildingsCount": 13,
+            "buildingLandmarkRatio": 0.08074534161490683
+          },
+          "hyde-park-south": {
+            "buildingsCount": 88,
+            "distinctOwnedFootprints": 88,
+            "landmarksCount": 5,
+            "landmarkBuildingsCount": 5,
+            "buildingLandmarkRatio": 0.056818181818181816
+          },
+          "darling-square-haymarket": {
+            "buildingsCount": 43,
+            "distinctOwnedFootprints": 43,
+            "landmarksCount": 3,
+            "landmarkBuildingsCount": 3,
+            "buildingLandmarkRatio": 0.06976744186046512
+          },
+          "capitol-sydney-central": {
+            "buildingsCount": 67,
+            "distinctOwnedFootprints": 67,
+            "landmarksCount": 4,
+            "landmarkBuildingsCount": 4,
+            "buildingLandmarkRatio": 0.05970149253731343
+          },
+          "central-park-uts": {
+            "buildingsCount": 45,
+            "distinctOwnedFootprints": 45,
+            "landmarksCount": 3,
+            "landmarkBuildingsCount": 3,
+            "buildingLandmarkRatio": 0.06666666666666667
+          },
+          "central-station-atlassian": {
+            "buildingsCount": 27,
+            "distinctOwnedFootprints": 27,
+            "landmarksCount": 2,
+            "landmarkBuildingsCount": 2,
+            "buildingLandmarkRatio": 0.07407407407407407
+          },
+          "darlinghurst-west": {
+            "buildingsCount": 2,
+            "distinctOwnedFootprints": 2,
+            "landmarksCount": 1,
+            "landmarkBuildingsCount": 1,
+            "buildingLandmarkRatio": 0.5
+          },
+          "darlinghurst-horizon": {
+            "buildingsCount": 12,
+            "distinctOwnedFootprints": 12,
+            "landmarksCount": 1,
+            "landmarkBuildingsCount": 1,
+            "buildingLandmarkRatio": 0.08333333333333333
+          },
+          "kings-cross-elan": {
+            "buildingsCount": 10,
+            "distinctOwnedFootprints": 10,
+            "landmarksCount": 1,
+            "landmarkBuildingsCount": 1,
+            "buildingLandmarkRatio": 0.1
+          }
+        },
+        "cityBuildingLandmarkRatio": 0.011920081273281409,
+        "detailedBuildingLandmarkRatio": 0.09854423292273236,
+        "maxBuildingHeightM": 271.3,
+        "elevationRangeM": [
+          -14.6329,
+          94.461
+        ],
+        "contextBytes": 78412036,
+        "contextStyleStats": {
+          "commercialStonePalette": 2722,
+          "residentialPalette": 9858,
+          "taggedRoofSimplified": 188,
+          "brickPalette": 168,
+          "calibratedTypologyHeights": 6086,
+          "industrialPalette": 1830,
+          "glassPalette": 147,
+          "taggedFacadeColour": 40,
+          "taggedRoofBuilt:hipped": 17,
+          "taggedRoofBuilt:gabled": 37
+        }
+      },
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99"
     }
   ]
 }

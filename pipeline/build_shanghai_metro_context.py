@@ -107,7 +107,7 @@ def assign_districts(buildings, districts, *, city=CITY, district_keys=None):
     return owners, kept, removed, overlaps, styles
 
 
-def district_variants(raw, kept, districts, removed, grids, *, city=CITY):
+def district_variants(raw, kept, districts, removed, grids, *, city=CITY, building_config=None):
     """Compile the non-overlapping subsets without changing district GLBs or hashes."""
     dem, ground, cover = grids
     variants = {}
@@ -119,12 +119,19 @@ def district_variants(raw, kept, districts, removed, grids, *, city=CITY):
         _, _, stats = build_buildings_lods(
             raw / f"{slug}-low.glb", out, kept[slug], dem, ground.arr, cover,
             LocalENU(o["lon"], o["lat"]), manifest["bounds"], folder / "landmarks/registry.json",
-            folder / "building/references/style-overrides.json", read(cfg) if cfg.exists() else {})
+            folder / "building/references/style-overrides.json",
+            {**(read(cfg) if cfg.exists() else {}), **(building_config or {})})
         expected = manifest["stats"]
-        if (stats["landmarkCutouts"] != expected["landmarkCutouts"] or
-                stats["buildingsMid"] + count != expected["buildingsMidCount"]):
-            raise ValueError(f"{slug}: variant lost a cutout or a building")
+        skipped_cutouts = expected["landmarkCutouts"] - stats["landmarkCutouts"]
+        # An overlap may already have been removed by a landmark's radius.
+        # Explicit replaced IDs are independently protected by assign_districts.
+        if (not 0 <= skipped_cutouts <= count or
+                stats["buildingsMid"] + count - skipped_cutouts != expected["buildingsMidCount"] or
+                stats["buildingsLow"] + count != expected["buildingsCount"]):
+            raise ValueError(f"{slug}: variant lost a cutout or a building: {stats}, expected mid {expected['buildingsMidCount']} minus {count}, cutouts {expected['landmarkCutouts']}")
         variants[slug] = {"buildings": {"mid": "../" + out.relative_to(city).as_posix()}}
+        if building_config:
+            variants[slug]["stats"] = {"buildingsMidCount": stats["buildingsMid"], "landmarkCutouts": stats["landmarkCutouts"]}
     return variants
 
 
@@ -258,19 +265,25 @@ def inspect_mesh(path, checksum):
         if not texture.is_file() or not texture.is_relative_to(Path("materials").resolve()):
             raise ValueError(f"{path}: missing shared material {texture}")
 
-    def array(index):
+    def array(index, semantic=None):
         acc = gltf["accessors"][index]
         view = gltf["bufferViews"][acc["bufferView"]]
         offset = 28 + length + view["byteOffset"] + acc.get("byteOffset", 0)
-        dtype = {5126: "<f4", 5125: "<u4"}[acc["componentType"]]
-        ar = np.frombuffer(data, dtype=dtype, count=view["byteLength"] // 4, offset=offset)
+        component = acc["componentType"]
+        dtype = np.dtype({5126: "<f4", 5125: "<u4", 5121: "u1"}[component])
+        ar = np.frombuffer(data, dtype=dtype, count=view["byteLength"] // dtype.itemsize, offset=offset)
         if not np.isfinite(ar).all():
             raise ValueError(f"{path}: non-finite data in accessor {index}")
-        return ar.reshape(acc["count"], -1)
+        ar = ar.reshape(acc["count"], -1)
+        if component == 5121:
+            if semantic != "COLOR_0" or acc["type"] != "VEC4" or not acc.get("normalized") or ar.shape[1] != 4 or np.any(ar[:, 3] != 255):
+                raise ValueError(f"{path}: invalid normalized RGBA8 context vertex colour")
+            ar = ar.astype(np.float32) / 255
+        return ar
 
     positions, count = [], 0
     for primitive in gltf["meshes"][0]["primitives"]:
-        attrs = {name: array(i) for name, i in primitive["attributes"].items()}
+        attrs = {name: array(i, name) for name, i in primitive["attributes"].items()}
         xyz, normals = attrs["POSITION"], attrs["NORMAL"]
         indices = array(primitive["indices"]).reshape(-1, 3)
         if indices.max() >= len(xyz) or any(len(a) != len(xyz) for a in attrs.values()):

@@ -51,13 +51,13 @@ Follow the **`build-terrain-and-lod2`** skill (`.agent/skills/build-terrain-and-
 - `roads/roads.glb`
 - `buildings/low.glb` (LOD1) and `buildings/mid.glb` (LOD2)
 
-### 4. Register Hero Landmarks (`> 100m` + City-Representative Buildings + 5% Release Gate)
+### 4. Register Hero Landmarks (≥100 m + City-Representative Buildings + 5% Release Gate)
 Follow **`craft-landmark-lod3`** (`.agent/skills/craft-landmark-lod3/SKILL.md`) to build and register in `landmarks/registry.json`:
-1. **100% of `> 100m` High-Rise Buildings**: Every building in the region with architectural/OSM height `> 100m` MUST be sculpted as a dedicated LoD3 `.glb` landmark (`manifest.stats.unmodeledOver100mCount === 0`) and excluded from procedural `buildings/mid.glb` via `replacesOsmIds`.
+1. **100% of Confirmed ≥100 m High-Rise Buildings**: Screen OSM heights and floors, verify each candidate against reliable height sources and physical tower geometry, and build each confirmed tower as a dedicated photo-verified LoD3 `.glb`. Exclude its source footprint from `buildings/mid.glb` via `replacesOsmIds`.
 2. **100% of City-Representative Buildings & Hubs**: International airports & ATC towers, high-speed rail stations, Olympic/municipal stadiums & convention centers, signature supertall CBD towers, major museums/theatres, flagship commercial complexes, and national/world heritage monuments MUST all be refined into LoD3 landmarks.
 3. **Minimum Density Ratio**: At least `ceil(buildingsCount * 0.05)` distinct, photo-verified landmarks (and `>= 30%` for flagship showcase districts such as Hangzhou Xiaoshan). Calculate the target from the complete deduplicated footprint inventory before modeling. Preserve all valid footprints and report the city's context-layer coverage separately. New regions must meet all three requirements before publication.
 
-In addition, identify every confirmed independent building of at least 100 m architectural height across the city. Record the real height source and footprint/part in the city `tall-building-inventory.json`; assign its unique `tallBuildingRank` in the landmark registry. Each tower must receive its own photo-verified detailed model even when the region has already exceeded its 5% quota. Distinguish shared podiums and actual separate towers; model signature bridges separately with real engineering geometry and close-up photo verification.
+Record the verified height source and footprint/part for every tower across the city in `tall-building-inventory.json`; assign its unique `tallBuildingRank` in the landmark registry. Each tower receives a detailed model even when the region has already exceeded its 5% quota. Target the documented 25,000–160,000 triangle range with real, photo-supported architectural detail. Distinguish shared podiums and actual separate towers; model signature bridges separately with real engineering geometry and close-up photo verification.
 
 ### 5. Sync Catalog & Run Automated QA
 ```bash

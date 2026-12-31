@@ -203,6 +203,7 @@ function validateRegion(regionDir) {
       console.log(
         `    ✓ ${relFile.padEnd(36)} ${String(info.triangles).padStart(7)} tris  ${info.mb.toFixed(2).padStart(5)} MB  (${info.primitives} prim)`,
       );
+      return info;
     } catch (err) {
       errors.push(`Invalid GLB ${relFile}: ${err.message}`);
     }
@@ -259,7 +260,10 @@ function validateRegion(regionDir) {
         if (/proprietary|all rights reserved only/i.test(String(lm.license || ""))) {
           errors.push(`Landmark ${lm.id} uses disallowed proprietary license: ${lm.license}`);
         }
-        checkAsset(lm.file, "landmark", `landmark:${lm.id}`);
+        const assetInfo = checkAsset(lm.file, "landmark", `landmark:${lm.id}`);
+        if (lm.tallBuildingRank !== undefined && assetInfo && assetInfo.triangles < 25000) {
+          errors.push(`Confirmed high-rise ${lm.id} has ${assetInfo.triangles} triangles; provide at least 25,000 triangles of meaningful independently audited facade, podium and roof detail`);
+        }
 
         // Enforce per-region 3D building provenance & architectural audit dossier in `<region>/building/`!
         if (bIndex) {

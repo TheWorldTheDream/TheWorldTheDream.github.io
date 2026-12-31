@@ -9,7 +9,7 @@ description: Craft, orient, ground-clamp, and register a High-Detail (LOD3) hero
 This skill enables any contributor or AI Agent to sculpt, orient, ground-clamp, and register **LOD3 `.glb` landmarks** in TheWorld without touching bulk city geometry.
 
 **Mandatory Refinement Scope (Project Rule)**:
-1. **All `> 100m` Buildings**: Every building taller than `100m` in any region (`height > 100` or `building:levels` equivalent `> 100m`) MUST be refined as a registered LoD3 `.glb` landmark (`unmodeledOver100mCount === 0`).
+1. **All Confirmed ≥100 m Buildings**: Verify height candidates from OSM, floor estimates and reliable architectural sources. Every confirmed independent building at least 100 m tall must be refined as a registered LoD3 `.glb`. Use the actual tower part and height, and target 25,000–160,000 triangles through meaningful three-dimensional facade, roof, and podium geometry supported by photographs.
 2. **All City-Representative Buildings & Hubs**: International airports & ATC control towers, high-speed rail hubs, Olympic/municipal stadiums & convention centers, signature CBD towers, major museums/theatres, flagship commercial complexes, and iconic heritage monuments (e.g., Hangzhou Gate, Big Lotus, Xiaoshan International Airport, Leifeng Pagoda) MUST all be refined into LoD3 `.glb` landmarks.
 
 ## Strict Geometry & Coordinate Contract

@@ -897,6 +897,17 @@ def _add_ribbon(
         r1 = r0 + 2
         l1 = r0 + 3
         tri_idx = np.stack([r0, r1, l1, r0, l1, l0], axis=-1).reshape(-1)
+        # On a sufficiently tight bend a wide ribbon can fold one of the
+        # two corner facets back across its centreline. Keep its original
+        # vertices and UVs, but orient the facet toward the sky. This avoids
+        # back-face culling holes while preserving the mapped road alignment.
+        faces = tri_idx.reshape(-1, 3)
+        vertices = v_arr[faces]
+        face_normals = np.cross(vertices[:, 1] - vertices[:, 0], vertices[:, 2] - vertices[:, 0])
+        inverted = face_normals[:, 1] < 0
+        faces[inverted] = faces[inverted][:, [0, 2, 1]]
+        valid = np.linalg.norm(face_normals, axis=1) >= 1e-7
+        tri_idx = faces[valid].reshape(-1)
         nor_arr = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (m_pts * 2, 1))
         col_arr = np.tile(np.array([c_rgb], dtype=np.float32), (m_pts * 2, 1)) if mb.use_vertex_color else None
         mb.add_mesh(v_arr, tri_idx, nor=nor_arr, uv=uv_arr, col=col_arr)
@@ -1774,7 +1785,8 @@ def build_buildings_lods(
 
             count_mid += 1
 
-    low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow") if low_path is not None else {}
+    low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow",
+                          compact_vertex_colors=city_context == "san-francisco") if low_path is not None else {}
     mid_builders = [
         b
         for b in (
@@ -2056,9 +2068,15 @@ def main() -> None:
         ground_arr = compute_bare_ground(dem, lc, water_elev_arr)
         t_low = build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66, water_elev_arr=water_elev_arr)
         t_mid = build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=212, rows=196, water_elev_arr=water_elev_arr)
-        w_stats = build_water_glb(
-            region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json", water_elev_arr=water_elev_arr
-        )
+        if "hangzhou" in region_dir.parts:
+            from build_hangzhou_water import build_water
+
+            w_stats = build_water(region_dir / "water/water.glb", water_f + channels_f,
+                                  dem, ground_arr, lc, enu, water_elev_arr)
+        else:
+            w_stats = build_water_glb(
+                region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json", water_elev_arr=water_elev_arr
+            )
     print(f"  ✓ terrain-low.glb {t_low['triangles']:6d} tris  {t_low['bytes']/1024:7.1f} KB")
     print(f"  ✓ terrain-mid.glb {t_mid['triangles']:6d} tris  {t_mid['bytes']/1024:7.1f} KB")
     r_stats = build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds, region_cfg=config, water_elev_arr=water_elev_arr)
@@ -2290,6 +2308,8 @@ def main() -> None:
         if lm_reg_path.exists():
             digest.update(lm_reg_path.read_bytes())
         manifest["buildId"] = "v5-" + digest.hexdigest()[:12]
+    if "waterModel" in w_stats:
+        manifest["waterModel"] = w_stats["waterModel"]
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     total_mb = sum(manifest["stats"]["bytes"].values()) / (1024 * 1024)
     print(f"✓ Built region manifest: {manifest_path} (base layers total {total_mb:.2f} MB)")

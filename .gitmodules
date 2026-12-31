@@ -14,3 +14,7 @@
 	path = north-america/united-states/california/san-francisco
 	url = https://github.com/TheWorldTheDream/north-america-united-states-california-san-francisco.git
 	branch = main
+[submodule "oceania/australia/new-south-wales/sydney"]
+	path = oceania/australia/new-south-wales/sydney
+	url = https://github.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney.git
+	branch = main

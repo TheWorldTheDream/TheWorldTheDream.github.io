@@ -502,7 +502,8 @@ def compute_vertex_normals(pos: np.ndarray, idx: np.ndarray) -> np.ndarray:
     return nor.astype(np.float32)
 
 
-def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "TheWorldScene") -> Dict[str, int]:
+def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "TheWorldScene",
+              compact_vertex_colors: bool = False) -> Dict[str, int]:
     """Write MeshBuilders into a glTF 2.0 .glb with shared `/materials/` URIs and/or embedded PNGs."""
     out_path = Path(path).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -563,7 +564,8 @@ def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "
         uri_cache[rel_uri] = tex_idx
         return tex_idx
 
-    def append_accessor(arr: np.ndarray, target: int, comp_type: int, acc_type: str, include_minmax: bool = False) -> int:
+    def append_accessor(arr: np.ndarray, target: int, comp_type: int, acc_type: str, include_minmax: bool = False,
+                        normalized: bool = False) -> int:
         bv_index = append_raw_bytes(arr.tobytes(), target=target)
         acc: dict = {
             "bufferView": bv_index,
@@ -571,6 +573,8 @@ def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "
             "count": int(arr.shape[0]),
             "type": acc_type,
         }
+        if normalized:
+            acc["normalized"] = True
         if include_minmax:
             acc["min"] = [float(x) for x in arr.min(axis=0)]
             acc["max"] = [float(x) for x in arr.max(axis=0)]
@@ -636,7 +640,15 @@ def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "
         uv_acc = append_accessor(uv, 34962, 5126, "VEC2")
         attrs: dict = {"POSITION": pos_acc, "NORMAL": nor_acc, "TEXCOORD_0": uv_acc}
         if "col" in built:
-            attrs["COLOR_0"] = append_accessor(built["col"], 34962, 5126, "VEC3")
+            if compact_vertex_colors:
+                # glTF's normalized RGBA8 vertex colour is core format. An
+                # opaque alpha byte keeps attributes four-byte aligned; the
+                # maximum linear colour error is half an 8-bit step.
+                rgba = np.full((built["col"].shape[0], 4), 255, dtype=np.uint8)
+                rgba[:, :3] = np.rint(np.clip(built["col"], 0.0, 1.0) * 255).astype(np.uint8)
+                attrs["COLOR_0"] = append_accessor(rgba, 34962, 5121, "VEC4", normalized=True)
+            else:
+                attrs["COLOR_0"] = append_accessor(built["col"], 34962, 5126, "VEC3")
 
         idx_acc = append_accessor(idx, 34963, 5125, "SCALAR")
         primitives.append({"attributes": attrs, "indices": idx_acc, "material": mat_index, "mode": 4})

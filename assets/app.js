@@ -61,6 +61,14 @@ const CITY_REPRESENTATIVE_TARGETS = {
       { regionId: 'north-america/united-states/california/san-francisco/salesforce-transbay', landmarkId: 'salesforce-tower' },
     ],
   },
+  sydney: {
+    cityName: '悉尼',
+    cityNameEn: 'Sydney',
+    picks: [
+      { regionId: 'oceania/australia/new-south-wales/sydney/circular-quay-east', landmarkId: 'sydney-opera-house' },
+      { regionId: 'oceania/australia/new-south-wales/sydney/milsons-point', landmarkId: 'sydney-harbour-bridge' },
+    ],
+  },
 };
 
 function shouldUseRawSubmodules() {

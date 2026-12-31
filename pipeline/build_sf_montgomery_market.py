@@ -9,7 +9,7 @@ from shapely.geometry import shape
 from shapely.affinity import scale,translate,rotate
 from build_region import RasterGrid
 from sync_building_provenance import inspect_glb_provenance
-from build_sf_montgomery_market_landmarks import STYLES
+from build_sf_montgomery_market_landmarks import STYLES, DETAIL_NOTES
 
 ROOT=Path(__file__).resolve().parents[1]
 REGION=Path("north-america/united-states/california/san-francisco/montgomery-market")
@@ -176,6 +176,7 @@ def main():
         if uid=="way/132125167":specific.append("Dozens of mapped component heights define actual stepped shoulders and projecting top tiers; source geometric union used.")
         if uid=="way/260282390":specific.append("Mapped 10- and 28-storey components locate tower and rear wing; narrow crenellated/setback Art Deco crown from photo and LiDAR cross-section.")
         if uid=="relation/3492880":specific.append("Photographed rounded corner and source outline retained; main mass height lower than verified 110.6m cap. Near-return roof percentile suggests approximately 97–101m main roof; upper narrow cap estimated.")
+        if uid in DETAIL_NOTES:specific.append(DETAIL_NOTES[uid])
         assumptions=["Exterior-only 3D geometry. Apertures, glazing, recessed reveals and trim are physically built; spacing and material tint are photo-based approximations, not a manufacturing survey.",
              "Source parent footprint and distinct components where available are retained; segment heights between mapped parts are interpolated from the source height and documented floors.",
              "Architectural maximum of the model is explicitly constrained by the independent published city tower inventory; mechanical roof and façade features are simplified. No protected imagery included.",

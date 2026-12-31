@@ -133,99 +133,487 @@ def tall_millennium(g,h,n):
     roof(m['roof'],g.buffer(-.3),y)
     return m
 
+# The six detailed curtain walls below use local U (NE), V (SE) coordinates,
+# fitted to the survey footprint. The remaining two assets use the original
+# tiered() implementation, which preserves the byte stream of existing exports.
+REFINED=(611390934,79377216,127460048,80296717,192883913,256065251)
+
+
+def daylight(m,blue):
+    # A weak cool tint for stand-alone glTF importers without an environment
+    # map. Never let automatic emissive defaults turn spandrels into light bars.
+    for key,value in (('glass',1.),('glassAccent',1.09),('apron',.78),('railing',.6)):
+        if key in m:
+            m[key].emissive=[v*value for v in blue]
+            m[key].metallic=.76
+    m['railing'].double_sided=True
+    m['steel'].metallic=.74
+    m['dark'].metallic=.68
+
+
+def grid(u,v):
+    return np.array((u+v,v-u))/math.sqrt(2.)
+
+
+def finish(m,key,tint,material='mat_metal_anodized_silver'):
+    m[key]=MeshBuilder(material,base_color=(*tint,1.))
+    return m[key]
+
+
+def down(mesh,g,y):
+    """Expose underside of an overhang instead of sealing an open loggia."""
+    for p in polys(g):
+        for tri in sh.constrained_delaunay_triangles(p).geoms:
+            if tri.area<1.e-5:continue
+            v=np.asarray(sh.orient_polygons(tri).exterior.coords)[:3]
+            mesh.add_mesh(np.array([xyz(x,y) for x in v]),np.array([0,1,2]),
+                          nor=np.tile([0.,-1.,0.],(3,1)),uv=v/4)
+
+
+def tray(mesh,a,b,bottom,top,inset,projection):
+    """Extrude three exposed sides of a mullion from the plane of its IGU."""
+    d=b-a
+    t=d/np.linalg.norm(d)
+    n=np.array([-t[1],t[0]])
+    p=a+n*projection;q=b+n*projection
+    wall(mesh,a+n*inset,p,bottom,top)
+    wall(mesh,p,q,bottom,top)
+    wall(mesh,q,b+n*inset,bottom,top)
+
+
+def stringer(mesh,a,b,y,height,back,front):
+    """The exposed web and both flanges of a projecting transom."""
+    t=(b-a)/np.linalg.norm(b-a);n=np.array([-t[1],t[0]])
+    p,q=a+n*front,b+n*front
+    wall(mesh,p,q,y,y+height)
+    mesh.add_quad(xyz(p,y),xyz(a+n*back,y),xyz(b+n*back,y),xyz(q,y))
+    mesh.add_quad(xyz(p,y+height),xyz(q,y+height),xyz(b+n*back,y+height),xyz(a+n*back,y+height))
+
+
+def occupied(m,p,q,y,seed):
+    if seed%31 in (2,8):
+        d=q-p
+        wall(m['led'],p+d*.135,q-d*.135,y,y+.095,.018)
+
+
+def glazed_edge(m,a,b,k,y,z,kind):
+    """Park glass fins, the 560 Mission sunscreen and 50 Beale bronze frames."""
+    length=np.linalg.norm(b-a)
+    if length<.44:
+        wall(m['steel'],a,b,y,z)
+        return
+    t=(b-a)/length;normal=np.array([-t[1],t[0]])
+    park=kind=='park'; chase=kind=='chase'
+    step=1.65 if park else 1.56 if chase else 1.53
+    count=max(1,round(length/(step*3)))*3 if chase else max(1,round(length/step))
+    pitch=length/count
+    recess=.095 if park else .20 if chase else .22
+    low=y+(.49 if park else .93 if chase else .88)
+    for i in range(count):
+        p=a+t*(pitch*i)
+        q=p+t*pitch
+        # The opaque backpan and clear vision lite are distinct glass zones.
+        u=p-normal*recess; v=q-normal*recess
+        wall(m['apron'],u,v,y,low)
+        wall(m['glassAccent'] if k==0 else m['glass'],u,v,low,z)
+        occupied(m,u,v,low+.23,i*13+k*17+int(a[0]*3.4))
+        # The edge caps end at the glazing bead, with no hidden rear faces.
+        w=.055 if park else .069 if chase else .092
+        tray(m['steel'],p-t*w/2,p+t*w/2,y,z,-recess,.013 if park else -.075 if chase else .038)
+        if park and (i+k//3)%3==0:
+            # Slender, staggered vertical glass fins in a three-floor rhythm.
+            tray(m['railing'],p-t*.022,p+t*.022,y+.055,z-.055,.0,.255)
+        elif chase and i%3==0:
+            # Projecting spine with a pair of edge beads beyond the glass.
+            tray(m['dark'],p-t*.085,p+t*.085,y,z,-.09,.415)
+            for offset in (-.075,.075):
+                c=p+t*offset+normal*.435
+                band(m['steel'],c-t*.028,c+t*.028,(y+z)/2,z-y,.075)
+        elif not (chase or park):
+            # The thin bronze cap projects past the face of the stepped jamb.
+            tray(m['dark'],p-t*.029,p+t*.029,y+.03,z-.03,.028,.166)
+    tray(m['steel'],b-t*.032,b+t*.032,y,z,-recess,.012)
+    if chase:
+        # Widely spaced uprights carry separate horizontal blades with open air
+        # visible between them, as in the Nathaniel Lindsey exterior detail.
+        for dy in (.04,.48,.93):
+            stringer(m['dark'],a,b,y+dy,.094,.155,.5)
+        stringer(m['steel'],a,b,z-.76,.068,-recess,-.101)
+        stringer(m['steel'],a,b,low,.08,-recess,-.10)
+    elif park:
+        stringer(m['steel'],a,b,y,.064,-recess,.024)
+        wall(m['dark'],a,b,low-.033,low+.006,-recess+.012)
+    else:
+        stringer(m['steel'],a,b,y,.102,-recess,.062)
+        stringer(m['steel'],a,b,low,.072,-recess,-.042)
+        stringer(m['steel'],a,b,z-.24,.067,-recess,-.127)
+
+
+def portal(m,centre,direction,width,height,recess,canopy):
+    """Steel storefront surround, paired doors, hardware and canopy hangers."""
+    d=direction/np.linalg.norm(direction)
+    n=np.array([-d[1],d[0]])
+    def strip(mesh,start,end,base,h,off,depth):
+        p=centre+n*off
+        band(mesh,p+d*start,p+d*end,base+h*.5,h,depth)
+    for i in range(4):
+        left=width*(i/4-.5);right=left+width/4
+        strip(m['glassAccent'],left,right,.08,height-.08,recess,.06)
+        strip(m['steel'],left,left+.09,0,height,recess+.05,.13)
+        strip(m['dark'],left,right,0,.135,recess+.064,.055)
+        j=left+(width/4-.22 if not i%2 else .22)
+        strip(m['steel'],j-.025,j+.025,.78,.98,recess+.155,.055)
+        for y in (.83,1.69):strip(m['steel'],j-.025,j+.025,y,.055,recess+.106,.09)
+    strip(m['steel'],width/2-.05,width/2+.05,0,height,recess+.05,.13)
+    strip(m['steel'],-width/2,width/2,height-.16,.16,recess+.06,.16)
+    strip(m['dark'],-width*.69,width*.69,height+.11,.16,recess+canopy/2,canopy)
+    strip(m['led'],-width*.58,width*.58,height+.075,.038,recess+canopy-.19,.073)
+    for f in (-.57,.57):
+        c=centre+d*width*f
+        beam(m['steel'],xyz(c+n*recess,height+1.24),xyz(c+n*(recess+canopy-.10),height+.25),.045,.045)
+
+
+def plant(m,g,y,top,centre,size,rail=True,units=3):
+    """Screened penthouse and a low service bank inside the roof parapet.
+    Screen placement and equipment arrangement are massing estimates."""
+    roof(m['roof'],g,y)
+    if rail:
+        for a,b in edges(g):
+            band(m['steel'],a,b,y+.23,.46,.145)
+            band(m['dark'],a,b,y+.49,.064,.21)
+    u,v=centre; w,d=size
+    def unit(mesh,x,z,base,h,width,depth):
+        c=grid(u+x,v+z)
+        mesh.add_box(c[0],base+h*.5,c[1],width,h,depth,yaw=-math.pi/4,cap_bottom=True)
+    rise=top-y
+    unit(m['concrete'],0,0,y,rise-.15,w,d)
+    unit(m['steel'],0,0,top-.15,.15,w+.17,d+.17)
+    # Corner posts, equipment access and true projecting ventilation blades.
+    for sign in (-1,1):
+        for i in range(7):
+            unit(m['steel'],w*(i/6-.5),sign*d*.5,y,rise-.15,.094,.165)
+        for i in range(max(3,int(rise/.19))):
+            unit(m['dark'],0,sign*(d*.5+.055),y+.08+i*.171,.064,w-.16,.138)
+        for i in range(max(2,int(rise/.25))):
+            unit(m['dark'],sign*(w*.5+.046),0,y+.095+i*.192,.063,.123,d-.22)
+    for i in range(units):
+        x=(i-(units-1)*.5)*(w-.6)/units;z=-d*.5-1.32
+        unit(m['dark'],x,z,y,.15,2.12,1.81)
+        unit(m['steel'],x,z,y+.15,.55,1.88,1.66)
+        c=grid(u+x,v+z)
+        m['dark'].add_cylinder(c[0],y+.7,c[1],.60,.60,.085,segments=16,smooth=False)
+        for off in range(-3,4):
+            unit(m['steel'],x+off*.14,z,y+.79,.028,.032,2*math.sqrt(.34-(off*.14)**2))
+        unit(m['dark'],x,z,y+.82,.046,.16,.16)
+
+
 def park_tower(g,h,n,enu,parts):
-    m=materials((.34,.52,.65),(.74,.80,.83))
-    part_rows=[]
+    m=materials((.33,.54,.69),(.72,.79,.84))
+    finish(m,'apron',(.27,.46,.62),'mat_glass_clear_structural')
+    daylight(m,(.108,.217,.328))
+    shapes={}
     for feat in parts:
         if feat['properties'].get('parentUid')=='way/611390934':
             p=local_geom(sh.geometry.shape(feat['geometry']),enu,.12)
-            part_rows.append((p,int(feat['properties']['building:levels'])))
-    highest=max(part_rows,key=lambda a:a[1])[0]
-    def outline(k,y):
-        return sh.union_all([p for p,npart in part_rows if npart>k])
-    hts=np.linspace(0,h-1.2,n+1);floor=[]
-    # Six double-height loggias on the south/park-facing upper tower are real
-    # facade voids, cut in from the eastern corner of the mapped upper volume.
-    ru=affinity.rotate(highest,45,origin=(0,0));u0,v0,u1,v1=ru.bounds
-    notch=affinity.rotate(box(u1-7.5,v0-1,u1+1,v0+14.5),-45,origin=(0,0))
-    terraces=set([25,28,31,34,37,40])
-    for k,(y0,y1) in enumerate(zip(hts[:-1],hts[1:])):
-        p=outline(k,y0)
-        if k in terraces or k-1 in terraces:
-            recess=p.intersection(notch)
-            if k in terraces:
-                roof(m['roof'],recess,y0)
-                roof(m['grass'],recess.buffer(-.85),y0+.075)
-                for a,b in edges(recess):
-                    band(m['steel'],a,b,y0+.92,.12,.12)
-                    wall(m['railing'],a,b,y0+.08,y0+.88)
-            p=p.difference(notch)
-        floor.append((p,y0,y1))
-    tiered(m,floor,h,dict(bay=1.78,pier=.075,spandrel=.11,depth=.07),foundation=g)
+            shapes[int(feat['properties']['building:levels'])]=p
+    # Keep the enclosing survey wall at grade: adjoining entries in the part
+    # map differ by centimetres, leaving a spurious narrow internal court.
+    # The OSM 43-storey part is narrower than the built tower. Its NE
+    # neighbour is tagged as podium only, but Class 1 returns there exceed
+    # 170 m. Clip the two taller tiers to those measured plan extents.
+    assert {11,27,43}==set(shapes)
+    mid=clip_uv(g,-26.1,-17.45,17.4,26.)
+    upper=clip_uv(mid,-15.05,-17.45,17.4,26.)
+    lower_cut=affinity.rotate(box(-27.,-19.,-14.,-4.7),-45,origin=(0,0))
+    upper_cut=affinity.rotate(box(4.15,12.45,19.,28.),-45,origin=(0,0))
+    loggia=affinity.rotate(box(-30,9,-13.6,30),-45,origin=(0,0))
+    # Two offset stacks of balconies, visible from opposite streets.
+    # Slabs appear at three-storey intervals, with the last opening cropped
+    # to the underside of the glazed roof screen.
+    cuts={k:lower_cut for k in range(11,26,3)}
+    cuts.update({k:upper_cut for k in range(26,42,3)})
+    deck=h-10.55
+    step=deck/n
+    solid(m['concrete'],m['roof'],g,-3.,0.)
+    def rim(shape,y,material):
+        for a,b in edges(shape):
+            band(m['steel'],a,b,y+.995,.075,.083)
+            wall(material,a,b,y+.095,y+.95)
+            count=max(1,round(np.linalg.norm(b-a)/1.75))
+            for j in range(count):
+                pos=a+(b-a)*j/count
+                beam(m['steel'],xyz(pos,y+.03),xyz(pos,y+1.),.052,.065)
+    for k in range(n):
+        y=k*step;z=y+step
+        p=g if k<11 else mid if k<27 else upper
+        if k<3:p=p.difference(loggia)
+        start=next((j for j in (k,k-1,k-2) if j in cuts),None)
+        if start is not None:
+            cut=cuts[start]
+            garden=p.intersection(cut)
+            p=p.difference(cut)
+            if start==k:
+                roof(m['roof'],garden,y)
+                # Narrow planter along the protected wall of each balcony.
+                channel=box(-15.32,-15.91,-14.38,-5.5) if k<26 else box(4.58,13.38,5.5,24.83)
+                garden_bed=affinity.rotate(channel,-45,origin=(0,0))
+                solid(m['concrete'],m['grass'],garden_bed,y+.015,y+.46)
+                rim(garden,y,m['railing'])
+                for a,b in edges(garden):
+                    band(m['steel'],a,b,y+.035,.32,.24)
+                    band(m['dark'],a,b,y+.194,.06,.27)
+                # Solid slab underside is visible at pedestrian eye level.
+                underside=min(deck,y+step*3)-.112
+                down(m['dark'],garden,underside)
+                for a,b in edges(garden):band(m['steel'],a,b,underside+.034,.15,.191)
+        for a,b in edges(p):
+            glazed_edge(m,a,b,k,y,z,'park')
+    # Covered entrance at Howard and Beale. The three-storey void has an
+    # exposed soffit and perimeter support columns, not a dark texture.
+    down(m['dark'],g.intersection(loggia),3*step)
+    for u,v in [(-24.,11.),(-24.,18.),(-24.,24.),(-16.,24.)]:
+        c=grid(u,v)
+        m['steel'].add_cylinder(c[0],0,c[1],.48,.48,3*step,segments=16,smooth=False)
+    portal(m,grid(-19.,9.),grid(1,0),6.5,3.25,.09,3.)
+    for y,p in ((step*11,g.difference(mid)),(step*27,mid.difference(upper))):
+        # Remove zero-area remnants of clipping a shared edge before
+        # sweeping handrails. These would otherwise run across the open decks.
+        p=p.buffer(-.016,join_style='mitre').buffer(.016,join_style='mitre')
+        roof(m['roof'],p,y)
+        rim(p,y,m['railing'])
+        for parcel in polys(p.buffer(-1.65)):
+            planting=parcel.difference(parcel.buffer(-1.45))
+            solid(m['concrete'],m['grass'],planting,y+.02,y+.52)
+    plant(m,upper,deck,181.27,(-4.9,4.1),(15.9,33.4),False,units=4)
+    # Inclined glazed parapet, stepped over the lower roof rather than a
+    # flat box. Fins remain vertical until they meet the sloping coping.
+    m['glass'].double_sided=True
+    def line(q):
+        u=(q[0]-q[1])/math.sqrt(2)
+        return h-.071-6.52*np.clip((u+15.05)/32.45,0,1)
+    for a,b in edges(upper):
+        d=b-a;count=max(1,round(np.linalg.norm(d)/1.64))
+        for i in range(count):
+            p=a+d*i/count;q=a+d*(i+1)/count
+            m['glass'].add_quad(xyz(p,deck),xyz(q,deck),xyz(q,line(q)),xyz(p,line(p)))
+            beam(m['steel'],xyz(p,deck),xyz(p,line(p)),.077,.127)
+        beam(m['steel'],xyz(a,line(a)),xyz(b,line(b)),.11,.142)
     return m
+
 
 def jpmorgan(g,h,n):
-    m=materials((.22,.31,.35),(.22,.26,.28))
-    style=dict(bay=2.2,pier=.24,spandrel=.48,depth=.30,wide=True)
-    levels=levels_for(g,n,h-2.1)
-    tiered(m,levels,h,style)
-    # Near-black facade, continuous exterior horizontal fins, grid on base.
-    for k,(p,y0,y1) in enumerate(levels):
-        for a,b in edges(p):
-            if k<3 or k>=n-2:
-                band(m['dark'],a,b,y0+.62,.18,.54)
+    m=materials((.235,.33,.38),(.255,.31,.34))
+    finish(m,'apron',(.109,.159,.189),'mat_glass_clear_structural')
+    daylight(m,(.059,.095,.113))
+    m['dark'].base_color=[.13,.16,.177,1.]
+    solid(m['concrete'],m['roof'],g,-3,0)
+    deck=h-3.95
+    for k,(p,y,z) in enumerate(levels_for(g,n,deck)):
+        for a,b in edges(p):glazed_edge(m,a,b,k,y,z,'chase')
+    portal(m,grid(.6,27.62),grid(1,0),8.2,3.35,.19,2.4)
+    plant(m,g,deck,h-1.36,(1.7,1.45),(14.4,35.1),units=5)
+    # Slightly taller eastern equipment enclosure seen in 3DEP returns.
+    c=grid(1.1,10.66)
+    m['steel'].add_box(c[0],h-.696,c[1],11.,1.36,12.6,yaw=-math.pi/4)
+    # Open crown grid: carry the vertical spines past the screen and expose
+    # daylight through the crossed top rails. No glazed false storey.
+    for a,b in edges(g):
+        count=max(1,round(np.linalg.norm(b-a)/4.68))
+        normal=np.array([a[1]-b[1],b[0]-a[0]])/np.linalg.norm(b-a)
+        for j in range(count*3+1):
+            p=a+(b-a)*j/(count*3)+normal*.25
+            beam(m['dark'],xyz(p,deck),xyz(p,h if j%3==0 else h-.43),
+                 .154 if j%3==0 else .067,.34 if j%3==0 else .084)
+        for drop in (.5,1.4,2.05,2.81,3.68):
+            band(m['steel'],a+normal*.29,b+normal*.29,h-drop,.122,.415)
     return m
+
 
 def mission535(g,h,n):
-    m=materials((.29,.50,.76),(.48,.58,.68))
-    # Delicately faceted blue glass prism, whose two angular roof flaps
-    # extend to asymmetric top corners above a recessed plant deck.
-    tiered(m,levels_for(g,n,h-4.4),h-3.8,dict(bay=2.2,pier=.06,spandrel=.10,depth=.04),roof_rail=False)
-    for a,b in edges(g):
-        if np.linalg.norm(b-a)<.25:continue
-        ua=(a[0]-a[1])/2**.5;ub=(b[0]-b[1])/2**.5
-        ya=h-1.8 if ua<0 else h;yb=h-1.8 if ub<0 else h
-        m['glass'].add_quad(xyz(a,h-4.4),xyz(b,h-4.4),xyz(b,yb),xyz(a,ya))
-        beam(m['steel'],xyz(a,ya),xyz(b,yb),.11,.14)
-    for p in polys(g):
-        roof(m['roof'],p.buffer(-.5),h-4.39)
+    m=materials((.285,.50,.759),(.49,.62,.742))
+    finish(m,'apron',(.255,.443,.686),'mat_glass_clear_structural')
+    daylight(m,(.097,.202,.396))
+    solid(m['concrete'],m['roof'],g,-3,0)
+    deck=h-4.4
+    # The HOK tower tapers only at the four corners. Fitted corner cuts widen
+    # toward the top. Keep each of the eight bands ruled and continuous.
+    def outline(f):
+        cut=1.05+5.34*f
+        return [grid(u,v) for u,v in [(-13.67,-22.62+cut),(-13.67,22.35-cut),
+            (-13.67+cut,22.35),(13.53-cut,22.35),(13.53,22.35-cut),
+            (13.53,-22.62+cut),(13.53-cut,-22.62),(-13.67+cut,-22.62)]]
+    m['glass'].double_sided=True
+    root=outline(0)
+    ring=outline(1)
+    # OSM service projection along the lower alley remains at street level.
+    base=g.difference(Polygon(root))
+    for small in polys(base):
+        if small.area>1.:solid(m['dark'],m['roof'],small,0,4.25)
+    for j in range(8):
+        jj=(j+1)%8
+        lo,hi=root[j],ring[j]
+        edge=root[jj]-lo
+        tangent=edge/np.linalg.norm(edge)
+        normal=np.array([-tangent[1],tangent[0]])
+        count=max(5,round(np.linalg.norm(edge+ring[jj]-hi)/3.01))
+        def cutline(y,k):
+            a=lo+(hi-lo)*(y/deck)
+            b=root[jj]+(ring[jj]-root[jj])*(y/deck)
+            return a+(b-a)*(k/count)
+        for k in range(n):
+            bottom=deck*k/n;top=deck*(k+1)/n;split=bottom+.63
+            for i in range(count):
+                # The casing follows the actual seam for the full height,
+                # including at the taper where the pane is trapezoidal.
+                def panel(mesh,y,z):
+                    p,q=cutline(y,i),cutline(y,i+1)
+                    r,s=cutline(z,i+1),cutline(z,i)
+                    mesh.add_quad(xyz(p,y),xyz(q,y),xyz(r,z),xyz(s,z))
+                panel(m['apron'],bottom,split)
+                panel(m['glass'],split,top)
+                p=cutline(bottom,i);q=cutline(top,i)
+                back=[tangent*(-.019),tangent*(-.019)+normal*.061,
+                      tangent*.019+normal*.061,tangent*.019]
+                for a,b in zip(back,back[1:]):
+                    m['steel'].add_quad(xyz(p+a,bottom),xyz(p+b,bottom),xyz(q+b,top),xyz(q+a,top))
+                u,v=cutline(split,i),cutline(split,i+1)
+                occupied(m,u,v,split+.12,i*11+j*5+k*3)
+                stringer(m['dark'],u,v,split,.043,.0,.046)
+            stringer(m['steel'],cutline(bottom,0),cutline(bottom,count),bottom,.047,0.,.067)
+        # Raised side wings descend into a recessed glazed centre panel.
+        def lip(index):
+            if not j%2:return h-.065 if j in (0,4) else h-1.79
+            f=index/count
+            return h-.065-1.725*(1-f if j in (3,7) else f)
+        for i in range(count):
+            p=cutline(deck,i);q=cutline(deck,i+1)
+            m['glass'].add_quad(xyz(p,deck),xyz(q,deck),xyz(q,lip(i+1)),xyz(p,lip(i)))
+            beam(m['dark'],xyz(p,deck),xyz(p,lip(i)),.05,.07)
+            beam(m['steel'],xyz(p,lip(i)),xyz(q,lip(i+1)),.10,.13)
+    plant(m,Polygon(ring),deck,h-2.15,(-3.1,1.1),(7.8,22.8),False,units=3)
+    portal(m,grid(.0,-22.62),grid(-1,0),6.8,3.25,.10,1.43)
     return m
+
+
+def shingle(m,a,b,y,z,level,reverse):
+    """Heintges' floor-height offset units, partial transom and edge cap."""
+    d=b-a; length=np.linalg.norm(d)
+    if length<.52:
+        wall(m['steel'],a,b,y,z)
+        return
+    t=d/length
+    normal=np.array([-t[1],t[0]])
+    count=max(1,round(length/1.55))
+    for i in range(count):
+        p=a+d*i/count
+        q=p+d/count
+        # The outer blade overlaps the next glass unit. Changing the sign of
+        # the offset flips the slope while keeping the outward face normal.
+        u=p+normal*(.074 if reverse else -.078)
+        v=q+normal*(-.078 if reverse else .074)
+        if reverse:u-=t*.034
+        else:v+=t*.034
+        wall(m['glass'],u,v,y+.61,z)
+        wall(m['apron'],u,v,y,y+.61)
+        r=u if reverse else v
+        # The returns are narrower on the exposed side of the cap.
+        ab=[r-normal*.159-t*.038,r+t*-.023+normal*.018,
+            r+t*.023+normal*.018,r-normal*.159+t*.038]
+        for start,end in zip(ab,ab[1:]):wall(m['steel'],start,end,y,z)
+        stringer(m['dark'],u+.045*(v-u),v-.045*(v-u),y+.565,.049,0.,.038)
+        occupied(m,u,v,y+.82,level*9+i*7+int(a[0]))
+    band(m['dark'],a,b,y+.035,.071,.201)
+    tray(m['steel'],b-t*.045,b+t*.045,y,z,-.081,.098)
+
 
 def second222(g,h,n):
-    m=materials((.22,.34,.45),(.40,.47,.52))
-    mid=clip_uv(g,-17.8,-24.2,23.0,24.2)
+    m=materials((.206,.339,.448),(.473,.535,.58))
+    finish(m,'apron',(.19,.306,.413),'mat_glass_clear_structural')
+    daylight(m,(.058,.115,.178))
+    mid=clip_uv(g,-17.8,-24.2,23.,24.2)
     upper=clip_uv(g,-18.1,-24.2,17.,12.3)
-    def form(k,y):
-        return g if y<39 else mid if y<69 else upper
-    levels=levels_for(g,n,h-2.2,form)
-    tiered(m,levels,h,dict(bay=1.95,pier=.13,spandrel=.19,depth=.09,wide=True))
-    # Broad accessible terrace at actual upper volume setback.
-    terrace=mid.difference(upper)
-    for a,b in edges(terrace):
-        if np.linalg.norm(b-a)>1.2:
-            band(m['steel'],a,b,70.1,.18,.28)
+    solid(m['concrete'],m['roof'],g,-3.,.0)
+    deck=h-3.55
+    step=deck/n
+    for k in range(n):
+        tier=0 if k<9 else 1 if k<16 else 2
+        p=[g,mid,upper][tier]
+        for a,b in edges(p):shingle(m,a,b,k*step,(k+1)*step,k,tier==1)
+        if k in (9,16):
+            prev=[g,mid][tier-1]
+            y=k*step
+            exposed=prev.difference(p)
+            roof(m['concrete'],exposed,y)
+            down(m['dark'],p.difference(prev),y)
+            for a,b in edges(exposed):
+                if np.linalg.norm(b-a)<.8:continue
+                band(m['steel'],a,b,y+.168,.35,.137)
+                if tier==2 and p.distance(sh.Point((a+b)/2))>.10:
+                    wall(m['railing'],a,b,y+.24,y+1.04)
+                    band(m['steel'],a,b,y+1.09,.076,.14)
+    plant(m,upper,deck,h,(1.45,-8.12),(15.6,19.6))
+    portal(m,grid(22.3,-11.5),grid(0,-1),6.4,3.16,.18,1.32)
     return m
 
+
 def fremont199(g,h,n):
-    m=materials((.21,.37,.48),(.76,.78,.77),(.94,.93,.87))
+    m=materials((.19,.316,.44),(.79,.806,.816),(.96,.949,.895))
+    finish(m,'louvers',(.44,.609,.584))
+    daylight(m,(.072,.128,.178))
     def form(k,y):
         if y<33:return g
         if y<79:return clip_uv(g,-19,-18.5,19,31)
         if y<96:return clip_uv(g,-16.4,-5.3,19,31)
         return clip_uv(g,-16.4,2.2,19,25.)
-    levels=levels_for(g,n,h-2.9,form)
-    tiered(m,levels,h,dict(masonry=True,bay=2.55,pier=.72,spandrel=.70))
-    roofshape=levels[-1][0]
-    # Stone frame at the crown, with tall window notches below a light cap.
-    for a,b in edges(roofshape):
-        d=b-a;length=np.linalg.norm(d)
-        if length<.5:continue
-        count=max(1,round(length/3.6))
-        for k in range(count+1):
-            p=a+d*k/count
-            beam(m['stone'],xyz(p,h-4.8),xyz(p,h),.55,.65)
-        band(m['stone'],a,b,h-.24,.48,.72)
+    levels=levels_for(g,n,h-4.92,form)
+    solid(m['concrete'],m['roof'],g,-3,0)
+    prev=None
+    for k,(p,y,z) in enumerate(levels):
+        if prev is not None and prev.area>p.area+.5:
+            roof(m['roof'],prev.difference(p),y)
+            for a,b in edges(prev):
+                if p.distance(sh.Point((a+b)/2))>.08:
+                    band(m['stone'],a,b,y+.18,.382,.28)
+        # Thicker stone headers at alternate levels pair the dark lites.
+        trim=.68 if (k%2==0 or k<2) else .19
+        facade(m,p,y,z,bay_width=2.82,pier=.706,spandrel=trim,lobby=k==0,light=k%4==0)
+        for a,b in edges(p):
+            d=b-a; length=np.linalg.norm(d)
+            if length<1.1:continue
+            count=max(1,round(length/2.82))
+            t=d/length
+            recess=.57 if k==0 else .42
+            low=y+trim*.58;hi=z-trim*.42
+            w=min(.706,length/count*.6)
+            for i in range(count):
+                c=a+d*i/count+t*w*.5
+                e=a+d*(i+1)/count-t*w*.5
+                if np.linalg.norm(e-c)<.3:continue
+                # Recessed double transoms and shadow line within stone returns.
+                stringer(m['steel'],c,e,low+.58,.061,-recess,-recess+.106)
+                stringer(m['dark'],c,e,hi-.08,.068,-recess,-recess+.07)
+                if k%2==0 and i%2==0:
+                    stringer(m['stone'],c,e,low,.093,-recess,.075)
+            if k%2==0:
+                wall(m['steel'],a,b,y+.124,y+.163,.008)
+        prev=p
+    shape=levels[-1][0]
+    deck=levels[-1][2]
+    plant(m,shape,deck,h,(.1,13.6),(10.5,14.8),False,units=3)
+    # Repeated green-grey, louvred stacks set behind stepped stone uprights.
+    for j in range(5):
+        cu=-12.45+j*6.23
+        top=h-1.42 if j in (0,4) else h-.48
+        a,b=grid(cu-1.88,24.43),grid(cu+1.88,24.43)
+        band(m['dark'],a,b,(deck+top)/2,top-deck,.7)
+        for y in np.arange(deck+.07,top-.06,.257):
+            band(m['louvers'],a+grid(0,.44),b+grid(0,.44),y,.133,.339)
+        for off in (-2.29,2.29):
+            c=grid(cu+off,24.96)
+            beam(m['stone'],xyz(c,deck-.24),xyz(c,top-.29),.782,.835)
+    portal(m,grid(0,29.9),grid(1,0),6.2,3.12,.19,1.6)
     return m
+
 
 def second101(g,h,n,enu,records):
     m=materials((.36,.60,.62),(.76,.80,.80),(.82,.79,.72))
@@ -246,25 +634,41 @@ def second101(g,h,n,enu,records):
     return m
 
 def beale50(g,h,n):
-    m=materials((.40,.45,.48),(.59,.50,.40),(.68,.59,.46))
-    # SOM 1967 slab with bronze anodized thin continuous vertical mullions;
-    # deliberate pronounced depth and banding from city historic records.
-    levels=levels_for(g,n,h-2.0)
-    tiered(m,levels,h,dict(bay=1.8,pier=.30,spandrel=.30,depth=.24))
+    m=materials((.354,.331,.309),(.655,.496,.326),(.68,.59,.46))
+    finish(m,'apron',(.249,.197,.156),'mat_glass_clear_structural')
+    finish(m,'steel',(.843,.823,.79),'mat_metal_champagne_bronze')
+    finish(m,'dark',(.42,.362,.334),'mat_metal_champagne_bronze')
+    daylight(m,(.122,.096,.069))
+    # The 3DEP roof plateau is about 91 m, well below the architectural
+    # height of the broad inset service enclosure.
+    deck=91.12
+    solid(m['concrete'],m['roof'],g,-3,0)
+    for k,(p,y,z) in enumerate(levels_for(g,n,deck)):
+        for a,b in edges(p):
+            glazed_edge(m,a,b,k,y,z,'bronze')
     for a,b in edges(g):
-        delta=b-a;length=np.linalg.norm(delta)
-        if length<2:continue
-        count=max(1,round(length/1.8))
-        normal=np.array([-delta[1],delta[0]])/length
-        for k in range(count+1):
-            p=a+delta*k/count+normal*.055
-            beam(m['steel'],xyz(p,5.0),xyz(p,h-1.5),.22,.25)
+        stringer(m['steel'],a,b,deck-.43,.4,-.22,.19)
+    portal(m,grid(19.62,-1.9),grid(0,-1),9.2,3.29,.20,2.5)
+    plant(m,g,deck,h,(-.7,.92),(21.3,54.45),units=6)
+    for sign in (-1,1):
+        a=grid(-.7+sign*10.85,-26.35); b=grid(-.7+sign*10.85,28.2)
+        for i in range(18):
+            c=a+(b-a)*i/17
+            beam(m['steel'],xyz(c,deck),xyz(c,h-.125),.243,.251)
+        for z in (deck+.47,deck+4.51,deck+8.48):
+            band(m['steel'],a,b,z,.215,.256)
     return m
 
+
 def main():
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--refined-only',action='store_true',help='Only the six revised towers, leaving Millennium and 101 Second intact')
+    args=parser.parse_args()
     records=main_shapes()
     parts=json.loads((BASE/'osm/building-parts.geojson').read_text())['features']
     for oid,(slug,h,n) in BUILDINGS.items():
+        if args.refined_only and oid not in REFINED:continue
         rec,geo=records[oid];enu=LocalENU(rec['x'],rec['y']);g=local_geom(geo,enu,.10)
         if oid==72963089:m=tall_millennium(g,h,n)
         elif oid==611390934:m=park_tower(g,h,n,enu,parts)
@@ -274,6 +678,9 @@ def main():
         elif oid==192883913:m=fremont199(g,h,n)
         elif oid==80296740:m=second101(g,h,n,enu,records)
         elif oid==256065251:m=beale50(g,h,n)
-        print(slug,write_glb(REGION/'landmarks'/f'{slug}.glb',list(m.values()),slug),flush=True)
+        stats=write_glb(REGION/'landmarks'/f'{slug}.glb',list(m.values()),slug)
+        print(slug,stats,flush=True)
+        if oid in REFINED:
+            assert 25000<=stats['triangles']<=160000 and stats['primitives']<=16 and stats['bytes']<8*1024**2
 
 if __name__=='__main__':main()

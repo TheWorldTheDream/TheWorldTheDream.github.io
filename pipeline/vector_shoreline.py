@@ -98,7 +98,12 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
         heights = np.array([ground.sample(*p) for p in ll])
         for footprint, ceiling in site_grades:
             mask = sh.dwithin(footprint, sh.points(xz), .001)
-            heights[mask] = np.minimum(heights[mask], ceiling)
+            if callable(ceiling):
+                # A surveyed road surface can establish an exact narrow
+                # subgrade instead of flattening the surrounding hillside.
+                heights[mask] = ceiling(xz[mask])
+            else:
+                heights[mask] = np.minimum(heights[mask], ceiling)
         land = np.insert(xz, 1, heights, axis=1)
         color = np.tile([0.25, 0.28, 0.30], (len(land), 1))
         if lc:

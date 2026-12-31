@@ -63,8 +63,8 @@ CITIES = {
         "bounds": (151.185, -33.886, 151.233, -33.834), "waterLevelM": .03, "cols": 4,
         "rows": 4,
         "streaming": {"radiusM": 4500, "districtRadiusM": 4000, "maxTiles": 12, "maxDistricts": 24},
-        "overview": {"name": "Sydney Harbour from the northeast", "lon": 151.221,
-                     "lat": -33.844, "altM": 390, "headingDeg": 218, "pitchDeg": -17, "distanceM": 1400},
+        "overview": {"name": "悉尼港 · 歌剧院、海港大桥与市中心天际线", "lon": 151.2225,
+                     "lat": -33.846, "altM": 385, "headingDeg": 225, "pitchDeg": -10.2, "distanceM": 1700},
         "spawnDistrict": "circular-quay-east",
     },
 }
@@ -463,6 +463,79 @@ def road_surface_profiles(districts):
     return profiles
 
 
+def reviewed_level_heights(review, inventory, buildings, owners):
+    """Resolve the original floor-only candidates against the published review.
+
+    Supplement only ownerless, unambiguous whole footprints with a published
+    height. A complex containing an excluded tower part cannot be replaced by
+    extruding the parent podium to the tower height. Detail districts retain
+    their own audited modelling and height records.
+    """
+    records = review["records"]
+    candidates = {row["uid"] for row in inventory["unconfirmedLevelOnly"]}
+    reviewed_ids = {uid for row in records for uid in row["sourceIds"]}
+    status = Counter(row["status"] for row in records)
+    if (len(candidates) != review["sourceCount"] or not candidates <= reviewed_ids
+            or len(records) != review["independentSites"]
+            or status != {"below-threshold": review["belowThreshold"],
+                          "unconfirmed-construction": review["unconfirmedConstruction"],
+                          "height-unconfirmed": review["unconfirmedHeight"]}
+            or review["additionalConfirmedTowers"]):
+        raise ValueError("Level-only candidate review has inconsistent coverage")
+    source = {f["properties"].get("uid"): (key, f) for key, f in buildings.items() if key not in owners}
+    overrides = {}
+    for row in records:
+        if row["status"] != "below-threshold" or len(row["sourceIds"]) != 1:
+            continue
+        uid = row["sourceIds"][0]
+        match = source.get(uid)
+        if not match:
+            continue
+        key, feature = match
+        props = feature["properties"]
+        height = float(row["heightM"])
+        if (props.get("height") or props.get("building:levels") != str(row["sourceLevels"])
+                or not math.isfinite(height) or not 0 < height < inventory["thresholdM"] or not row.get("source")):
+            raise ValueError(f"Reviewed level-only building has incompatible identity or height: {uid}")
+        overrides[compiler_id(key)] = {"heightM": height, "heightSource": row["source"], "uid": uid,
+                                      "originalLevels": row["sourceLevels"], "reviewedLevelCandidate": True}
+    return overrides
+
+
+def ground_extent_audit(grid, bounds):
+    """Describe valid source pixel centres inside the city, excluding its halo."""
+    w, s, e, n = bounds
+    x0, y0, x1, y1 = grid.sample_bounds
+    x = x0 + (np.arange(grid.w) + .5) * (x1 - x0) / grid.w
+    y = y1 - (np.arange(grid.h) + .5) * (y1 - y0) / grid.h
+    valid = np.isfinite(grid.arr) & (grid.arr != grid.nodata)
+    inside = valid & (x[None, :] >= w) & (x[None, :] <= e) & (y[:, None] >= s) & (y[:, None] <= n)
+    if not inside.any():
+        raise ValueError("No valid terrain pixel centres inside city bounds")
+    local = np.where(inside, grid.arr, np.nan)
+    def extreme(fn):
+        j, i = np.unravel_index(fn(local), local.shape)
+        return {"heightM": round(float(local[j, i]), 4), "lon": float(x[i]), "lat": float(y[j]),
+                "rasterRow": int(j), "rasterColumn": int(i)}
+    return {"method": "Valid pixel centres inside rendered bounds, excluding interpolation halo.",
+            "sampleCount": int(inside.sum()), "minimum": extreme(np.nanargmin), "maximum": extreme(np.nanargmax),
+            "sampleBounds": grid.sample_bounds,
+            "fullSourceRangeIncludingHaloM": [round(float(grid.arr[valid].min()), 4), round(float(grid.arr[valid].max()), 4)]}
+
+
+def context_encoding_audit(city, artifacts):
+    """Link the release comparison only when its optimized assets still match."""
+    path = city / "metro/encoding-audit.json"
+    if not path.is_file():
+        return None
+    audit = read(path)
+    optimized = hashlib.sha256(json.dumps({k: v["sha256"] for k, v in artifacts.items()},
+                                          sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    if optimized != audit["optimizedArtifactDigest"]:
+        return None
+    return {"file": path.relative_to(city).as_posix(), "sha256": digest(path), **audit}
+
+
 def attributions(raw, districts):
     """Prefer original city data attribution, then add each distinct source.
 
@@ -647,6 +720,23 @@ def verify_outputs(city):
     inventory = ledger.get("tallBuildingInventory")
     if inventory and digest(city / inventory["file"]) != inventory["sha256"]:
         raise ValueError("Tall-building inventory changed after metropolitan compilation")
+    level_review = ledger.get("tallBuildingLevelReview")
+    if level_review:
+        if digest(city / level_review["file"]) != level_review["sha256"]:
+            raise ValueError("Level-only building review changed after metropolitan compilation")
+        for key, reference in (("tallBuildingsLevelOnlyReviewedSourceCount", "sourceCount"),
+                               ("tallBuildingsLevelOnlyReviewedSiteCount", "independentSites"),
+                               ("tallBuildingsLevelOnlyExcludedBelowThresholdCount", "belowThreshold"),
+                               ("tallBuildingsLevelOnlyPendingConstructionCount", "unconfirmedConstruction"),
+                               ("tallBuildingsUnconfirmedLevelOnlyCount", "unconfirmedHeight")):
+            if m["stats"].get(key) != level_review[reference] or ledger["stats"].get(key) != level_review[reference]:
+                raise ValueError(f"Level-only review summary mismatch for {key}")
+    ground_extent = ledger.get("groundExtent")
+    if ground_extent and m["stats"]["elevationRangeM"] != [ground_extent[k]["heightM"] for k in ("minimum", "maximum")]:
+        raise ValueError("City elevation range differs from its in-bounds terrain audit")
+    encoding = ledger.get("contextEncodingAudit")
+    if encoding and context_encoding_audit(city, ledger["artifacts"]) != encoding:
+        raise ValueError("Context encoding comparison changed or no longer matches the delivered GLBs")
     levels = sorted({r["surfaceLevelM"] for r in ledger.get("waterBodies", [])} | {m["waterLevelM"]})
     verify(city, cols=grid["cols"], rows=grid["rows"], match_lod_edges=True, variable_water=len(levels) > 1)
     for t in m["contextTiles"]:
@@ -706,6 +796,10 @@ def main():
     tall_inventory_file = city / "tall-building-inventory.json"
     tall_inventory = read(tall_inventory_file) if tall_inventory_file.is_file() else None
     tall_inventory_sha = digest(tall_inventory_file) if tall_inventory else None
+    level_review_file = city / "tall-building-level-review.json"
+    level_review = read(level_review_file) if level_review_file.is_file() else None
+    level_review_sha = digest(level_review_file) if level_review else None
+    reviewed_levels = reviewed_level_heights(level_review, tall_inventory, buildings, owners) if level_review else {}
     if tall_inventory:
         rank_counts = Counter(lm["tallBuildingRank"] for registry in registries.values() for lm in registry if "tallBuildingRank" in lm)
         expected = {tower["rank"] for tower in tall_inventory["buildings"]}
@@ -733,6 +827,7 @@ def main():
         styles.update(read(heightfile).get("overrides", {}))
     reviewed_heights = read(reviewed_height_file).get("overrides", {}) if reviewed_height_file.is_file() else {}
     styles.update(reviewed_heights)
+    styles.update(reviewed_levels)
     for oid, item in district_styles.items():
         styles[oid] = {**styles.get(oid, {}), **item}
     style_path = raw / "district-styles.json"
@@ -744,7 +839,7 @@ def main():
         road_cfg["roadSurfaceProfiles"] = surface_profiles
     variants = compile_variants(raw, city, grids, districts, kept, removed)
     water_levels = water_body_levels(water, grids[1], args.city, cfg["waterLevelM"])
-    context_style = "san-francisco" if args.city == "san-francisco" else None
+    context_style = args.city
     with ProcessPoolExecutor(max_workers=args.jobs, initializer=init_worker,
                              initargs=(raw, city, cfg["waterLevelM"], road_cfg, water, water_levels, context_style)) as pool:
         tasks = [pool.submit(build_part, t, style_path) for t in parts]
@@ -753,6 +848,8 @@ def main():
         raise ValueError("District styles changed during metropolitan compilation")
     if tall_inventory and digest(tall_inventory_file) != tall_inventory_sha:
         raise ValueError("Tall-building source inventory changed during metropolitan compilation")
+    if level_review and digest(level_review_file) != level_review_sha:
+        raise ValueError("Level-only building review changed during metropolitan compilation")
     totals, heights, context_style_stats = Counter(), Counter(), Counter()
     for tile in tiles:
         s = tile["stats"]
@@ -786,6 +883,13 @@ def main():
                            "tallBuildingsToppedOutCount": tall_inventory["toppedOutCount"]})
         if "unconfirmedLevelOnly" in tall_inventory:
             totals["tallBuildingsUnconfirmedLevelOnlyCount"] = len(tall_inventory["unconfirmedLevelOnly"])
+    if level_review:
+        totals.update({"tallBuildingsLevelOnlyReviewedSourceCount": level_review["sourceCount"],
+                       "tallBuildingsLevelOnlyReviewedSiteCount": level_review["independentSites"],
+                       "tallBuildingsLevelOnlyExcludedBelowThresholdCount": level_review["belowThreshold"],
+                       "tallBuildingsLevelOnlyPendingConstructionCount": level_review["unconfirmedConstruction"],
+                       "tallBuildingsLevelOnlyContextHeightCorrectionsCount": len(reviewed_levels)})
+        totals["tallBuildingsUnconfirmedLevelOnlyCount"] = level_review["unconfirmedHeight"]
     if inland_water_audit:
         totals.update({"archiveWaterPolygons": archive_water_count,
                        "inlandWaterPolygons": inland_water_audit["retainedPolygons"]})
@@ -823,12 +927,21 @@ def main():
     source_counts = Counter(source_kind(f) for f in original.values())
     active_counts = Counter(source_kind(f) for tile in parts for f in tile["buildings"])
     ground_info = read(raw / "raster/ground.json")
+    ground_extent = ground_extent_audit(grids[1], bounds)
+    if args.city == "sydney":
+        ground_extent["landformReview"] = [
+            {"feature": "Captain Cook Graving Dock", "osmId": "way/4333814", "source": "https://www.defence.gov.au/news-events/news/2021-06-22/dry-dock-national-landmark",
+             "observation": "The negative city minimum lies on the functioning Garden Island dry dock's excavated floor. Preserve bare-earth measurements; local negative elevation alone neither identifies a raster error nor creates a water polygon."},
+            {"feature": "Pyrmont rail corridor", "observation": "Depressed samples coincide with the railway cutting. The existing bare-earth source is retained."},
+            {"feature": "Barangaroo Reserve / Merriman Street", "observation": "Several older near-zero and negative ground samples may reflect the former quay. No newer surveyed or authenticated as-built elevation was obtained. These samples are retained with their source uncertainty."},
+        ]
     tile_grid = {"cols": cols, "rows": len(edges)-1, "rowEdges": edges}
     report = {
         "schemaVersion": "theworld.metro-provenance/v1", "compiler": "pipeline/build_overseas_metro.py",
         "bounds": bounds, "tileGrid": tile_grid, "osmTimestamp": source.get("timestamp"),
         "sources": refs, "sourceCounts": dict(source_counts), "includedSourceCounts": dict(active_counts),
         "groundProcessing": ground_info.get("method", ground_info.get("processing")),
+        "groundExtent": ground_extent,
         "verticalDatum": ground_info.get("verticalDatum"),
         "roadDecks": deck_config, "waterLevelM": cfg["waterLevelM"], "minimumBuildingAreaM2": MINIMUM_AREA,
         "waterBodies": water_levels,
@@ -870,23 +983,47 @@ def main():
         if any(p.get("type") == "sf-lombard-brick" for p in surface_profiles.values()):
             report["roadSubgrade"] = {"sourceWay": "way/402111597", "method": "Triangulate the two exact measured road half-strips as terrain constraints, interpolate the same road surface facets and set ground 0.15 m below; retain original terrain outside the corridor. Both ground LODs use these same profiles."}
     if context_style:
+        sf_references = [
+            "https://generalplan.sfplanning.org/I5_Urban_Design.htm",
+            "https://archives.sfplanning.org/documents/4976-parkside-statement%20march%202008.pdf",
+            "https://sfplanning.s3.amazonaws.com/default/files/Preservation/sunset_survey/PicturesquePeriodRevivalHD.pdf",
+        ]
+        sydney_references = [
+            "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/development-control-plans/2023/section2-dcp2012_061023.pdf?download=true#page=116",
+            "https://apps.environment.nsw.gov.au/dpcheritageapp/ViewHeritageItemDetails.aspx?ID=2423618",
+            "https://apps.environment.nsw.gov.au/dpcheritageapp/ViewHeritageItemDetails.aspx?ID=5044993",
+            "https://apps.environment.nsw.gov.au/dpcheritageapp/ViewHeritageItemDetails.aspx?ID=5045636",
+        ]
         report["contextStyle"] = {
             "profile": context_style, "compiler": "pipeline/sf_context_style.py", "stats": dict(context_style_stats),
             "heightRule": "Only unsupported typology heights of small houses, sheds and workshops are calibrated. Source heights and reference estimates retain their original values.",
             "roofRule": "Explicit OSM gabled, hipped or pyramidal tags generate simple pitched geometry when the footprint is a robust convex quadrilateral and the total height is 4–30m. Roof height is estimated within the recorded total. Untagged and unsupported shapes remain simplified.",
-            "colourRule": "Parse exact OSM facade colour when available. Otherwise use stable-ID selections from local light residential pastels, masonry, glass and metal palettes, with material/observed facade type when available. Colours of untagged individual houses are estimates.",
-            "architecturalReferences": [
-                "https://generalplan.sfplanning.org/I5_Urban_Design.htm",
-                "https://archives.sfplanning.org/documents/4976-parkside-statement%20march%202008.pdf",
-                "https://sfplanning.s3.amazonaws.com/default/files/Preservation/sunset_survey/PicturesquePeriodRevivalHD.pdf",
-            ],
+            **({"vertexColorStorage": "glTF normalized RGBA8 for city context low/mid building meshes; positions, normals, UVs and topology retain their original precision"} if context_style == "san-francisco" else {}),
+            "colourRule": ("Parse exact OSM facade and roof colour when available. Otherwise use stable-ID selections from Sydney sandstone, rendered brick, slate and corrugated iron palettes. Unguided individual colours are estimates."
+                           if context_style == "sydney" else "Parse exact OSM facade colour when available. Otherwise use stable-ID selections from local light residential pastels, masonry, glass and metal palettes, with material/observed facade type when available. Colours of untagged individual houses are estimates."),
+            "architecturalReferences": sydney_references if context_style == "sydney" else sf_references,
         }
+        if context_style == "san-francisco":
+            report["contextStyle"]["vertexColorEncoding"] = {
+                "semantic": "COLOR_0", "componentType": 5121, "type": "VEC4", "normalized": True,
+                "alpha": 255, "rgbMaximumLinearQuantizationError": .5 / 255,
+                "source": "pipeline/gltf_util.py", "formatReference": "https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes-and-materials",
+                "method": "Round original linear vertex RGB to nearest unsigned byte and append opaque alpha. Keep positions, normals, UVs and indices at the original precision.",
+            }
     if reviewed_heights:
         report["reviewedHeightOverrides"] = reviewed_heights
     if tall_inventory:
         report["tallBuildingInventory"] = {"file": tall_inventory_file.name, "sha256": tall_inventory_sha,
                                            "thresholdM": tall_inventory["thresholdM"], "required": tall_inventory["count"],
                                            "distinctModeled": len(rank_counts)}
+    if level_review:
+        report["tallBuildingLevelReview"] = {"file": level_review_file.name, "sha256": level_review_sha,
+                                              **{k: level_review[k] for k in ("sourceCount", "independentSites", "belowThreshold", "unconfirmedConstruction", "unconfirmedHeight", "additionalConfirmedTowers")},
+                                              "contextHeightCorrections": reviewed_levels,
+                                              "method": "Retain the original review sidecar byte-for-byte. Use only published heights of reviewed, unambiguous whole footprints outside the detail districts; the detail models and mixed podium/tower parents keep their own audited geometry.",
+                                              "arcIndependentCorroboration": ["https://ancr.com.au/wp-content/uploads/project_gallery/arc_by_crown_group.pdf#page=2", "https://oneglobalcapital.com.au/residential/arc/"]}
+    if encoding := context_encoding_audit(city, artifacts):
+        report["contextEncodingAudit"] = encoding
     metro = city / "metro"
     save(metro / "provenance.json", report)
     core = districts.get(cfg["spawnDistrict"], next(iter(districts.values())))
@@ -905,7 +1042,7 @@ def main():
                   "cityBuildingLandmarkRatio": totals["landmarkBuildingsCount"] / totals["buildingsCount"],
                   "detailedBuildingLandmarkRatio": totals["landmarkBuildingsCount"] / len(owners),
                   "maxBuildingHeightM": max(t["stats"]["maxBuildingHeightM"] for t in tiles),
-                  "elevationRangeM": [round(float(fn(grids[1].arr)), 3) for fn in (np.min, np.max)],
+                  "elevationRangeM": [ground_extent[k]["heightM"] for k in ("minimum", "maximum")],
                   "contextBytes": sum(a["bytes"] for a in artifacts.values())},
     }
     if context_style:
@@ -913,6 +1050,8 @@ def main():
         manifest["stats"]["contextStyleStats"] = dict(context_style_stats)
     if tall_inventory:
         manifest["tallBuildingInventory"] = tall_inventory_file.name
+    if level_review:
+        manifest["tallBuildingLevelReview"] = level_review_file.name
     save(city / "metro.json", manifest)
     export_metro(city)
     print(manifest["stats"])

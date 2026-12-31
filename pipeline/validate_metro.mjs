@@ -63,6 +63,9 @@ export function validateMetro(cityDir, inspectGlb) {
   const inventoryPath = path.join(cityDir, city.tallBuildingInventory || 'tall-building-inventory.json');
   if (existsSync(inventoryPath)) {
     const inventory = readJson(inventoryPath);
+    if (city.tallBuildingInventory && ledger.tallBuildingInventory?.sha256 !== createHash('sha256').update(readFileSync(inventoryPath)).digest('hex')) {
+      fail('Tall building inventory SHA-256 mismatch');
+    }
     const towers = inventory.buildings || [];
     const ranks = new Set(towers.map(t => t.rank));
     if (inventory.thresholdM !== 100 || inventory.count !== towers.length || ranks.size !== towers.length ||
@@ -86,6 +89,18 @@ export function validateMetro(cityDir, inspectGlb) {
     console.log(`    ✓ Tall building inventory: ${towers.length}/${towers.length} confirmed 100m+ buildings have distinct LoD3 models`);
   } else if (city.tallBuildingInventory) {
     fail('Missing declared 100m+ building inventory: ' + city.tallBuildingInventory);
+  }
+  if (city.tallBuildingLevelReview) {
+    const reviewPath = path.join(cityDir, city.tallBuildingLevelReview);
+    if (!existsSync(reviewPath) || ledger.tallBuildingLevelReview?.sha256 !== createHash('sha256').update(readFileSync(reviewPath)).digest('hex')) {
+      fail('Level-only building review SHA-256 mismatch: ' + city.tallBuildingLevelReview);
+    }
+  }
+  if (ledger.contextEncodingAudit?.file) {
+    const encodingPath = path.join(cityDir, ledger.contextEncodingAudit.file);
+    if (!existsSync(encodingPath) || createHash('sha256').update(readFileSync(encodingPath)).digest('hex') !== ledger.contextEncodingAudit.sha256) {
+      fail('Context encoding audit SHA-256 mismatch');
+    }
   }
   if (tiles.reduce((n, t) => n + t.stats.buildingsCount, 0) !== city.stats.buildingsCount ||
       tiles.reduce((n, t) => n + t.stats.contextBuildingsCount, 0) !== city.stats.contextBuildingsCount ||

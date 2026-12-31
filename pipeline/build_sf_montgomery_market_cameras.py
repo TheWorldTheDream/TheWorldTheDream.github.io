@@ -33,12 +33,18 @@ for r in tall:
  uid=r["uid"];idx=next(i for i,f in enumerate(fs) if f["properties"]["uid"]==uid)
  v=fs[idx]["properties"];lon,lat=v["centroidLon"],v["centroidLat"];h=r["heightM"];ground=details[uid]["baseAltM"]
  px,pz=lon*localx,lat*localy
- targety=ground+h*.56
+ # The refined 88 Kearny cap is at the rounded street corner; favour
+ # the southwest camera angle while retaining full source ray testing.
+ round_corner=uid=="relation/3492880"
+ targety=ground+h*(.64 if round_corner else .56)
  best=None
- for distance in [max(170,h*1.35),max(190,h*1.55),max(210,h*1.75)]:
-  for pitch in (16,22,28,34,40):
+ distances=(170,190,210) if round_corner else [max(170,h*1.35),max(190,h*1.55),max(210,h*1.75)]
+ pitches=(26,30,34,38) if round_corner else (16,22,28,34,40)
+ yaws=range(195,256,5) if round_corner else range(0,360,5)
+ for distance in distances:
+  for pitch in pitches:
    rad=math.radians(pitch);length=distance*math.cos(rad);cy=targety+distance*math.sin(rad)
-   for yaw in range(0,360,5):
+   for yaw in yaws:
     a=math.radians(yaw);cx=px+length*math.sin(a);cz=pz+length*math.cos(a)
     line=LineString([(px,pz),(cx,cz)])
     blocker=0;penalty=0
@@ -51,7 +57,8 @@ for r in tall:
      if heights[j]+4>line_height:blocker+=1;penalty+=max(0,heights[j]+4-line_height)
     # Prefer unobstructed centerline, two facade sides and modest pitch.
     angle=abs(((yaw+details[uid]["yaw"]+45)%90)-45)
-    score=(blocker,round(penalty,2),abs(pitch-24)*.7+abs(distance-h*1.48)*.025+abs(angle-35)*.035)
+    camera_preference=(abs(yaw-215)*.04+abs(pitch-28)*.25+abs(distance-185)*.02) if round_corner else abs(pitch-24)*.7+abs(distance-h*1.48)*.025+abs(angle-35)*.035
+    score=(blocker,round(penalty,2),camera_preference)
     if best is None or score<best[0]:best=(score,yaw,pitch,distance,targety)
  _,yaw,pitch,distance,targety=best
  out[uid]={"yaw":yaw,"pitch":pitch,"distance":round(distance,2),"focusAltM":round(targety,2),"blockers":best[0][0]}
