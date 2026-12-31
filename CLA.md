@@ -9,7 +9,7 @@
 
 ## 1. 为什么需要本 CLA？（共建者互惠商用池的法律基石）
 
-TheWorld 采用 **「非贡献者禁止商用 + 独立完成一城 ≥ 50% 解锁全库免版税商用」** 的双轨机制（详见 [`LICENSE-COMMERCIAL-RECIPROCITY.md`](./LICENSE-COMMERCIAL-RECIPROCITY.md)）。
+TheWorld 采用 **「任何使用必署名引用 + 非贡献者禁止商用 + 独立完成一城 ≥ 50% 解锁全库免版税商用」** 的双轨机制（详见 [`LICENSE-COMMERCIAL-RECIPROCITY.md`](./LICENSE-COMMERCIAL-RECIPROCITY.md)）。
 为了让“贡献了深圳 50% 的开发者”能够合法商用“你贡献的杭州”，同时也让你在达标后合法商用全球其他贡献者点亮的城市，每一位贡献者都需要授予项目托管组织 `@TheWorldTheDream` 统一分发双轨许可的权利。
 
 ---

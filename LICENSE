@@ -27,7 +27,23 @@ by a **Dual-Track Reciprocal Licensing Model**:
      under [`LICENSE-COMMERCIAL-RECIPROCITY.md`](./LICENSE-COMMERCIAL-RECIPROCITY.md),
      as machine-recorded in [`COMMERCIAL_CONTRIBUTORS.json`](./COMMERCIAL_CONTRIBUTORS.json).
 
-3. **UPSTREAM OPEN GEOSPATIAL ATTRIBUTION (ODbL 1.0 §4.3 PRODUCED WORK NOTICE):**
+3. **UNIVERSAL MANDATORY ATTRIBUTION & CITATION REQUIREMENT (APPLIES TO ALL USERS & ALL TRACKS):**
+   - **ANY use of ANY resource from this site or `@TheWorldTheDream` submodules**
+     — including 3D architectural models (`LoD1`/`LoD2`/`LoD3`), 3D terrain &
+     waterways, the 22 universal PBR materials, SDKs/shaders, rendered videos,
+     livestreams, screenshots, academic publications, web demos, or commercial
+     games/digital-twin products (**both Non-Commercial users AND Qualified
+     Commercial Licensees**) — **MUST prominently display an attribution/citation
+     crediting `TheWorld (@TheWorldTheDream)` and linking to
+     `https://theworldthedream.github.io`** (in addition to upstream open data
+     notices below) in the work's UI footer, credits screen, video description,
+     About page, or paper acknowledgments:
+     - **Standard Citation (中文)**：
+       `三维城市与地形资产引用自 TheWorld 开源三维世界 (@TheWorldTheDream, https://theworldthedream.github.io) · 基础地理数据 © OpenStreetMap contributors (ODbL 1.0), Copernicus DEM, ESA WorldCover`
+     - **Standard Citation (English)**:
+       `3D City & Terrain Assets courtesy of TheWorld Open 3D Commons (@TheWorldTheDream, https://theworldthedream.github.io) · Geospatial Data © OpenStreetMap contributors (ODbL 1.0), Copernicus DEM, ESA WorldCover`
+
+4. **UPSTREAM OPEN GEOSPATIAL ATTRIBUTION (ODbL 1.0 §4.3 PRODUCED WORK NOTICE):**
    - Compiled regional 3D scenes are **Produced Works** (ODbL 1.0 Section 4.3)
      generated from OpenStreetMap vector data (`© OpenStreetMap contributors`,
      available under the Open Database License `ODbL 1.0`:

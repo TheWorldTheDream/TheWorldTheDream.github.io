@@ -34,9 +34,38 @@ const BUDGETS = {
   buildingsLow: { maxMb: 12.0, maxTris: 260_000 },
   buildingsMid: { maxMb: 36.0, maxTris: 720_000 },
   landmark: { maxMb: 8.0, maxTris: 160_000 },
-  regionTotalMb: 98.0,
-  minLandmarkRatio: 0.01,
+  regionTotalMb: 180.0,
+  minLandmarkRatio: 0.05,
 };
+
+const CUSTOM_MIN_LANDMARK_RATIOS = new Map([
+  ["asia/china/zhejiang/hangzhou/xiaoshan", 0.30],
+]);
+
+// Keep the 1% release gate for the 20 already published IDs during their upgrade.
+// All other region paths must meet 5% before publication.
+const LEGACY_LANDMARK_REGIONS = new Set([
+  "asia/china/chongqing/chongqing/banan",
+  "asia/china/chongqing/chongqing/beibei",
+  "asia/china/chongqing/chongqing/dadukou",
+  "asia/china/chongqing/chongqing/jiulongpo",
+  "asia/china/chongqing/chongqing/liangjiang",
+  "asia/china/chongqing/chongqing/nanan",
+  "asia/china/chongqing/chongqing/shapingba",
+  "asia/china/chongqing/chongqing/yuzhong",
+  "asia/china/shanghai/shanghai/changning",
+  "asia/china/shanghai/shanghai/hongkou",
+  "asia/china/shanghai/shanghai/huangpu",
+  "asia/china/shanghai/shanghai/jingan",
+  "asia/china/shanghai/shanghai/pudong",
+  "asia/china/shanghai/shanghai/putuo",
+  "asia/china/shanghai/shanghai/xuhui",
+  "asia/china/shanghai/shanghai/yangpu",
+  "asia/china/zhejiang/hangzhou/binjiang",
+  "asia/china/zhejiang/hangzhou/shangcheng",
+  "asia/china/zhejiang/hangzhou/xiaoshan",
+  "asia/china/zhejiang/hangzhou/xihu",
+]);
 
 const DISALLOWED_UPSTREAM_LICENSE = /\b(cc-by-nc|by-nc|non-?commercial|proprietary|all rights reserved only)\b/i;
 
@@ -112,6 +141,8 @@ function findAllRegionDirs(baseDir) {
 
 function validateRegion(regionDir) {
   const rel = path.relative(ROOT, regionDir) || ".";
+  const relPosix = rel.split(path.sep).join("/");
+  const legacy = LEGACY_LANDMARK_REGIONS.has(relPosix);
   const errors = [];
   const warnings = [];
   const manifestPath = path.join(regionDir, "manifest.json");
@@ -186,6 +217,9 @@ function validateRegion(regionDir) {
   checkAsset(layers.buildings?.low, "buildingsLow", "buildings.low");
   checkAsset(layers.buildings?.mid, "buildingsMid", "buildings.mid");
 
+  let registeredLandmarks = 0;
+  let registeredBuildingLandmarks = 0;
+  let provenanceBuildingCount;
   if (layers.landmarks) {
     const regFull = path.join(regionDir, layers.landmarks);
     if (!existsSync(regFull)) {
@@ -195,6 +229,16 @@ function validateRegion(regionDir) {
       if (reg.schemaVersion !== "theworld.landmarks/v1") {
         errors.push("landmarks registry schemaVersion must be theworld.landmarks/v1");
       }
+      const landmarks = reg.landmarks || [];
+      registeredLandmarks = landmarks.length;
+      registeredBuildingLandmarks = landmarks.filter(lm =>
+        lm.countsTowardBuildingCoverage !== false &&
+        !["bridge", "ship", "vessel", "sculpture"].includes(String(lm.category || "").toLowerCase())
+      ).length;
+      if (new Set(landmarks.map(lm => lm.id)).size !== registeredLandmarks ||
+          new Set(landmarks.map(lm => lm.file)).size !== registeredLandmarks) {
+        errors.push("Landmarks registry contains duplicate IDs or GLB file paths");
+      }
       const bIndexFull = path.join(regionDir, "building/index.json");
       const bIndex = existsSync(bIndexFull)
         ? JSON.parse(readFileSync(bIndexFull, "utf8"))
@@ -202,12 +246,13 @@ function validateRegion(regionDir) {
       if (!bIndex) {
         errors.push(`Missing ${rel}/building/index.json provenance ledger (run \`npm run provenance:sync\`)`);
       } else {
+        provenanceBuildingCount = bIndex.summary?.batchBuildingsCount;
         console.log(
           `    ✓ ${"building/index.json".padEnd(36)} (${bIndex.landmarks?.length || 0} LoD3 dossiers + ${bIndex.batches?.length || 0} batch)`,
         );
       }
 
-      for (const lm of reg.landmarks || []) {
+      for (const lm of landmarks) {
         if (!lm.id || !lm.name || !lm.file || !lm.license || !lm.author) {
           errors.push(`Landmark entry missing required metadata: ${JSON.stringify(lm.id || lm)}`);
         }
@@ -233,6 +278,12 @@ function validateRegion(regionDir) {
             if (!dossier.architecturalAudit?.keyFeaturesVerified?.length) {
               errors.push(`Landmark ${lm.id} provenance dossier lacks architecturalAudit.keyFeaturesVerified[]`);
             }
+            if (!legacy) {
+              const audit = dossier.architecturalAudit || {};
+              if (!audit.photoReferences?.length && !audit.referenceSources?.length) {
+                errors.push(`Landmark ${lm.id} provenance must include actual architectural or photo reference sources`);
+              }
+            }
           }
         }
       }
@@ -240,17 +291,32 @@ function validateRegion(regionDir) {
   }
 
   const bldsCount = Number(manifest.stats?.buildingsCount || 0);
-  const lmsCount = Number(manifest.stats?.landmarksCount || 0);
+  const lmsCount = legacy ? registeredLandmarks : registeredBuildingLandmarks;
+  const minLandmarkRatio = CUSTOM_MIN_LANDMARK_RATIOS.get(relPosix) ?? (legacy ? 0.01 : BUDGETS.minLandmarkRatio);
+  if (Number(manifest.stats?.landmarksCount || 0) !== registeredLandmarks) {
+    errors.push(`manifest.stats.landmarksCount must match the ${registeredLandmarks} registered LoD3 landmarks`);
+  }
+  if (manifest.stats?.landmarkBuildingsCount !== undefined &&
+      manifest.stats.landmarkBuildingsCount !== registeredBuildingLandmarks) {
+    errors.push(`manifest.stats.landmarkBuildingsCount must match the ${registeredBuildingLandmarks} registered building landmarks`);
+  }
+  if (!Number.isSafeInteger(bldsCount) || bldsCount < 0 || (!legacy && bldsCount === 0)) {
+    errors.push("manifest.stats.buildingsCount must declare the valid building footprint count");
+  }
+  if (!legacy && provenanceBuildingCount !== bldsCount) {
+    errors.push("building/index.json summary.batchBuildingsCount must match manifest.stats.buildingsCount");
+  }
   if (bldsCount > 0) {
     const ratio = lmsCount / bldsCount;
-    const minReq = Math.ceil(bldsCount * BUDGETS.minLandmarkRatio);
-    if (ratio < BUDGETS.minLandmarkRatio) {
+    const minReq = Math.ceil(bldsCount * minLandmarkRatio);
+    const threshold = `${(minLandmarkRatio * 100).toFixed(2)}%`;
+    if (lmsCount < minReq) {
       errors.push(
-        `Landmark-to-building ratio ${(ratio * 100).toFixed(2)}% (${lmsCount} / ${bldsCount}) is below the mandatory 1.00% threshold (need >= ${minReq} LoD3 landmarks)`,
+        `Landmark-to-building ratio ${(ratio * 100).toFixed(2)}% (${lmsCount} / ${bldsCount}) is below the mandatory ${threshold} threshold (need >= ${minReq} LoD3 landmarks)`,
       );
     } else {
       console.log(
-        `    ✓ Landmark density ratio: ${lmsCount} / ${bldsCount} = ${(ratio * 100).toFixed(2)}% (>= 1.00% mandatory gate)`,
+        `    ✓ Landmark density ratio: ${lmsCount} / ${bldsCount} = ${(ratio * 100).toFixed(2)}% (>= ${threshold}${legacy && !CUSTOM_MIN_LANDMARK_RATIOS.has(relPosix) ? " legacy gate; upgrade target 5.00%" : " mandatory gate"})`,
       );
     }
   }

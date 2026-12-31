@@ -27,6 +27,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import numpy as np
 
 from gltf_util import MeshBuilder, write_glb
+from sf_context_style import add_tagged_roof, calibrated_height, context_colours, tagged_roof_plan
 
 RAD = math.pi / 180.0
 
@@ -535,7 +536,7 @@ def build_water_glb(
         alpha_mode="BLEND",
     )
 
-    _, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu) if landmarks_reg_path else (set(), [])
+    _, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds) if landmarks_reg_path else (set(), [])
     w, s, e, n = bounds
     poly_count = 0
 
@@ -640,6 +641,13 @@ def _sample_road_points(
 ) -> list:
     w, s, e, n = bounds
     pts = []
+    deck_profile = None
+    if isinstance(deck_height, dict) and deck_height.get("samples"):
+        deck_profile = np.asarray(sorted(
+            (float(sample["lat"]), float(sample["altM"])) for sample in deck_height["samples"]
+        ))
+        if len(deck_profile) < 2 or not np.all(np.isfinite(deck_profile)) or np.any(np.diff(deck_profile[:, 0]) <= 0):
+            raise ValueError("Bridge deck profile requires at least two finite, distinct latitude samples")
     if dem.has_sample_bounds:
         samples = []
         for a, b in zip(line[:-1], line[1:]):
@@ -663,7 +671,9 @@ def _sample_road_points(
         y = max(gy + y_offset, 11.5 if lift_bridge else gy + y_offset)
         if dem.has_sample_bounds and lift_bridge and deck_height is None:
             y = max(gy + y_offset, water_level + 6.0)
-        if isinstance(deck_height, dict):
+        if deck_profile is not None:
+            y = float(np.interp(lat_c, deck_profile[:, 0], deck_profile[:, 1]))
+        elif isinstance(deck_height, dict):
             start, end = deck_height["start"], deck_height["end"]
             ax, az = enu.to_xz(*start[:2])
             bx, bz = enu.to_xz(*end[:2])
@@ -777,7 +787,7 @@ def _road_deck(props: dict, region_cfg: Optional[dict]) -> Optional[float | dict
     deck = decks.get(str(props.get("osm_id"))) or decks.get(props.get("name", ""))
     if not deck or not deck.get("source"):
         return None
-    if "start" in deck and "end" in deck:
+    if deck.get("samples") or ("start" in deck and "end" in deck):
         return deck
     return float(deck["altM"])
 
@@ -1059,19 +1069,36 @@ def _add_hip_roof(
         roof_mb.add_mesh(v, np.array([0, 1, 2], dtype=np.uint32), nor=nor, col=col)
 
 
-def load_landmark_cutouts(landmarks_reg_path: Path, enu: LocalENU) -> Tuple[set, List[Tuple[float, float, float]]]:
+def load_landmark_cutouts(
+    landmarks_reg_path: Path,
+    enu: LocalENU,
+    bounds: Optional[List[float]] = None,
+) -> Tuple[set, List[Tuple[float, float, float]]]:
     replaced_ids: set = set()
     circles: List[Tuple[float, float, float]] = []
-    if not landmarks_reg_path.exists():
-        return replaced_ids, circles
-    data = json.loads(landmarks_reg_path.read_text(encoding="utf-8"))
-    for lm in data.get("landmarks", []):
-        for oid in lm.get("replacesOsmIds", []):
-            replaced_ids.add(str(oid))
-        r = float(lm.get("cutoutRadiusM") or 0.0)
-        if r > 0:
-            x, z = enu.to_xz(float(lm["lon"]), float(lm["lat"]))
-            circles.append((x, z, r))
+    reg_paths: List[Path] = []
+    if landmarks_reg_path.exists():
+        reg_paths.append(landmarks_reg_path)
+    # Also honor sibling district registries in multi-district cities so border icons (e.g. Big Lotus) never get duplicate LoD2 shells!
+    city_dir = landmarks_reg_path.parent.parent.parent
+    if city_dir.is_dir():
+        for sib in sorted(city_dir.glob("*/landmarks/registry.json")):
+            if sib.resolve() != landmarks_reg_path.resolve():
+                reg_paths.append(sib)
+    for rp in reg_paths:
+        is_self = rp.resolve() == landmarks_reg_path.resolve()
+        data = json.loads(rp.read_text(encoding="utf-8"))
+        for lm in data.get("landmarks", []):
+            lon_l, lat_l = float(lm["lon"]), float(lm["lat"])
+            if not is_self and bounds is not None:
+                if not (bounds[0] - 0.006 <= lon_l <= bounds[2] + 0.006 and bounds[1] - 0.006 <= lat_l <= bounds[3] + 0.006):
+                    continue
+            for oid in lm.get("replacesOsmIds", []):
+                replaced_ids.add(str(oid))
+            r = float(lm.get("cutoutRadiusM") or 0.0)
+            if r > 0:
+                x, z = enu.to_xz(lon_l, lat_l)
+                circles.append((x, z, r))
     return replaced_ids, circles
 
 
@@ -1112,13 +1139,25 @@ def build_buildings_lods(
     region_cfg: Optional[dict] = None,
     low_only: bool = False,
 ) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
-    replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu)
+    replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds)
+    min_building_area = float((region_cfg or {}).get("minimumBuildingAreaM2", 18.0))
+    if not math.isfinite(min_building_area) or min_building_area <= 0:
+        raise ValueError("minimumBuildingAreaM2 must be positive and finite")
+    min_edge = min(0.9, max(0.1, math.sqrt(min_building_area) / 4))
+    sf_context = low_only and (region_cfg or {}).get("cityContext") == "san-francisco"
+    context_stats: Dict[str, int] = {}
     style_overrides: Dict[str, dict] = {}
     if style_overrides_path and style_overrides_path.exists():
         try:
             style_overrides = json.loads(style_overrides_path.read_text(encoding="utf-8")).get("overrides") or {}
         except Exception:
             style_overrides = {}
+
+    sf_builders = None
+    if not low_only and any(ov.get("profile") == "sf-victorian" and ov.get("reference")
+                            for ov in style_overrides.values()):
+        from sf_victorian_lod2 import make_builders, add_building as add_sf_building
+        sf_builders = make_builders()
 
     # LOD1 (Low): Single merged massing mesh for maximum flight-sim FPS (diversified satellite-aligned vertex palette)
     low_mb = MeshBuilder(
@@ -1213,7 +1252,7 @@ def build_buildings_lods(
             if not (bounds[0] <= lon_c <= bounds[2] and bounds[1] <= lat_c <= bounds[3]):
                 continue
 
-            pts_xz = _clean_ring(outer, enu, min_dist=0.9)
+            pts_xz = _clean_ring(outer, enu, min_dist=min_edge)
             if len(pts_xz) < 3:
                 continue
             # Simplify extremely dense rings to keep budgets crisp
@@ -1222,7 +1261,7 @@ def build_buildings_lods(
                 pts_xz = pts_xz[::step]
             signed_a = _ring_signed_area_xz(pts_xz)
             area_m2 = abs(signed_a)
-            if area_m2 < 18.0:
+            if area_m2 < min_building_area:
                 continue
             # Ensure negative signed area (CCW viewed from +Y)
             if signed_a > 0:
@@ -1246,6 +1285,11 @@ def build_buildings_lods(
             # Large civic arenas / train stations without explicit OSM height tag get realistic span height
             if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
                 height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
+            if sf_context and h_src == "typology":
+                estimated = calibrated_height(props, area_m2, height_m, _det_hash01(osm_id))
+                if estimated != height_m:
+                    context_stats["calibratedTypologyHeights"] = context_stats.get("calibratedTypologyHeights", 0) + 1
+                height_m = estimated
             src_counts[h_src] = src_counts.get(h_src, 0) + 1
             max_h = max(max_h, height_m)
 
@@ -1354,7 +1398,19 @@ def build_buildings_lods(
             y1 = gnd_y + height_m
 
             # Always include in LOD1 massing (for wide-area flight sim)
-            _extrude_prism(low_mb, low_mb, pts_xz, tris, y0, y1, f_col, r_col, u_meters=12.0, v_meters=12.0)
+            roof_plan = None
+            if sf_context:
+                f_col, r_col, colour_source = context_colours(props, area_m2, height_m, r, ov)
+                context_stats[colour_source] = context_stats.get(colour_source, 0) + 1
+                roof_plan = tagged_roof_plan(props, pts_xz, height_m)
+                if roof_plan is None and props.get("roof:shape") and props["roof:shape"] != "flat":
+                    context_stats["taggedRoofSimplified"] = context_stats.get("taggedRoofSimplified", 0) + 1
+            eave = y1 - roof_plan["riseM"] if roof_plan else y1
+            _extrude_prism(low_mb, low_mb, pts_xz, tris, y0, eave, f_col, r_col, u_meters=12.0, v_meters=12.0)
+            if roof_plan:
+                add_tagged_roof(low_mb, roof_plan, eave, y1, f_col, r_col)
+                key = "taggedRoofBuilt:" + roof_plan["sourceKind"]
+                context_stats[key] = context_stats.get(key, 0) + 1
             count_low += 1
             if low_only:
                 archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
@@ -1376,6 +1432,11 @@ def build_buildings_lods(
 
             archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
 
+            if (sf_builders is not None and ov and ov.get("profile") == "sf-victorian"
+                    and ov.get("reference") and add_sf_building(sf_builders, pts_xz, gnd_y, y0, y1, ov)):
+                count_mid += 1
+                continue
+
             # Build the roof and podium for the selected LoD2 archetype.
             min_x = min(p[0] for p in pts_xz)
             max_x = max(p[0] for p in pts_xz)
@@ -1384,7 +1445,11 @@ def build_buildings_lods(
             fill_ratio = area_m2 / max(1.0, (max_x - min_x) * (max_z - min_z))
             is_compact = fill_ratio >= 0.50
 
-            if archetype == "civic_arena_hub" and area_m2 >= 900 and not (ov and ov.get("roofShape") == "flat"):
+            if h_src == "reference" and height_m <= 1.0:
+                # A documented low platform or attached outbuilding must not
+                # gain an invented parapet, dome or roof taller than its body.
+                _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
+            elif archetype == "civic_arena_hub" and area_m2 >= 900 and not (ov and ov.get("roofShape") == "flat"):
                 # 1. Major Arena / Museum / High-Speed Rail Hub ("化蝶" etc.): full-perimeter glazed concourse + flush PTFE roof fascia + LED crown!
                 _extrude_prism(f_mb, mid_roof_shell, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
                 if len(pts_xz) <= 48:
@@ -1488,6 +1553,8 @@ def build_buildings_lods(
         )
         if b.vertex_count > 0
     ]
+    if sf_builders is not None:
+        mid_builders.extend(b for b in sf_builders.values() if b.vertex_count > 0)
     mid_stats = {"bytes": 0, "triangles": 0, "vertices": 0, "primitives": 0} if low_only else write_glb(mid_path, mid_builders, scene_name="BuildingsMid")
     summary = {
         "buildingsLow": count_low,
@@ -1497,6 +1564,8 @@ def build_buildings_lods(
         "archetypes": archetype_stats,
         "maxHeightM": round(max_h, 1),
     }
+    if sf_context:
+        summary["contextStyleStats"] = context_stats
     return low_stats, mid_stats, summary
 
 
@@ -1755,8 +1824,15 @@ def main() -> None:
 
     lm_reg_path = region_dir / "landmarks/registry.json"
     lm_count = 0
+    lm_building_count = 0
     if lm_reg_path.exists():
-        lm_count = len(json.loads(lm_reg_path.read_text(encoding="utf-8")).get("landmarks", []))
+        landmarks = json.loads(lm_reg_path.read_text(encoding="utf-8")).get("landmarks", [])
+        lm_count = len(landmarks)
+        lm_building_count = sum(
+            lm.get("countsTowardBuildingCoverage") is not False
+            and str(lm.get("category", "")).lower() not in {"bridge", "ship", "vessel", "sculpture"}
+            for lm in landmarks
+        )
 
     build_hash = hashlib.sha256(
         f"{t_mid['bytes']}:{w_stats['bytes']}:{r_stats['bytes']}:{b_mid['bytes']}:{b_mid['triangles']}:{lm_count}".encode("utf-8")
@@ -1860,6 +1936,7 @@ def main() -> None:
             "buildingsMidCount": b_summary["buildingsMid"],
             "landmarkCutouts": b_summary["landmarkCutouts"],
             "landmarksCount": lm_count,
+            "landmarkBuildingsCount": lm_building_count,
             "heightSources": b_summary["heightSources"],
             "buildingArchetypes": b_summary["archetypes"],
             "maxBuildingHeightM": b_summary["maxHeightM"],
@@ -1911,7 +1988,8 @@ def main() -> None:
     }
 
     if config:
-        for key in ("id", "adcode", "name", "nameEn", "description", "spawnPoints", "waterLevelM", "attribution"):
+        for key in ("id", "adcode", "name", "nameEn", "description", "spawnPoints", "waterLevelM", "attribution",
+                    "coordinateSystem", "license", "minimumBuildingAreaM2", "cbdBoxes", "scenicBoxes"):
             if key in config:
                 manifest[key] = config[key]
         if "lighting" in config:

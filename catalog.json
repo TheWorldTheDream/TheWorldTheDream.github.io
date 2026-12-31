@@ -2,8 +2,28 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2026-12-31T14:49:43.349Z",
+  "updatedAt": "2026-12-31T15:20:58.686Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
+  "submodules": {
+    "asia/china/zhejiang/hangzhou": {
+      "repo": "TheWorldTheDream/asia-china-zhejiang-hangzhou",
+      "branch": "main",
+      "commit": "4dbd5c8cc3f5d26d7fb916170da31a892ad17de8",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/4dbd5c8cc3f5d26d7fb916170da31a892ad17de8"
+    },
+    "asia/china/shanghai/shanghai": {
+      "repo": "TheWorldTheDream/asia-china-shanghai-shanghai",
+      "branch": "main",
+      "commit": "d175d3ed0012a0113d77dcb05907ee245f3cab76",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76"
+    },
+    "asia/china/chongqing/chongqing": {
+      "repo": "TheWorldTheDream/asia-china-chongqing-chongqing",
+      "branch": "main",
+      "commit": "140790586c1ed3541504484f53e32bce2827e035",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035"
+    }
+  },
   "regions": [
     {
       "id": "asia/china/chongqing/chongqing/banan",
@@ -18,6 +38,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/banan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/banan",
       "manifest": "manifest.json",
       "bounds": [
         106.5011,
@@ -98,6 +119,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/beibei",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/beibei",
       "manifest": "manifest.json",
       "bounds": [
         106.419,
@@ -179,6 +201,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/dadukou",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/dadukou",
       "manifest": "manifest.json",
       "bounds": [
         106.4855,
@@ -261,6 +284,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/jiulongpo",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/jiulongpo",
       "manifest": "manifest.json",
       "bounds": [
         106.537,
@@ -344,6 +368,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/liangjiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/liangjiang",
       "manifest": "manifest.json",
       "bounds": [
         106.563,
@@ -425,6 +450,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/nanan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/nanan",
       "manifest": "manifest.json",
       "bounds": [
         106.584,
@@ -502,6 +528,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/shapingba",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/shapingba",
       "manifest": "manifest.json",
       "bounds": [
         106.437,
@@ -582,6 +609,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/yuzhong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035/yuzhong",
       "manifest": "manifest.json",
       "bounds": [
         106.571,
@@ -662,6 +690,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/changning",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/changning",
       "manifest": "manifest.json",
       "bounds": [
         121.408,
@@ -744,6 +773,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/hongkou",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/hongkou",
       "manifest": "manifest.json",
       "bounds": [
         121.4795,
@@ -826,6 +856,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/huangpu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/huangpu",
       "manifest": "manifest.json",
       "bounds": [
         121.483,
@@ -907,6 +938,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/jingan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/jingan",
       "manifest": "manifest.json",
       "bounds": [
         121.436,
@@ -986,6 +1018,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/pudong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/pudong",
       "manifest": "manifest.json",
       "bounds": [
         121.488,
@@ -1068,6 +1101,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/putuo",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/putuo",
       "manifest": "manifest.json",
       "bounds": [
         121.43,
@@ -1149,6 +1183,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/xuhui",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/xuhui",
       "manifest": "manifest.json",
       "bounds": [
         121.452,
@@ -1231,6 +1266,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/yangpu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/yangpu",
       "manifest": "manifest.json",
       "bounds": [
         121.513,
@@ -1314,6 +1350,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/binjiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/4dbd5c8cc3f5d26d7fb916170da31a892ad17de8/binjiang",
       "manifest": "manifest.json",
       "bounds": [
         120.122,
@@ -1333,24 +1370,25 @@
       ],
       "stats": {
         "buildingsCount": 4000,
-        "buildingsMidCount": 3903,
-        "landmarkCutouts": 97,
-        "landmarksCount": 48,
+        "buildingsMidCount": 3794,
+        "landmarkCutouts": 206,
+        "landmarksCount": 103,
+        "landmarkBuildingsCount": 102,
         "heightSources": {
           "osm": 746,
           "dsm": 2,
           "typology": 3252
         },
         "buildingArchetypes": {
-          "residential_balcony_tower": 2595,
-          "modern_curtain_tower": 875,
+          "residential_balcony_tower": 2525,
+          "modern_curtain_tower": 849,
           "jiangnan_heritage": 25,
-          "academic_campus": 297,
-          "tech_headquarters": 32,
-          "financial_gold_tower": 19,
-          "industrial_depot": 41,
+          "academic_campus": 293,
+          "tech_headquarters": 31,
+          "financial_gold_tower": 18,
+          "industrial_depot": 35,
           "commercial_mall": 10,
-          "civic_arena_hub": 9
+          "civic_arena_hub": 8
         },
         "maxBuildingHeightM": 231.8,
         "elevationRangeM": [
@@ -1360,18 +1398,18 @@
         "bytes": {
           "terrainLow": 535136,
           "terrainMid": 3773060,
-          "water": 887336,
+          "water": 874624,
           "roads": 3116508,
           "buildingsLow": 7916420,
-          "buildingsMid": 20758548
+          "buildingsMid": 19817208
         },
         "triangles": {
           "terrainLow": 15470,
           "terrainMid": 110322,
-          "water": 27522,
+          "water": 27236,
           "roads": 31132,
           "buildingsLow": 85879,
-          "buildingsMid": 283123
+          "buildingsMid": 269978
         }
       },
       "tags": [
@@ -1396,6 +1434,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/shangcheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/4dbd5c8cc3f5d26d7fb916170da31a892ad17de8/shangcheng",
       "manifest": "manifest.json",
       "bounds": [
         120.156,
@@ -1415,20 +1454,21 @@
       ],
       "stats": {
         "buildingsCount": 6350,
-        "buildingsMidCount": 6164,
-        "landmarkCutouts": 186,
-        "landmarksCount": 84,
+        "buildingsMidCount": 6091,
+        "landmarkCutouts": 259,
+        "landmarksCount": 121,
+        "landmarkBuildingsCount": 120,
         "heightSources": {
           "osm": 301,
           "dsm": 84,
           "typology": 5965
         },
         "buildingArchetypes": {
-          "modern_curtain_tower": 934,
+          "modern_curtain_tower": 905,
           "commercial_mall": 49,
           "academic_campus": 491,
           "jiangnan_heritage": 70,
-          "residential_balcony_tower": 4459,
+          "residential_balcony_tower": 4415,
           "financial_gold_tower": 32,
           "civic_arena_hub": 12,
           "tech_headquarters": 7,
@@ -1442,18 +1482,18 @@
         "bytes": {
           "terrainLow": 535140,
           "terrainMid": 3773060,
-          "water": 655644,
+          "water": 652984,
           "roads": 4727112,
           "buildingsLow": 9406252,
-          "buildingsMid": 29740268
+          "buildingsMid": 28981260
         },
         "triangles": {
           "terrainLow": 15470,
           "terrainMid": 110322,
-          "water": 21041,
+          "water": 20982,
           "roads": 47238,
           "buildingsLow": 99299,
-          "buildingsMid": 400288
+          "buildingsMid": 389735
         }
       },
       "tags": [
@@ -1478,6 +1518,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xiaoshan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/4dbd5c8cc3f5d26d7fb916170da31a892ad17de8/xiaoshan",
       "manifest": "manifest.json",
       "bounds": [
         120.2,
@@ -1497,24 +1538,25 @@
       ],
       "stats": {
         "buildingsCount": 1976,
-        "buildingsMidCount": 1882,
-        "landmarkCutouts": 94,
-        "landmarksCount": 25,
+        "buildingsMidCount": 1256,
+        "landmarkCutouts": 720,
+        "landmarksCount": 650,
+        "landmarkBuildingsCount": 649,
         "heightSources": {
           "osm": 902,
           "dsm": 21,
           "typology": 1053
         },
         "buildingArchetypes": {
-          "industrial_depot": 28,
-          "residential_balcony_tower": 1161,
-          "modern_curtain_tower": 455,
-          "civic_arena_hub": 7,
-          "academic_campus": 150,
-          "financial_gold_tower": 20,
-          "tech_headquarters": 15,
-          "jiangnan_heritage": 29,
-          "commercial_mall": 17
+          "industrial_depot": 20,
+          "residential_balcony_tower": 742,
+          "modern_curtain_tower": 302,
+          "academic_campus": 138,
+          "jiangnan_heritage": 25,
+          "tech_headquarters": 8,
+          "financial_gold_tower": 10,
+          "commercial_mall": 10,
+          "civic_arena_hub": 1
         },
         "maxBuildingHeightM": 310,
         "elevationRangeM": [
@@ -1527,7 +1569,7 @@
           "water": 609384,
           "roads": 3429904,
           "buildingsLow": 2960440,
-          "buildingsMid": 9896668
+          "buildingsMid": 5548668
         },
         "triangles": {
           "terrainLow": 15470,
@@ -1535,7 +1577,7 @@
           "water": 18122,
           "roads": 34266,
           "buildingsLow": 31280,
-          "buildingsMid": 132676
+          "buildingsMid": 73798
         }
       },
       "tags": [
@@ -1560,6 +1602,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xihu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/4dbd5c8cc3f5d26d7fb916170da31a892ad17de8/xihu",
       "manifest": "manifest.json",
       "bounds": [
         120.062,
@@ -1579,9 +1622,10 @@
       ],
       "stats": {
         "buildingsCount": 6732,
-        "buildingsMidCount": 6523,
-        "landmarkCutouts": 209,
-        "landmarksCount": 78,
+        "buildingsMidCount": 6512,
+        "landmarkCutouts": 220,
+        "landmarksCount": 89,
+        "landmarkBuildingsCount": 89,
         "heightSources": {
           "osm": 42,
           "dsm": 446,
@@ -1589,13 +1633,13 @@
         },
         "buildingArchetypes": {
           "tech_headquarters": 26,
-          "modern_curtain_tower": 1368,
-          "residential_balcony_tower": 3040,
-          "academic_campus": 608,
+          "modern_curtain_tower": 1361,
+          "residential_balcony_tower": 3039,
+          "academic_campus": 606,
           "civic_arena_hub": 17,
           "jiangnan_heritage": 1434,
           "financial_gold_tower": 10,
-          "industrial_depot": 13,
+          "industrial_depot": 12,
           "commercial_mall": 7
         },
         "maxBuildingHeightM": 78,
@@ -1609,7 +1653,7 @@
           "water": 1229748,
           "roads": 3682508,
           "buildingsLow": 9961312,
-          "buildingsMid": 23686384
+          "buildingsMid": 23614844
         },
         "triangles": {
           "terrainLow": 15470,
@@ -1617,7 +1661,7 @@
           "water": 33240,
           "roads": 36792,
           "buildingsLow": 105147,
-          "buildingsMid": 315531
+          "buildingsMid": 314513
         }
       },
       "tags": [
@@ -1700,6 +1744,74 @@
         "yangtze-river",
         "heritage-tower"
       ]
+    }
+  ],
+  "metros": [
+    {
+      "id": "asia/china/shanghai/shanghai",
+      "name": "上海市",
+      "nameEn": "Shanghai, China",
+      "adcode": "310100",
+      "path": "asia/china/shanghai/shanghai",
+      "manifest": "metro.json",
+      "stats": {
+        "buildingsCount": 35953,
+        "contextBuildingsCount": 33989,
+        "inputFootprints": 35954,
+        "districtFootprints": 1964,
+        "districtDuplicatesRemoved": 48,
+        "districtBuildingsMidCount": 1884,
+        "landmarksCount": 24,
+        "landmarkCutouts": 80,
+        "roadWaysClipped": 13377,
+        "waterPolygons": 243,
+        "heightSources": {
+          "osm": 3268,
+          "dsm": 1001,
+          "typology": 31683,
+          "reference": 1
+        },
+        "maxBuildingHeightM": 632,
+        "elevationRangeM": [
+          2.238,
+          5.236
+        ],
+        "contextBytes": 127703432
+      },
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76"
+    },
+    {
+      "id": "asia/china/chongqing/chongqing",
+      "name": "重庆市",
+      "nameEn": "Chongqing, China",
+      "adcode": "500000",
+      "path": "asia/china/chongqing/chongqing",
+      "manifest": "metro.json",
+      "stats": {
+        "buildingsCount": 35324,
+        "contextBuildingsCount": 33392,
+        "inputFootprints": 35339,
+        "districtFootprints": 1932,
+        "districtDuplicatesRemoved": 11,
+        "districtBuildingsMidCount": 1889,
+        "landmarksCount": 28,
+        "landmarkCutouts": 43,
+        "roadWaysClipped": 25181,
+        "waterPolygons": 308,
+        "heightSources": {
+          "osm": 1631,
+          "dsm": 6519,
+          "typology": 27154,
+          "reference": 20
+        },
+        "maxBuildingHeightM": 458.2,
+        "elevationRangeM": [
+          166.524,
+          751.036
+        ],
+        "contextBytes": 294190912
+      },
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/140790586c1ed3541504484f53e32bce2827e035"
     }
   ]
 }

@@ -3,7 +3,7 @@
   "licenseModel": "Public Non-Commercial (PolyForm-Noncommercial-1.0.0 + CC-BY-NC-SA-4.0) / Reciprocal Contributor Commercial Grant (>=50% of 1 Qualifying City unlocks Worldwide Commercial Use)",
   "licenseDoc": "LICENSE-COMMERCIAL-RECIPROCITY.md",
   "claDoc": "CLA.md",
-  "updatedAt": "2026-12-31T14:49:43.384Z",
+  "updatedAt": "2026-12-31T15:20:09.765Z",
   "authorizedCommercialEntities": [
     {
       "contributor": "@TheWorldTheDream",
@@ -13,7 +13,7 @@
       "qualifyingCities": [],
       "totalDistrictsBuilt": 5,
       "totalBuildingsBuilt": 19391,
-      "totalLandmarksBuilt": 239
+      "totalLandmarksBuilt": 967
     },
     {
       "contributor": "TheWorld contributors (Codex)",
@@ -21,9 +21,9 @@
       "commercialStatus": "pending-50pct-threshold",
       "grantType": "reciprocal-50pct-city",
       "qualifyingCities": [],
-      "totalDistrictsBuilt": 1,
-      "totalBuildingsBuilt": 438,
-      "totalLandmarksBuilt": 5
+      "totalDistrictsBuilt": 3,
+      "totalBuildingsBuilt": 622,
+      "totalLandmarksBuilt": 20
     },
     {
       "contributor": "TheWorld Contributors (Codex)",
@@ -34,9 +34,9 @@
         "asia/china/chongqing/chongqing",
         "asia/china/shanghai/shanghai"
       ],
-      "totalDistrictsBuilt": 14,
-      "totalBuildingsBuilt": 3184,
-      "totalLandmarksBuilt": 43
+      "totalDistrictsBuilt": 15,
+      "totalBuildingsBuilt": 3296,
+      "totalLandmarksBuilt": 50
     }
   ],
   "cityCompletionAudits": [
@@ -262,7 +262,7 @@
           "completedBuildings": 19058,
           "cityBuildingsBaseline": 56347,
           "buildingCompletionPct": 33.82,
-          "completedLandmarks": 235,
+          "completedLandmarks": 963,
           "meets50PctThreshold": false,
           "districts": [
             {
@@ -270,32 +270,94 @@
               "name": "杭州市滨江区（国际滨 · 互联网小镇 · 白马湖）",
               "adcode": "330108",
               "buildingsCount": 4000,
-              "landmarksCount": 48,
-              "landmarkRatioPct": 1.2
+              "landmarksCount": 103,
+              "landmarkRatioPct": 2.57
             },
             {
               "id": "asia/china/zhejiang/hangzhou/shangcheng",
               "name": "杭州市上城区（钱江新城 · 湖滨吴山 · 杭州东站）",
               "adcode": "330102",
               "buildingsCount": 6350,
-              "landmarksCount": 84,
-              "landmarkRatioPct": 1.32
+              "landmarksCount": 121,
+              "landmarkRatioPct": 1.91
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xiaoshan",
               "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
               "adcode": "330109",
               "buildingsCount": 1976,
-              "landmarksCount": 25,
-              "landmarkRatioPct": 1.27
+              "landmarksCount": 650,
+              "landmarkRatioPct": 32.89
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xihu",
               "name": "杭州市西湖区（西湖十景 · 灵隐群山 · 浙大黄龙 · 西溪）",
               "adcode": "330106",
               "buildingsCount": 6732,
-              "landmarksCount": 78,
-              "landmarkRatioPct": 1.16
+              "landmarksCount": 89,
+              "landmarkRatioPct": 1.32
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "north-america/united-states/california/san-francisco",
+      "name": "san-francisco",
+      "nameEn": "north-america/united-states/california/san-francisco",
+      "adcode": "",
+      "totalDistricts": 10,
+      "totalBuildingsBaseline": 50000,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld contributors (Codex)",
+          "completedDistricts": 2,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 20,
+          "completedBuildings": 184,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 0.37,
+          "completedLandmarks": 15,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "north-america/united-states/california/san-francisco/civic-plaza",
+              "name": "旧金山市 · 市政广场（Civic Center Plaza）",
+              "adcode": "06075",
+              "buildingsCount": 54,
+              "landmarksCount": 7,
+              "landmarkRatioPct": 12.96
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/ferry-building",
+              "name": "旧金山市 · 渡轮大厦与内河码头金融区",
+              "adcode": "06075",
+              "buildingsCount": 130,
+              "landmarksCount": 8,
+              "landmarkRatioPct": 6.15
+            }
+          ]
+        },
+        {
+          "contributor": "TheWorld Contributors (Codex)",
+          "completedDistricts": 1,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 10,
+          "completedBuildings": 112,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 0.22,
+          "completedLandmarks": 7,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "north-america/united-states/california/san-francisco/golden-gate-south",
+              "name": "旧金山 · 金门大桥南岸与普雷西迪奥",
+              "adcode": "06075",
+              "buildingsCount": 112,
+              "landmarksCount": 7,
+              "landmarkRatioPct": 6.25
             }
           ]
         }

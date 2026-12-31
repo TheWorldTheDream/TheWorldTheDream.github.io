@@ -3,9 +3,9 @@
 
 > **核心原则（One-Line Summary）**：
 >
-> **非贡献者严禁商用；任何个人、团队或企业，只需独立完成并合入任意 1 座合格城市 ≥ 50% 的三维区块（每区 LoD3 地标占比 ≥ 1%），即自动获得 TheWorld 全球所有已点亮及未来新增城市的终身免版税商用授权。**
+> **任何使用本站资源（含非商业及商用场景）均须显著备注引用本站；非贡献者严禁商用；任何个人、团队或企业，只需独立完成并合入任意 1 座合格城市 ≥ 50% 的三维区块（每区 LoD3 地标占比 ≥ 1%），即自动获得 TheWorld 全球所有已点亮及未来新增城市的终身免版税商用授权。**
 >
-> *Non-contributors are prohibited from commercial use. Any individual, studio, or enterprise that independently completes and merges **≥ 50.0% of at least one Qualifying City** (with **≥ 1.00% LoD3 landmarks** per district) automatically unlocks a worldwide, royalty-free Commercial License across the **entire** `@TheWorldTheDream` global 3D commons.*
+> *Mandatory attribution applies to ALL uses of any resource from this project. Non-contributors are prohibited from commercial use. Any individual, studio, or enterprise that independently completes and merges **≥ 50.0% of at least one Qualifying City** (with **≥ 1.00% LoD3 landmarks** per district) automatically unlocks a worldwide, royalty-free Commercial License across the **entire** `@TheWorldTheDream` global 3D commons.*
 
 ---
 
@@ -56,11 +56,12 @@
 
 ---
 
-## 第四条 署名与持续互惠义务 (Attribution & Good-Standing Conditions)
+## 第四条 全场景强制署名引用与持续互惠义务 (Mandatory Attribution & Good-Standing Conditions)
 
-达标贡献者在行使商用权时，仅需遵守以下基础义务：
-1. **保留上游开放数据与项目署名**：在商业产品的“致谢 / 关于 / 版权声明（Credits / About）”界面保留标准声明：
-   > `3D World Assets powered by TheWorld (@TheWorldTheDream) Reciprocal Commercial Commons. Produced Work incorporating data © OpenStreetMap contributors (ODbL 1.0), Copernicus DEM / Mapzen Terrain Tiles, and ESA WorldCover 2021 (CC BY 4.0).`
+**凡使用本站或旗下任何城市子仓资源者（无论非商业研究、演示录屏、自媒体视频，还是达标解锁商用产品），均必须履行显著备注引用义务**，达标贡献者在行使商用权时还须遵守以下持续互惠条款：
+1. **强制备注引用本站与上游开放数据（Mandatory Citation & Credit）**：在网页页脚、软件/游戏“致谢 / 关于 / 版权声明（Credits / About）”、视频简介或学术论文致谢处显著保留以下引用声明（中英文任选其一或并列）：
+   > `三维城市与地形资产引用自 TheWorld 开源三维世界 (@TheWorldTheDream, https://theworldthedream.github.io) · 基础地理数据 © OpenStreetMap contributors (ODbL 1.0), Copernicus DEM, ESA WorldCover (CC BY 4.0).`
+   > `3D World Assets powered by TheWorld (@TheWorldTheDream, https://theworldthedream.github.io). Produced Work incorporating data © OpenStreetMap contributors (ODbL 1.0), Copernicus DEM / Mapzen Terrain Tiles, and ESA WorldCover 2021 (CC BY 4.0).`
 2. **禁止直接转卖裸资产包**：你可以将资产用于任何商业游戏、SaaS 服务或客户交付项目，但不得将 `@TheWorldTheDream` 仓库原样打包上架到 Fab / Unity Asset Store / TurboSquid 等素材商店作为“纯裸三维模型素材包”直接倒卖。
 3. **贡献资产持续开放**：贡献者用以下锁商用权的城市区块须保持在 `@TheWorldTheDream` 公共仓库中持续公开可用（不得在获取商用权后恶意撤回或发起版权追索）。
 

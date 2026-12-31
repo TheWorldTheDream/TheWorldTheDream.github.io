@@ -55,6 +55,18 @@ const CITY_REPRESENTATIVE_TARGETS = {
   },
 };
 
+function shouldUseRawSubmodules() {
+  const srcParam = new URLSearchParams(location.search).get('source');
+  if (srcParam === 'raw') return true;
+  if (srcParam === 'local') return false;
+  return !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname || '');
+}
+
+function regionAssetBase(region) {
+  const rawOrFed = shouldUseRawSubmodules() ? region.baseUrl || region.rawBaseUrl : region.baseUrl;
+  return (rawOrFed || `./${region.path || region.id}`).replace(/\/$/, '');
+}
+
 async function loadRepresentativeCityLandmarks(catalog) {
   if (!catalog?.regions?.length || !document.getElementById('landmarks-gallery')) return [];
   const readyById = new Map();
@@ -74,12 +86,12 @@ async function loadRepresentativeCityLandmarks(catalog) {
   ];
 
   const regCache = new Map();
-  const fetchRegistry = async (regionPath) => {
-    if (regCache.has(regionPath)) return regCache.get(regionPath);
-    const p = fetch(`./${regionPath}/landmarks/registry.json?v=5`)
+  const fetchRegistry = async (region) => {
+    if (regCache.has(region.id)) return regCache.get(region.id);
+    const p = fetch(`${regionAssetBase(region)}/landmarks/registry.json?v=5`)
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null);
-    regCache.set(regionPath, p);
+    regCache.set(region.id, p);
     return p;
   };
 
@@ -99,7 +111,7 @@ async function loadRepresentativeCityLandmarks(catalog) {
       for (const pick of preset.picks) {
         const regMeta = readyById.get(pick.regionId);
         if (!regMeta) continue;
-        const regData = await fetchRegistry(regMeta.path || regMeta.id);
+        const regData = await fetchRegistry(regMeta);
         const hit = regData?.landmarks?.find((lm) => lm.id === pick.landmarkId);
         if (hit) {
           cityItems.push({
@@ -120,7 +132,7 @@ async function loadRepresentativeCityLandmarks(catalog) {
       );
       for (const regMeta of sortedRegs.slice(0, 2)) {
         if (cityItems.length >= 2) break;
-        const regData = await fetchRegistry(regMeta.path || regMeta.id);
+        const regData = await fetchRegistry(regMeta);
         for (const lm of regData?.landmarks || []) {
           if (cityItems.length >= 2) break;
           if (cityItems.some((x) => x.id === lm.id)) continue;
@@ -497,6 +509,19 @@ function populateRegionSelect(catalog) {
     metroOpt.selected = prev === id;
     regionSelect.append(metroOpt);
   }
+  for (const metro of catalog.metros || []) {
+    if ([HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO].includes(metro.id)) continue;
+    const ready = catalog.regions.filter(r => r.status === 'ready' && r.id.startsWith(metro.id + '/'));
+    if (ready.length < 2) continue;
+    const option = document.createElement('option');
+    option.value = metro.id;
+    const title = currentLang === 'zh' ? metro.name : metro.nameEn;
+    const totalLms = metro.stats?.landmarksCount ?? ready.reduce((n, r) => n + (r.stats?.landmarksCount || 0), 0);
+    option.textContent = currentLang === 'zh' ? `★ ${title} · ${ready.length} 区连片 · ${totalLms} 座地标`
+      : `★ ${title} · ${ready.length} connected blocks · ${totalLms} landmarks`;
+    option.selected = prev === metro.id;
+    regionSelect.append(option);
+  }
 
   for (const r of catalog.regions || []) {
     const opt = document.createElement('option');
@@ -515,9 +540,11 @@ function populateRegionSelect(catalog) {
 
 function resolveProvenanceRecordPath(landmarkId, regionId) {
   const regPath = regionId || 'asia/china/zhejiang/hangzhou/xiaoshan';
+  const regEntry = activeCatalog?.regions?.find((r) => r.id === regPath || r.path === regPath);
+  const base = regEntry ? regionAssetBase(regEntry) : `./${regPath}`;
   const hit = activeBuildingIndex?.landmarks?.find((entry) => entry.slug === landmarkId);
-  if (hit?.recordFile) return `./${regPath}/${hit.recordFile}`;
-  return `./${regPath}/building/${landmarkId}.json`;
+  if (hit?.recordFile) return `${base}/${hit.recordFile}`;
+  return `${base}/building/${landmarkId}.json`;
 }
 
 function renderLandmarkChipsAndGallery(region) {
@@ -550,7 +577,7 @@ function renderLandmarkChipsAndGallery(region) {
 
   if (landmarkBar && region) {
     landmarkBar.replaceChildren();
-    for (const lm of list) {
+    for (const lm of list.slice(0, 48)) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'landmark-chip';
@@ -713,7 +740,7 @@ function renderRegionCatalogCards(catalog) {
     const bCountNum = r.stats?.buildingsCount || 2096;
     const bCount = bCountNum.toLocaleString();
     const lmCount = r.stats?.landmarksCount || 7;
-    const lmPct = ((lmCount / Math.max(1, bCountNum)) * 100).toFixed(2);
+    const lmPct = (((r.stats?.landmarkBuildingsCount ?? lmCount) / Math.max(1, bCountNum)) * 100).toFixed(2);
     const body = document.createElement('div');
     body.className = 'card-content-group';
 
@@ -742,17 +769,17 @@ function renderRegionCatalogCards(catalog) {
 
       const tilesBtn = document.createElement('a');
       tilesBtn.className = 'btn';
-      tilesBtn.href = `./${r.path}/tileset.json`;
+      tilesBtn.href = `${regionAssetBase(r)}/tileset.json`;
       tilesBtn.textContent = '3D Tiles';
 
       const engBtn = document.createElement('a');
       engBtn.className = 'btn';
-      engBtn.href = `./${r.path}/engine-manifest.json`;
+      engBtn.href = `${regionAssetBase(r)}/engine-manifest.json`;
       engBtn.textContent = 'UE5 / Unity JSON';
 
       const provBtn = document.createElement('a');
       provBtn.className = 'btn';
-      provBtn.href = `./${r.path}/building/index.json`;
+      provBtn.href = `${regionAssetBase(r)}/building/index.json`;
       provBtn.textContent = 'building/';
 
       actions.append(openBtn, tilesBtn, engBtn, provBtn);
@@ -873,10 +900,26 @@ export async function initWorldExperience(options = {}) {
   await Promise.all([
     fetch('./catalog.json?v=5')
       .then((r) => (r.ok ? r.json() : null))
-      .then(async (d) => {
+      .then((d) => {
         if (d) {
           activeCatalog = d;
-          representativeCityLandmarks = await loadRepresentativeCityLandmarks(d);
+          if (document.getElementById('landmarks-gallery')) {
+            const selected = d.regions?.find((r) => r.id === initialRegion && r.status === 'ready');
+            Promise.all([
+              loadRepresentativeCityLandmarks(d),
+              selected
+                ? fetch(`${regionAssetBase(selected)}/building/index.json?v=5`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .catch(() => null)
+                : Promise.resolve(null),
+            ])
+              .then(([representatives, buildingIndex]) => {
+                representativeCityLandmarks = representatives;
+                activeBuildingIndex = buildingIndex;
+                renderLandmarkChipsAndGallery(activeRegion);
+              })
+              .catch(() => {});
+          }
         }
       })
       .catch(() => {}),
@@ -886,14 +929,6 @@ export async function initWorldExperience(options = {}) {
         if (d) activeMaterialsCatalog = d;
       })
       .catch(() => {}),
-    ![HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO].includes(initialRegion)
-      ? fetch(`./${initialRegion}/building/index.json?v=5`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => {
-            if (d) activeBuildingIndex = d;
-          })
-          .catch(() => {})
-      : Promise.resolve(),
   ]);
 
   applyTranslations();

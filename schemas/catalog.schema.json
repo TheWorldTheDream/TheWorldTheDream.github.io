@@ -10,6 +10,36 @@
     "description": { "type": "string" },
     "updatedAt": { "type": "string" },
     "defaultRegion": { "type": "string" },
+    "submodules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["repo", "commit", "rawRootUrl"],
+        "properties": {
+          "repo": { "type": "string" },
+          "branch": { "type": "string" },
+          "commit": { "type": "string" },
+          "rawRootUrl": { "type": "string" }
+        }
+      }
+    },
+    "metros": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "nameEn", "path", "manifest"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "path": { "type": "string" },
+          "manifest": { "type": "string" },
+          "baseUrl": { "type": "string" },
+          "rawBaseUrl": { "type": "string" },
+          "stats": { "type": "object" }
+        }
+      }
+    },
     "regions": {
       "type": "array",
       "items": {
@@ -29,6 +59,7 @@
           "mount": { "type": "string", "enum": ["inline", "submodule", "federated"] },
           "path": { "type": "string" },
           "baseUrl": { "type": "string" },
+          "rawBaseUrl": { "type": "string" },
           "manifest": { "type": "string" },
           "repository": { "type": "string" },
           "bounds": {

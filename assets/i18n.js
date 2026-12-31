@@ -188,10 +188,10 @@ export const DICT = {
     step4Tag: '第四步 // 质检合入版图',
     step4Title: '通过自动化门禁，汇入全球开源版图',
     step4Desc: '自动同步 building/ SHA-256 溯源台账并通过 npm run validate（含 ≥1% 地标率），以 Submodule 挂载至 TheWorldTheDream！',
-    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库',
-    recipTitle: '非贡献者禁止商用 · 独立点亮任意一城 ≥ 50%，解锁全球全库免版税商用权',
+    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库（任何使用均须备注引用）',
+    recipTitle: '任何使用均须备注引用 · 非贡献者禁止商用 · 独立点亮一城 ≥ 50% 解锁全库商用',
     recipDesc:
-      '为激励全球开发者与工作室投入算力共建、杜绝商业白嫖：未参与贡献者仅限个人浏览、科研与非商业使用；任何个人或企业只需独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）50% 以上的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得 TheWorld 全球所有城市的终身免版税商用授权！',
+      '凡使用本站任何三维模型、地形、材质或渲染画面（含非商业研究、视频创作及达标商用场景），均须显著备注引用 TheWorld (@TheWorldTheDream, https://theworldthedream.github.io)。未参与贡献者严禁商用；任何个人或企业只需独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）≥ 50% 的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得全球全库终身免版税商用授权！',
     recipDocBtn: '阅读「献半城享全库」商用协议 →',
     recipClaBtn: '贡献者协议 (CLA)',
     recipLedgerBtn: '商用授权实时台账 JSON',
@@ -220,7 +220,7 @@ export const DICT = {
     sk6Desc: '基于 theworld-three.mjs 快速搭建开放世界漫游、江轮观景、无人机仿真或 WebXR 应用。',
 
     footerLicense:
-      '双轨互惠许可：非贡献者严禁商用（PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0） · 独立贡献任意一城 ≥50%（每区 LoD3≥1%）即享全球全库免版税商用权',
+      '强制署名引用：任何使用本站资源均须备注引用 TheWorld (@TheWorldTheDream) · 非贡献者严禁商用（PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0） · 独立贡献一城 ≥50% 享全球全库免版税商用权',
     footerCredits: '开源致谢：© OpenStreetMap 贡献者 · Copernicus DEM · ESA WorldCover · Wikimedia Commons · GitHub @TheWorldTheDream',
   },
 
@@ -407,10 +407,10 @@ export const DICT = {
     step4Tag: 'STEP 04 // VALIDATE & FEDERATE',
     step4Title: 'Pass SHA-256 QA & Mount as Git Submodule',
     step4Desc: 'Sync <region>/building/ provenance, pass npm run validate (≥1% LoD3 ratio), and federate into TheWorldTheDream!',
-    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · HALF-A-CITY UNLOCKS THE WORLD',
-    recipTitle: 'Non-Commercial for Non-Contributors · Build ≥50% of 1 City to Unlock Global Commercial Rights',
+    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · HALF-A-CITY UNLOCKS THE WORLD (ATTRIBUTION REQUIRED)',
+    recipTitle: 'Attribution Required for All Uses · Non-Commercial for Non-Contributors · Build ≥50% of 1 City for Commercial Rights',
     recipDesc:
-      'To reward builders and prevent commercial free-riding: non-contributors are restricted to non-commercial use (PolyForm Noncommercial + CC BY-NC-SA). Any studio or developer that independently completes ≥50% of a Qualifying City (≥10,000 buildings, with ≥1% LoD3 landmarks per district) unlocks royalty-free commercial rights across ALL cities worldwide!',
+      'Any use of any 3D model, terrain, material, or render from this site (both non-commercial and commercial) MUST prominently credit and cite TheWorld (@TheWorldTheDream, https://theworldthedream.github.io). Non-contributors are restricted to non-commercial use; completing ≥50% of 1 Qualifying City (≥10,000 buildings, ≥1% LoD3/district) unlocks royalty-free commercial rights across ALL cities worldwide!',
     recipDocBtn: 'Read Reciprocal Commercial License →',
     recipClaBtn: 'Contributor CLA',
     recipLedgerBtn: 'Live Commercial Ledger JSON',
@@ -439,7 +439,7 @@ export const DICT = {
     sk6Desc: 'Build GTA-style street roamers, river cruise tours, FPV drone sims, or WebXR apps.',
 
     footerLicense:
-      'Dual-Track License: Non-Commercial Only for Non-Contributors (PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0) · Build ≥50% of 1 City (≥1% LoD3/district) for Royalty-Free Global Commercial Use',
+      'Mandatory Attribution: All uses must credit TheWorld (@TheWorldTheDream) · Non-Commercial Only for Non-Contributors (PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0) · Build ≥50% of 1 City for Global Commercial Use',
     footerCredits: 'Credits: © OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · Wikimedia Commons · GitHub @TheWorldTheDream',
   },
 };

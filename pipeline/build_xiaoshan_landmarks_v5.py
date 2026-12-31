@@ -230,10 +230,9 @@ def build_olympic_butterfly_arena(out_path: Path) -> Dict[str, int]:
             grid_top[j, i] = (px, py, pz)
             grid_bot[j, i] = (px * 0.995, py - 1.15, pz * 0.992)
 
-    # Check winding: as i (col, +X) increases & j (row, +Z) increases, d_row x d_col = (+Z) x (+X) = (+Y)!
-    # In add_grid_surface, flip_winding=True produces (d_row x d_col) = +Y upward normal!
-    sc.shell.add_grid_surface(grid_top, u_scale=18.0, v_scale=10.0, flip_winding=True)
-    sc.silver.add_grid_surface(grid_bot, u_scale=18.0, v_scale=10.0, flip_winding=False)
+    # In add_grid_surface, row=+Z & col=+X -> flip_winding=False produces (d_row x d_col) = +Y upward normal!
+    sc.shell.add_grid_surface(grid_top, u_scale=18.0, v_scale=10.0, flip_winding=False)
+    sc.silver.add_grid_surface(grid_bot, u_scale=18.0, v_scale=10.0, flip_winding=True)
 
     # 3D Diamond Diagrid Structural Ribs wrapping the butterfly wings
     n_diag = 18
@@ -259,7 +258,7 @@ def build_olympic_butterfly_arena(out_path: Path) -> Dict[str, int]:
         for i, u in enumerate(sky_u):
             px, py, pz = butterfly_point(float(u), float(v))
             sky_grid[j, i] = (px, py + 0.38, pz)
-    sc.glass.add_grid_surface(sky_grid, u_scale=12.0, v_scale=2.0, flip_winding=True)
+    sc.glass.add_grid_surface(sky_grid, u_scale=12.0, v_scale=2.0, flip_winding=False)
 
     for v_edge, led_mb in ((-0.98, sc.led_primary), (0.98, sc.led_primary), (-0.15, sc.led_secondary), (0.15, sc.led_secondary)):
         e_pts = []
@@ -491,10 +490,10 @@ def build_kuahuqiao_canoe_museum(out_path: Path) -> Dict[str, int]:
             arch = (1.0 - dv * dv) * 2.8
             deck_roof[k, i] = (px_r, gy_r - 0.6 + arch, gz_l + (gz_r - gz_l) * (dv * 0.5 + 0.5))
 
-    # Outer hull normal: d_col (+X) x d_row (+Z/+Y) -> flip_winding=False gives outward downward/side hull normal!
-    sc.wood.add_grid_surface(hull_outer, u_scale=22.0, v_scale=8.0, flip_winding=False)
-    sc.brick.add_grid_surface(hull_inner, u_scale=22.0, v_scale=8.0, flip_winding=True)
-    sc.dark_steel.add_grid_surface(deck_roof, u_scale=20.0, v_scale=4.0, flip_winding=True)
+    # Outer hull normal: d_col (+X) x d_row (+Z/+Y) -> flip_winding=True gives outward downward/side hull normal!
+    sc.wood.add_grid_surface(hull_outer, u_scale=22.0, v_scale=8.0, flip_winding=True)
+    sc.brick.add_grid_surface(hull_inner, u_scale=22.0, v_scale=8.0, flip_winding=False)
+    sc.dark_steel.add_grid_surface(deck_roof, u_scale=20.0, v_scale=4.0, flip_winding=False)
 
     # 24 Exposed 3D Curved Laminated-Timber Hull Ribs (`独木舟弧形木肋龙骨`) & Gunwale Beams
     for u_rib in np.linspace(0.05, 0.97, 24):
@@ -514,7 +513,7 @@ def build_kuahuqiao_canoe_museum(out_path: Path) -> Dict[str, int]:
         px_r, gy_r, gz_r = hull_section(float(u), 1.0)
         for k, dv in enumerate(np.linspace(-0.32, 0.32, 5)):
             sky_grid[k, i] = (px_r, gy_r + 2.35 - dv * dv * 1.2, gz_r * dv)
-    sc.glass.add_grid_surface(sky_grid, u_scale=14.0, v_scale=2.0, flip_winding=True)
+    sc.glass.add_grid_surface(sky_grid, u_scale=14.0, v_scale=2.0, flip_winding=False)
 
     # Cantilevered lake-facing bow viewing window at u = 0.88..0.96
     _, py0, pz0 = hull_section(0.90, -0.75)
@@ -583,8 +582,8 @@ def build_hangzhou_south_station(out_path: Path) -> Dict[str, int]:
             top_grid[j, i] = (cx, cy, cz)
             bot_grid[j, i] = (cx * 0.996, cy - 0.95, cz * 0.996)
 
-    sc.shell.add_grid_surface(top_grid, u_scale=24.0, v_scale=16.0, flip_winding=True)
-    sc.silver.add_grid_surface(bot_grid, u_scale=24.0, v_scale=16.0, flip_winding=False)
+    sc.shell.add_grid_surface(top_grid, u_scale=24.0, v_scale=16.0, flip_winding=False)
+    sc.silver.add_grid_surface(bot_grid, u_scale=24.0, v_scale=16.0, flip_winding=True)
 
     # 4 Longitudinal Crystal Skylight Ribbons along wave valleys + warm/cyan night LED washes
     for u_val in (-0.30, -0.10, 0.10, 0.30):
@@ -593,7 +592,7 @@ def build_hangzhou_south_station(out_path: Path) -> Dict[str, int]:
             for k, du in enumerate(np.linspace(-0.028, 0.028, 5)):
                 uu = u_val + float(du)
                 sk_grid[j, k] = (uu * 216.0, canopy_y(uu, float(v)) + 0.25, float(v) * 146.0)
-        sc.glass.add_grid_surface(sk_grid, u_scale=2.0, v_scale=14.0, flip_winding=True)
+        sc.glass.add_grid_surface(sk_grid, u_scale=2.0, v_scale=14.0, flip_winding=False)
         led_pts = [(u_val * 216.0, canopy_y(u_val, float(vv)) + 0.35, float(vv) * 144.0) for vv in np.linspace(-0.48, 0.48, 16)]
         sc.led_primary.add_polyline_tube(led_pts, radius=0.22, segments=5)
 

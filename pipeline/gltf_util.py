@@ -334,16 +334,115 @@ class MeshBuilder:
         ellip_z: float = 1.0,
         u_scale: float = 6.0,
         v_scale: float = 2.0,
-        flip_winding: bool = True,
+        flip_winding: Optional[bool] = None,
         color=None,
     ) -> None:
+        if len(profile_ry) < 2:
+            return
+        if flip_winding is None:
+            # Auto-orient outward: ascending Y + [0..2*pi] (cos, sin) requires flip_winding=False; descending Y requires True.
+            flip_w = bool(profile_ry[-1][1] < profile_ry[0][1])
+        else:
+            flip_w = bool(flip_winding)
         angles = np.linspace(0.0, 2.0 * math.pi, segments + 1, dtype=np.float32)
         ca, sa = np.cos(angles), np.sin(angles)
         rows = [
             np.stack([cx + r * ellip_x * ca, np.full_like(ca, y), cz + r * ellip_z * sa], axis=-1)
             for (r, y) in profile_ry
         ]
-        self.add_grid_surface(np.stack(rows, axis=0), u_scale=u_scale, v_scale=v_scale, flip_winding=flip_winding, color=color)
+        self.add_grid_surface(np.stack(rows, axis=0), u_scale=u_scale, v_scale=v_scale, flip_winding=flip_w, color=color)
+
+    def add_sphere(
+        self,
+        cx: float,
+        cy: float,
+        cz: float,
+        rx: float = 1.0,
+        ry: Optional[float] = None,
+        rz: Optional[float] = None,
+        rings: int = 8,
+        sectors: int = 12,
+        color=None,
+    ) -> None:
+        ry_f = rx if ry is None else float(ry)
+        rz_f = rx if rz is None else float(rz)
+        nr = max(3, int(rings))
+        ns = max(4, int(sectors))
+        # Clamp 1.5e-3 rad away from +-pi/2 poles so pole triangles never collapse to zero area / inverted normals!
+        phis = np.linspace(-0.5 * math.pi + 1.5e-3, 0.5 * math.pi - 1.5e-3, nr + 1, dtype=np.float32)[:, None]
+        thetas = np.linspace(0.0, 2.0 * math.pi, ns + 1, dtype=np.float32)[None, :]
+        cp = np.cos(phis)
+        sp = np.sin(phis)
+        xx = cx + rx * cp * np.cos(thetas)
+        yy = np.broadcast_to(cy + ry_f * sp, xx.shape)
+        zz = cz + rz_f * cp * np.sin(thetas)
+        grid = np.stack([xx, yy, zz], axis=-1)
+        r_avg = max(0.25, (abs(rx) + abs(ry_f) + abs(rz_f)) / 3.0)
+        self.add_grid_surface(
+            grid,
+            u_scale=max(1.0, 2.0 * math.pi * r_avg / 6.0),
+            v_scale=max(0.5, math.pi * r_avg / 6.0),
+            flip_winding=False,
+            color=color,
+        )
+
+    def add_torus_ring(
+        self,
+        cx: float,
+        cy: float,
+        cz: float,
+        major_r: float,
+        minor_r: float,
+        major_seg: int = 18,
+        minor_seg: int = 6,
+        color=None,
+    ) -> None:
+        n_maj = max(6, int(major_seg))
+        n_min = max(4, int(minor_seg))
+        us = np.linspace(0.0, 2.0 * math.pi, n_maj + 1, dtype=np.float32)[None, :]
+        vs = np.linspace(0.0, 2.0 * math.pi, n_min + 1, dtype=np.float32)[:, None]
+        rr = major_r + minor_r * np.cos(vs)
+        xx = cx + rr * np.cos(us)
+        yy = np.broadcast_to(cy + minor_r * np.sin(vs), xx.shape)
+        zz = cz + rr * np.sin(us)
+        grid = np.stack([xx, yy, zz], axis=-1)
+        self.add_grid_surface(
+            grid,
+            u_scale=max(1.0, 2.0 * math.pi * abs(major_r) / 4.0),
+            v_scale=max(0.5, 2.0 * math.pi * abs(minor_r) / 2.0),
+            flip_winding=False,
+            color=color,
+        )
+
+    def add_frustum(
+        self,
+        cx: float,
+        y0: float,
+        cz: float,
+        r_bottom: float,
+        r_top: float,
+        height: float,
+        segments: int = 12,
+        cap_top: bool = True,
+        cap_bottom: bool = False,
+        smooth: bool = True,
+        uv_meter_tile: float = 6.0,
+        color=None,
+    ) -> None:
+        self.add_cylinder(
+            cx,
+            y0,
+            cz,
+            r_bottom,
+            r_top,
+            height,
+            segments=segments,
+            cap_top=cap_top,
+            cap_bottom=cap_bottom,
+            smooth=smooth,
+            uv_meter_tile=uv_meter_tile,
+            color=color,
+        )
 
     def add_tube(self, p0, p1, radius: float, segments: int = 8, color=None) -> None:
         a = np.asarray(p0, dtype=np.float64)

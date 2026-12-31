@@ -20,7 +20,8 @@
   - 每个行政区划目录下的 `building/`（如 [`asia/china/zhejiang/hangzhou/xiaoshan/building/index.json`](./asia/china/zhejiang/hangzhou/xiaoshan/building/index.json) 与 `building/*.json`）随区块自包含记录每座 LoD3 地标及每批 LoD2 建筑的真实坐标、建筑设计原型考证清单（如 SOM 310m 杭州之门结构特征核验）、三角面数、引用材质 ID、夜景灯效、开源许可与 **GLB SHA-256 哈希**，拆分为 Git Submodule 时天然随子仓自治，由 `npm run validate` 强制比对。
 - **低 / 中 / 高三级模型（LoD1 / LoD2 / LoD3）+ 3D 地表解耦**：
   - **95% 零 LLM Token 确定性批量构建 + 5% 核心地标 GTA 级精模**：数秒离线编译全区地形、水系、路网与建筑，地标位置自动挖洞防重影。
-- **面向未来的 GitHub Org + Git Submodule 联邦扩容**：支持内联区块、Git Submodule 子仓自动合流（`.github/workflows/pages.yml` 已配置 `submodules: recursive`），以及突破 1 GB 上限的跨站联邦 `baseUrl` 透明加载。
+- **面向未来的 GitHub Org + Git Submodule Raw 直连扩容（零 Pages 体积瓶颈）**：主站 GitHub Pages 仅托管 ~12 MB 轻量引擎与 22 套共享 PBR 材质库，各城市三维 `.glb` 与溯源资产自动直连对应 Git Submodule 的 `raw.githubusercontent.com` 高速分发（本地开发自动优先读取本地子模块），彻底突破 GitHub Pages 1 GB 站点体积限制。
+- **双轨互惠商用与强制引用许可（`LICENSE` + `LICENSE-COMMERCIAL-RECIPROCITY.md`）**：**任何使用本站资源（含非商业及商用场景）均须显著备注引用 `TheWorld (@TheWorldTheDream, https://theworldthedream.github.io)`**；非贡献者禁止商用，独立完成任意合格城市 ≥ 50% 即可解锁全球全库免版税商用权。
 
 ---
 

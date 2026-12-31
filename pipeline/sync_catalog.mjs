@@ -5,6 +5,7 @@
  * open-bounty / federated entries.
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -19,6 +20,58 @@ const CONTINENTS = new Set([
   "oceania",
   "antarctica",
 ]);
+
+function parseGitSubmodules() {
+  const gmPath = path.join(ROOT, ".gitmodules");
+  const submodules = {};
+  if (!existsSync(gmPath)) return submodules;
+  const lines = readFileSync(gmPath, "utf8").split(/\r?\n/);
+  let current = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    const sec = line.match(/^\[submodule\s+"([^"]+)"\]$/);
+    if (sec) {
+      current = { name: sec[1], path: sec[1], url: "", branch: "main" };
+      continue;
+    }
+    if (!current) continue;
+    const kv = line.match(/^([a-zA-Z0-9_-]+)\s*=\s*(.+)$/);
+    if (kv) {
+      current[kv[1]] = kv[2].trim();
+      submodules[current.path] = current;
+    }
+  }
+  const resolved = {};
+  for (const [subPath, info] of Object.entries(submodules)) {
+    const m = (info.url || "").match(/github\.com[:/]([^/]+\/[^/.]+)(?:\.git)?$/i);
+    if (!m) continue;
+    const repo = m[1];
+    let commit = info.branch || "main";
+    const subAbs = path.join(ROOT, subPath);
+    if (existsSync(path.join(subAbs, ".git"))) {
+      try {
+        commit = execFileSync("git", ["-C", subAbs, "rev-parse", "HEAD"], { encoding: "utf8" }).trim() || commit;
+      } catch {}
+    }
+    resolved[subPath] = {
+      repo,
+      branch: info.branch || "main",
+      commit,
+      rawRootUrl: `https://raw.githubusercontent.com/${repo}/${commit}`,
+    };
+  }
+  return resolved;
+}
+
+function resolveRawBaseUrl(relPath, submodulesMap) {
+  for (const [subPath, subInfo] of Object.entries(submodulesMap || {})) {
+    if (relPath === subPath) return subInfo.rawRootUrl;
+    if (relPath.startsWith(subPath + "/")) {
+      return `${subInfo.rawRootUrl}/${relPath.slice(subPath.length + 1)}`;
+    }
+  }
+  return undefined;
+}
 
 function detectMountType(regionDir) {
   let cur = path.resolve(regionDir);
@@ -36,7 +89,7 @@ function detectMountType(regionDir) {
   return "inline";
 }
 
-function scanReadyRegions() {
+function scanReadyRegions(submodulesMap) {
   const found = [];
   function walk(dir, depth) {
     if (depth > 6) return;
@@ -49,6 +102,7 @@ function scanReadyRegions() {
       if (m.layers?.buildings?.low) lods.push("low");
       if (m.layers?.buildings?.mid) lods.push("mid");
       if (m.layers?.landmarks) lods.push("high");
+      const rawBaseUrl = resolveRawBaseUrl(relPath, submodulesMap);
 
       found.push({
         id: m.id || relPath,
@@ -63,6 +117,7 @@ function scanReadyRegions() {
         status: "ready",
         mount: detectMountType(dir),
         path: relPath,
+        ...(rawBaseUrl ? { rawBaseUrl } : {}),
         manifest: "manifest.json",
         bounds: m.bounds,
         origin: m.origin,
@@ -162,7 +217,8 @@ const DEFAULT_BOUNTIES = [
 ];
 
 function main() {
-  const ready = scanReadyRegions();
+  const submodules = parseGitSubmodules();
+  const ready = scanReadyRegions(submodules);
   const catalogPath = path.join(ROOT, "catalog.json");
   const existing = existsSync(catalogPath)
     ? JSON.parse(readFileSync(catalogPath, "utf8"))
@@ -173,13 +229,37 @@ function main() {
   for (const r of existing.regions || []) {
     if (r.mount === "federated" || r.status !== "ready") byId.set(r.id, r);
   }
-  for (const r of ready) byId.set(r.id, r);
+  for (const r of ready) {
+    const previous = byId.get(r.id);
+    byId.set(r.id, previous?.mount === "federated" && previous.baseUrl
+      ? { ...r, mount: "federated", baseUrl: previous.baseUrl }
+      : r);
+  }
 
   const regions = [...byId.values()].sort((a, b) => {
     if (a.status === "ready" && b.status !== "ready") return -1;
     if (a.status !== "ready" && b.status === "ready") return 1;
     return a.id.localeCompare(b.id);
   });
+
+  const cityDefinitions = [
+    { id: "asia/china/zhejiang/hangzhou", name: "杭州市", nameEn: "Hangzhou, Zhejiang, China", adcode: "330100" },
+    { id: "asia/china/shanghai/shanghai", name: "上海市", nameEn: "Shanghai, China", adcode: "310100" },
+    { id: "asia/china/chongqing/chongqing", name: "重庆市", nameEn: "Chongqing, China", adcode: "500000" },
+    { id: "north-america/united-states/california/san-francisco", name: "旧金山市", nameEn: "San Francisco, California, USA", adcode: "06075" },
+    { id: "oceania/australia/new-south-wales/sydney", name: "悉尼", nameEn: "Sydney, New South Wales, Australia", adcode: "1GSYD" },
+  ];
+  const metros = new Map((existing.metros || []).filter(m => m.baseUrl).map(m => [m.id, m]));
+  for (const city of cityDefinitions) {
+    const metroPath = path.join(ROOT, city.id, "metro.json");
+    const rawBaseUrl = resolveRawBaseUrl(city.id, submodules);
+    if (!existsSync(metroPath)) continue;
+    const metro = JSON.parse(readFileSync(metroPath, "utf8"));
+    const oldMetro = metros.get(city.id);
+    metros.set(city.id, { ...city, path: city.id, manifest: "metro.json", stats: metro.stats,
+      ...(rawBaseUrl ? { rawBaseUrl } : {}),
+      ...(oldMetro?.baseUrl ? { baseUrl: oldMetro.baseUrl } : {}) });
+  }
 
   const catalog = {
     schemaVersion: "theworld.catalog/v1",
@@ -188,17 +268,15 @@ function main() {
       "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
     updatedAt: new Date().toISOString(),
     defaultRegion: ready.find((r) => r.id === existing.defaultRegion)?.id || ready[0]?.id || "asia/china/zhejiang/hangzhou/xiaoshan",
+    submodules,
     regions,
+    metros: [...metros.values()],
   };
 
   writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf8");
 
   // Match the full parent path. A city slug alone need not be globally unique.
-  for (const city of [
-    { id: "asia/china/zhejiang/hangzhou", name: "杭州市", nameEn: "Hangzhou, Zhejiang, China", adcode: "330100" },
-    { id: "asia/china/shanghai/shanghai", name: "上海市", nameEn: "Shanghai, China", adcode: "310100" },
-    { id: "asia/china/chongqing/chongqing", name: "重庆市", nameEn: "Chongqing, China", adcode: "500000" },
-  ]) {
+  for (const city of cityDefinitions) {
     const districts = regions.filter((r) => path.posix.dirname(r.id) === city.id);
     if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
     const file = path.join(ROOT, city.id, "index.json");

@@ -55,7 +55,7 @@ function joinUrl(base, rel) {
 }
 
 function withCacheTag(url, tag) {
-  if (!tag) return url;
+  if (!tag || /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[0-9a-f]{40}\//i.test(url)) return url;
   return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(tag)}`;
 }
 
@@ -201,9 +201,33 @@ function createWaterNormalTexture(THREE) {
 export class TheWorldClient {
   constructor(options = {}) {
     this.THREE = options.THREE || DefaultTHREE;
-    const LoaderCtor = options.GLTFLoader || DefaultGLTFLoader;
-    this.loader = new LoaderCtor();
+    if (this.THREE.Cache) this.THREE.Cache.enabled = true;
     this.baseUrl = options.baseUrl || './';
+    const host = globalThis.location?.hostname || '';
+    const search = globalThis.location?.search || '';
+    const srcParam = search ? new URLSearchParams(search).get('source') : null;
+    const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
+    // Stream directly from submodule `raw.githubusercontent.com` on GitHub Pages (bypassing GitHub Pages 1 GB limit),
+    // while keeping instant local disk reads on localhost unless `?source=raw` is passed.
+    this.useRawSubmodules = options.useRawSubmodules ?? (srcParam === 'raw' || (!isLocalHost && srcParam !== 'local'));
+
+    const LoaderCtor = options.GLTFLoader || DefaultGLTFLoader;
+    if (this.THREE.LoadingManager) {
+      const manager = new this.THREE.LoadingManager();
+      const baseHref = new URL(this.baseUrl, globalThis.location?.href || 'https://theworldthedream.github.io/').href;
+      const materialsHref = new URL('materials/', baseHref).href;
+      manager.setURLModifier((url) => {
+        const marker = '/materials/';
+        const idx = url.indexOf(marker);
+        if (idx !== -1) {
+          return materialsHref + url.slice(idx + marker.length);
+        }
+        return url;
+      });
+      this.loader = new LoaderCtor(manager);
+    } else {
+      this.loader = new LoaderCtor();
+    }
     this.maxAnisotropy = options.maxAnisotropy || 8;
     this.useNodeShaders = options.useNodeShaders !== false && Boolean(this.THREE.MeshPhysicalNodeMaterial);
     this.cacheTag = options.cacheTag || 'v5';
@@ -229,10 +253,21 @@ export class TheWorldClient {
   async resolveRegionBaseUrl(regionIdOrPath) {
     try {
       const cat = await this.loadCatalog();
-      const entry = (cat.regions || []).find((r) => r.id === regionIdOrPath || r.path === regionIdOrPath);
+      const entry = [...(cat.regions || []), ...(cat.metros || [])]
+        .find((r) => r.id === regionIdOrPath || r.path === regionIdOrPath);
       if (entry) {
         if (entry.baseUrl) return entry.baseUrl;
+        if (this.useRawSubmodules && entry.rawBaseUrl) return entry.rawBaseUrl;
         return joinUrl(this.baseUrl, entry.path || entry.id);
+      }
+      if (this.useRawSubmodules && cat.submodules) {
+        const clean = String(regionIdOrPath || '').replace(/^\/+|\/+$/g, '');
+        if (cat.submodules[clean]?.rawRootUrl) return cat.submodules[clean].rawRootUrl;
+        for (const [subPath, subInfo] of Object.entries(cat.submodules)) {
+          if (clean.startsWith(subPath + '/') && subInfo?.rawRootUrl) {
+            return joinUrl(subInfo.rawRootUrl, clean.slice(subPath.length + 1));
+          }
+        }
       }
     } catch {}
     return joinUrl(this.baseUrl, regionIdOrPath);
@@ -396,6 +431,17 @@ export class TheWorldClient {
       return phys;
     };
 
+    // Shared per-region canonical PBR material pool: deduplicates `/materials/mat_*` GPU textures across 100-500 landmarks!
+    const canonicalMatPool = new Map();
+    const disposeDuplicateMaterial = (dupMat, keepMat) => {
+      if (!dupMat || dupMat === keepMat) return;
+      for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+        const tex = dupMat[slot];
+        if (tex && tex !== keepMat[slot]) tex.dispose?.();
+      }
+      dupMat.dispose?.();
+    };
+
     const enhanceMaterial = (obj, kind) => {
       obj.traverse((child) => {
         if (!child.isMesh) return;
@@ -406,8 +452,21 @@ export class TheWorldClient {
         child.castShadow = kind === 'landmark' || kind === 'buildings';
         child.receiveShadow = kind === 'terrain' || kind === 'roads' || kind === 'buildings' || kind === 'landmark';
 
-        boostTextureQuality(mat);
         const name = String(mat.name || '');
+        const canPool =
+          kind === 'landmark' &&
+          name.startsWith('mat_') &&
+          Boolean(mat.map) &&
+          !mat.vertexColors;
+        const poolKey = canPool ? `${name}:${mat.color?.getHexString?.() || 'ffffff'}:${mat.side}` : null;
+        if (poolKey && canonicalMatPool.has(poolKey)) {
+          const shared = canonicalMatPool.get(poolKey);
+          disposeDuplicateMaterial(mat, shared);
+          child.material = shared;
+          return;
+        }
+
+        boostTextureQuality(mat);
 
         if (kind === 'terrain' && terrainShaderRig) {
           child.material = terrainShaderRig.material;
@@ -440,7 +499,9 @@ export class TheWorldClient {
           matGroups.roads.add(mat);
         } else {
           if (name.startsWith('mat_glass_curtain_') || name === 'mat_glass_clear_structural') {
+            const prev = mat;
             mat = upgradeToClearcoatGlass(mat, name === 'mat_glass_clear_structural');
+            if (mat !== prev) prev.dispose?.();
             child.material = mat;
           } else if (name.includes('mirror_pool') || name.includes('reflecting_water')) {
             mat = upgradeToClearcoatGlass(mat, true);
@@ -451,6 +512,7 @@ export class TheWorldClient {
 
           mat.envMapIntensity = kind === 'landmark' ? 1.85 : 1.55;
           if (mat.aoMap) mat.aoMapIntensity = 1.25;
+          if (poolKey) canonicalMatPool.set(poolKey, mat);
 
           if (name.startsWith('mat_glass_curtain_') || name.startsWith('mat_facade_')) {
             matGroups.facades.add(mat);
@@ -526,29 +588,156 @@ export class TheWorldClient {
       }
     };
 
+    const mountMergedLandmarkChunk = async (chunkLms) => {
+      const loadedScenes = await Promise.all(
+        chunkLms.map(async (lm) => {
+          try {
+            const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+            const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
+            lmScene.position.set(local.x, local.y, local.z);
+            lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
+            const s = lm.scale || 1.0;
+            lmScene.scale.set(s, s, s);
+            lmScene.updateMatrixWorld(true);
+            enhanceMaterial(lmScene, 'landmark');
+            return lmScene;
+          } catch (err) {
+            console.warn(`Failed loading landmark ${lm.id}:`, err);
+            return null;
+          }
+        }),
+      );
+      if (regionDisposed) return;
+
+      const byMaterial = new Map();
+      const vTmp = new THREE.Vector3();
+      const nTmp = new THREE.Vector3();
+      const nMat = new THREE.Matrix3();
+
+      for (const lmScene of loadedScenes) {
+        if (!lmScene) continue;
+        lmScene.traverse((child) => {
+          if (!child.isMesh || !child.geometry || !child.material) return;
+          const geo = child.geometry;
+          const posAttr = geo.getAttribute('position');
+          if (!posAttr || Array.isArray(child.material)) return;
+          let bucket = byMaterial.get(child.material);
+          if (!bucket) {
+            bucket = { items: [], totalVerts: 0, totalIndices: 0, anyUv: false };
+            byMaterial.set(child.material, bucket);
+          }
+          const idxAttr = geo.getIndex();
+          const vCount = posAttr.count;
+          const iCount = idxAttr ? idxAttr.count : vCount;
+          if (geo.getAttribute('uv')) bucket.anyUv = true;
+          bucket.items.push({ geo, matrix: child.matrixWorld.clone(), vCount, iCount });
+          bucket.totalVerts += vCount;
+          bucket.totalIndices += iCount;
+        });
+      }
+
+      const chunkGroup = new THREE.Group();
+      chunkGroup.name = 'landmark-merged-chunk';
+      for (const [mat, bucket] of byMaterial.entries()) {
+        const posOut = new Float32Array(bucket.totalVerts * 3);
+        const norOut = new Float32Array(bucket.totalVerts * 3);
+        const uvOut = bucket.anyUv ? new Float32Array(bucket.totalVerts * 2) : null;
+        const idxOut =
+          bucket.totalVerts > 65535
+            ? new Uint32Array(bucket.totalIndices)
+            : new Uint16Array(bucket.totalIndices);
+        let vOff = 0;
+        let iOff = 0;
+
+        for (const { geo, matrix, vCount, iCount } of bucket.items) {
+          const posAttr = geo.getAttribute('position');
+          const norAttr = geo.getAttribute('normal');
+          const uvAttr = geo.getAttribute('uv');
+          const idxAttr = geo.getIndex();
+          nMat.getNormalMatrix(matrix);
+
+          for (let k = 0; k < vCount; k++) {
+            vTmp.fromBufferAttribute(posAttr, k).applyMatrix4(matrix);
+            const p3 = (vOff + k) * 3;
+            posOut[p3] = vTmp.x;
+            posOut[p3 + 1] = vTmp.y;
+            posOut[p3 + 2] = vTmp.z;
+
+            if (norAttr) {
+              nTmp.fromBufferAttribute(norAttr, k).applyMatrix3(nMat).normalize();
+              norOut[p3] = nTmp.x;
+              norOut[p3 + 1] = nTmp.y;
+              norOut[p3 + 2] = nTmp.z;
+            } else {
+              norOut[p3 + 1] = 1;
+            }
+
+            if (uvOut && uvAttr) {
+              const u2 = (vOff + k) * 2;
+              uvOut[u2] = uvAttr.getX(k);
+              uvOut[u2 + 1] = uvAttr.getY(k);
+            }
+          }
+
+          if (idxAttr) {
+            for (let k = 0; k < iCount; k++) {
+              idxOut[iOff + k] = idxAttr.getX(k) + vOff;
+            }
+          } else {
+            for (let k = 0; k < iCount; k++) {
+              idxOut[iOff + k] = vOff + k;
+            }
+          }
+
+          vOff += vCount;
+          iOff += iCount;
+          geo.dispose();
+        }
+
+        const mergedGeo = new THREE.BufferGeometry();
+        mergedGeo.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
+        mergedGeo.setAttribute('normal', new THREE.BufferAttribute(norOut, 3));
+        if (uvOut) mergedGeo.setAttribute('uv', new THREE.BufferAttribute(uvOut, 2));
+        mergedGeo.setIndex(new THREE.BufferAttribute(idxOut, 1));
+        mergedGeo.computeBoundingSphere();
+
+        const mergedMesh = new THREE.Mesh(mergedGeo, mat);
+        mergedMesh.castShadow = true;
+        mergedMesh.receiveShadow = true;
+        chunkGroup.add(mergedMesh);
+      }
+      layerGroups.landmarks.add(chunkGroup);
+    };
+
+    let regionDisposed = false;
     let landmarksPromise = null;
     const ensureLandmarks = async () => {
-      if (landmarksLoaded || !layers.landmarks) return;
+      if (landmarksLoaded || !layers.landmarks || regionDisposed) return;
       if (landmarksPromise) return landmarksPromise;
       landmarksPromise = (async () => {
         await ensureLandmarkRegistry();
-        if (!landmarkRegistry) return;
+        if (!landmarkRegistry || regionDisposed) return;
         const allLms = landmarkRegistry.landmarks || [];
-        const heroBatchCount = options.streamed ? allLms.length : options.worldAnchor ? 8 : 14;
+        const heroBatchCount = options.streamed ? Math.min(24, allLms.length) : options.worldAnchor ? 8 : 14;
         const heroLms = allLms.slice(0, heroBatchCount);
-        const secondaryLms = allLms.slice(heroBatchCount);
+        const secondaryLms = [...allLms.slice(heroBatchCount)].sort(
+          (a, b) => (Number(b.heightM) || 0) - (Number(a.heightM) || 0),
+        );
 
         await Promise.all(heroLms.map(mountSingleLandmark));
         landmarksLoaded = true;
         bumpStaticBundle();
 
-        if (secondaryLms.length > 0) {
+        if (secondaryLms.length > 0 && !regionDisposed) {
           (async () => {
-            const chunkSize = 8;
+            const chunkSize = 56;
             for (let i = 0; i < secondaryLms.length; i += chunkSize) {
-              await Promise.all(secondaryLms.slice(i, i + chunkSize).map(mountSingleLandmark));
+              if (regionDisposed) return;
+              await mountMergedLandmarkChunk(secondaryLms.slice(i, i + chunkSize));
+              if (regionDisposed) return;
               applyLightingState();
               bumpStaticBundle();
+              await new Promise((r) => setTimeout(r, 12));
             }
           })();
         }
@@ -1171,6 +1360,7 @@ export class TheWorldClient {
         }
       },
       dispose() {
+        regionDisposed = true;
         if (ownsWaterRig) {
           waterShaderRig?.mirror?.dispose?.();
         }
@@ -1250,7 +1440,7 @@ export class TheWorldClient {
     const subRegions = allRegions.slice(tiles.length);
     let contextFacade;
     const syncContextFacade = (lod) => {
-      if (!this.useNodeShaders || !['asia/china/shanghai/shanghai', 'asia/china/chongqing/chongqing'].includes(city?.id)) return;
+      if (!this.useNodeShaders || !city) return;
       if (lod !== 'low') contextFacade ??= metroContextFacade(THREE, subRegions, pinnedMaterials);
       if (!contextFacade) return;
       for (const tile of contextTiles) {

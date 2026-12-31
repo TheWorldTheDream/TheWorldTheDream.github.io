@@ -1023,7 +1023,7 @@ def build_hero_08_huanglong_sports_stadium(out_path: Path) -> Dict[str, int]:
         rx_b, rz_b = 112.0 * r_frac, 128.0 * r_frac
         yy = y_g + saddle_h(thetas, yh, yd)
         bowl_rows.append(np.stack([rx_b * ct, yy, rz_b * st], axis=-1))
-    sc.conc.add_grid_surface(np.stack(bowl_rows, axis=0), u_scale=24.0, v_scale=5.0, flip_winding=False)
+    sc.conc.add_grid_surface(np.stack(bowl_rows, axis=0), u_scale=24.0, v_scale=5.0, flip_winding=True)
 
     # Outer architectural concrete facade wall + 60 radial buttress colonnade piers + glazed concourse band
     y_rim = y_g + saddle_h(thetas, 25.5, 6.5)
@@ -1047,8 +1047,8 @@ def build_hero_08_huanglong_sports_stadium(out_path: Path) -> Dict[str, int]:
         yc = y_g + saddle_h(thetas, 26.2 + arch_lift, 7.6)
         can_rows_top.append(np.stack([rx_c * ct, yc, rz_c * st], axis=-1))
         can_rows_bot.append(np.stack([rx_c * ct, yc - 0.55, rz_c * st], axis=-1))
-    sc.shell.add_grid_surface(np.stack(can_rows_top, axis=0), u_scale=26.0, v_scale=4.0, flip_winding=True)
-    sc.silver.add_grid_surface(np.stack(can_rows_bot, axis=0), u_scale=26.0, v_scale=4.0, flip_winding=False)
+    sc.shell.add_grid_surface(np.stack(can_rows_top, axis=0), u_scale=26.0, v_scale=4.0, flip_winding=False)
+    sc.silver.add_grid_surface(np.stack(can_rows_bot, axis=0), u_scale=26.0, v_scale=4.0, flip_winding=True)
 
     # 60 radial 3D steel arch ribs + 3 circumferential tubular steel ring trusses under the PTFE canopy
     for k in range(n_az):
@@ -1459,8 +1459,8 @@ def build_hero_12_caa_xiangshan_washan(out_path: Path) -> Dict[str, int]:
                 r_b.append([rx_w, ry_w - 0.36, rz_w])
             rows_top.append(r_t)
             rows_bot.append(r_b)
-        sc.clay_tile.add_grid_surface(np.array(rows_top, dtype=np.float32), u_scale=length / 3.5, v_scale=depth / 3.0, flip_winding=True)
-        sc.wood.add_grid_surface(np.array(rows_bot, dtype=np.float32), u_scale=length / 4.0, v_scale=depth / 3.5, flip_winding=False)
+        sc.clay_tile.add_grid_surface(np.array(rows_top, dtype=np.float32), u_scale=length / 3.5, v_scale=depth / 3.0, flip_winding=False)
+        sc.wood.add_grid_surface(np.array(rows_bot, dtype=np.float32), u_scale=length / 4.0, v_scale=depth / 3.5, flip_winding=True)
 
     # North Main Wa Shan Teaching Bar (`cz = -22.0m`, `106m × 19m`) + South Art Studio Bar (`cz = +28.0m`, `92m × 17m`)
     add_washan_wing(0.0, -22.0, 106.0, 19.0, base_h=16.2, wave_amp=2.2, phase=0.0)
@@ -1638,9 +1638,9 @@ def build_hero_14_zhijiang_cultural_four_halls(out_path: Path) -> Dict[str, int]
                 rb.append([xx, yy - 0.62, zz])
             rows_top.append(rt)
             rows_soffit.append(rb)
-        sc.clay_tile.add_grid_surface(np.array(rows_top, dtype=np.float32), u_scale=span_x / 6.0, v_scale=span_z / 5.0, flip_winding=True)
+        sc.clay_tile.add_grid_surface(np.array(rows_top, dtype=np.float32), u_scale=span_x / 6.0, v_scale=span_z / 5.0, flip_winding=False)
         # Warm timber soffit ceiling visible from plaza (`江南木色檐底`)
-        sc.wood.add_grid_surface(np.array(rows_soffit, dtype=np.float32), u_scale=span_x / 6.0, v_scale=span_z / 5.0, flip_winding=False)
+        sc.wood.add_grid_surface(np.array(rows_soffit, dtype=np.float32), u_scale=span_x / 6.0, v_scale=span_z / 5.0, flip_winding=True)
         sc.led_secondary.add_box(0.0, y_base_c + 0.65, cz_c + (span_z * 0.49 if cz_c > 0 else -span_z * 0.49), span_x * 0.95, 0.35, 0.28)
         sc.warm_lamp.add_box(0.0, y_base_c - 0.25, cz_c, span_x * 0.86, 0.14, span_z * 0.55)
 

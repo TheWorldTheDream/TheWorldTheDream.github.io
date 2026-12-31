@@ -326,8 +326,8 @@ def build_hangzhou_citizen_center(out_path: Path) -> Dict[str, int]:
                 outer_grid[iy, ia] = (ro * ca, float(yv), ro * sa)
                 inner_grid[iy, ia] = (ri * ca, float(yv), ri * sa)
 
-        m["sky"].add_grid_surface(outer_grid, u_scale=4.0, v_scale=7.0, flip_winding=True)
-        m["sky"].add_grid_surface(inner_grid, u_scale=3.2, v_scale=7.0, flip_winding=False)
+        m["sky"].add_grid_surface(outer_grid, u_scale=4.0, v_scale=7.0, flip_winding=False)
+        m["sky"].add_grid_surface(inner_grid, u_scale=3.2, v_scale=7.0, flip_winding=True)
 
         # End-wall glass & anodized silver vertical corner mullions
         for side_i, flip_s in ((0, False), (arc_cols - 1, True)):
@@ -363,7 +363,7 @@ def build_hangzhou_citizen_center(out_path: Path) -> Dict[str, int]:
     ):
         seg_ring = 72
         glass_mat.add_cylinder(0.0, y_lo + 0.6, 0.0, r_out, r_out, y_hi - y_lo - 1.2, segments=seg_ring, cap_top=False)
-        glass_mat.add_lathe(0.0, 0.0, [(r_in, y_lo + 0.6), (r_in, y_hi - 0.6)], segments=seg_ring, u_scale=18.0, v_scale=1.5, flip_winding=False)
+        glass_mat.add_lathe(0.0, 0.0, [(r_in, y_lo + 0.6), (r_in, y_hi - 0.6)], segments=seg_ring, u_scale=18.0, v_scale=1.5, flip_winding=True)
         # Solid ring soffit & roof deck
         ang_r = np.linspace(0.0, 2.0 * math.pi, seg_ring + 1, dtype=np.float32)
         ca_r, sa_r = np.cos(ang_r), np.sin(ang_r)
@@ -446,8 +446,8 @@ def build_hangzhou_golden_globe(out_path: Path) -> Dict[str, int]:
             ri = 27.0
             pod_out[iy, ia] = (ro * sx_a, float(yv), ro * cz_a - 4.0)
             pod_in[iy, ia] = (ri * sx_a, float(yv), ri * cz_a - 4.0)
-    m["gold_glass"].add_grid_surface(pod_out, u_scale=18.0, v_scale=3.0, flip_winding=False)
-    m["travertine"].add_grid_surface(pod_in, u_scale=10.0, v_scale=3.0, flip_winding=True)
+    m["gold_glass"].add_grid_surface(pod_out, u_scale=18.0, v_scale=3.0, flip_winding=True)
+    m["travertine"].add_grid_surface(pod_in, u_scale=10.0, v_scale=3.0, flip_winding=False)
     pod_roof = np.stack([pod_in[-1, :, :], pod_out[-1, :, :]], axis=0)
     m["bronze"].add_grid_surface(pod_roof, u_scale=16.0, v_scale=3.0, flip_winding=False)
 
@@ -559,7 +559,7 @@ def build_hangzhou_grand_theatre(out_path: Path) -> Dict[str, int]:
         z_lean = 4.0 + t * 7.5  # leans gracefully forward toward the reflecting pool
         for ic, th in enumerate(c_thetas):
             c_grid[ir, ic] = (rx * math.cos(float(th)), yy, z_lean + rz * math.sin(float(th)))
-    m["glass"].add_grid_surface(c_grid, u_scale=16.0, v_scale=8.0, flip_winding=True)
+    m["glass"].add_grid_surface(c_grid, u_scale=16.0, v_scale=8.0, flip_winding=False)
 
     # 3D diagonal structural steel mullion grid on the glass cone + glowing warm opera auditorium drum inside!
     for ic in range(0, cone_cols, 2):
@@ -646,7 +646,7 @@ def build_raffles_city_twins(out_path: Path) -> Dict[str, int]:
             rx = (68.0 - 7.0 * tf + 4.5 * math.cos(2.0 * ang + wave_phase * 0.4))
             rz = (46.0 - 5.0 * tf - 6.5 * math.cos(2.0 * ang)) + 1.8 * math.sin(3.0 * ang + wave_phase)
             pod_grid[il, ic] = (rx * math.cos(ang), yy, rz * math.sin(ang))
-    m["retail"].add_grid_surface(pod_grid, u_scale=24.0, v_scale=5.0, flip_winding=True)
+    m["retail"].add_grid_surface(pod_grid, u_scale=24.0, v_scale=5.0, flip_winding=False)
 
     # Horizontal brushed-silver fluid ribbon bands & podium roof + central glass skylight dome
     for il in range(1, pod_layers + 1):
@@ -696,7 +696,7 @@ def build_raffles_city_twins(out_path: Path) -> Dict[str, int]:
                 crown_tilt = max(0.0, (t - 0.88) / 0.12) * 8.5 * (ca * twist_dir)
                 tw_grid[iz, ic] = (wx, yy + crown_tilt, wz)
 
-        m["sky"].add_grid_surface(tw_grid, u_scale=14.0, v_scale=22.0, flip_winding=True)
+        m["sky"].add_grid_surface(tw_grid, u_scale=14.0, v_scale=22.0, flip_winding=False)
 
         # Slanted roof cap + recessed crown penthouse + 14 spiraling 3D anodized silver curtain-wall fin ribbons!
         roof_center = tw_grid[-1, :-1, :].mean(axis=0, keepdims=True)
@@ -1336,7 +1336,7 @@ def build_ffc_fortune_twins(out_path: Path) -> Dict[str, int]:
                 y_cut = max(0.0, (t - 0.82) / 0.18) * slope_drop * (0.5 + 0.5 * ca * slope_dir)
                 grid[il, ic] = (wx, y_base_l + y_cut, wz)
 
-        m["sky"].add_grid_surface(grid, u_scale=14.0, v_scale=22.0, flip_winding=True)
+        m["sky"].add_grid_surface(grid, u_scale=14.0, v_scale=22.0, flip_winding=False)
 
         # Diagonal sloped glass/helipad crown deck + champagne-gold vertical curtain fins + crown LED rim!
         c_pt = grid[-1, :-1, :].mean(axis=0, keepdims=True)

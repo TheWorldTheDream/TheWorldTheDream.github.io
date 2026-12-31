@@ -669,9 +669,10 @@ export async function mountWorldDemo(container, options = {}) {
     lightMode: initialLightMode,
     onProgress: hooks.onProgress,
   };
-  if (regionId === SHANGHAI_METRO || regionId === CHONGQING_METRO) {
+  const metroEntry = (await client.loadCatalog().catch(() => null))?.metros?.find((entry) => entry.id === regionId);
+  if (metroEntry || regionId === SHANGHAI_METRO || regionId === CHONGQING_METRO) {
     region = await client.loadMetroCluster([], {
-      ...loadOptions, clusterId: regionId, contextManifest: 'metro.json', onTilesChanged: markShadowDirty,
+      ...loadOptions, clusterId: regionId, contextManifest: metroEntry?.manifest || 'metro.json', onTilesChanged: markShadowDirty,
     });
   } else if (regionId === HANGZHOU_METRO) {
     region = await client.loadMetroCluster(HANGZHOU_FOUR_DISTRICTS, { ...loadOptions, clusterId: regionId });
@@ -1103,7 +1104,12 @@ export async function mountWorldDemo(container, options = {}) {
     },
     flyToLandmark(landmarkId, regionId) {
       const landmarks = region?.landmarks || [];
-      const lm = landmarks.find((l) => l.id === landmarkId && (!regionId || !l.regionId || l.regionId === regionId));
+      const lm =
+        landmarks.find(
+          (l) =>
+            l.id === landmarkId &&
+            (!regionId || !l.regionId || l.regionId === regionId || l.regionId.startsWith(`${regionId}/`)),
+        ) || landmarks.find((l) => l.id === landmarkId);
       if (!lm) return;
       const preset = {
         'qiantang-bridge': [1150, -2.35, 0.24],
@@ -1118,7 +1124,11 @@ export async function mountWorldDemo(container, options = {}) {
       const focusAlt = preset
         ? (lm.id === 'hangzhou-gate' ? 116 : height * 0.38)
         : (lm.baseAltM ?? 0) + height * 0.5;
-      const target = new THREE.Vector3().copy(region.wgs84ToLocal(lm.lon, lm.lat, focusAlt));
+      const target = new THREE.Vector3().copy(region.wgs84ToLocal(
+        Number.isFinite(lm.focusLon) ? lm.focusLon : lm.lon,
+        Number.isFinite(lm.focusLat) ? lm.focusLat : lm.lat,
+        Number.isFinite(lm.focusAltM) ? lm.focusAltM : focusAlt,
+      ));
       target.y = Math.max(8, target.y);
       if (preset) {
         flyTo({ target, distance: preset[0], yaw: preset[1], pitch: preset[2] });
