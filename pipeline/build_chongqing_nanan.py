@@ -179,14 +179,14 @@ def pagoda():
         opening=h*.60
         for i in range(8):
             j=(i+1)%8
-            a,b=ring(core,y)[i],ring(core,y)[j]
-            v=b-a; L=np.linalg.norm(v); u=v/L
+            face_start,face_end=ring(core,y)[i],ring(core,y)[j]
+            v=face_end-face_start
             # Face quad subdivided into stone bays; doors have actual jamb
             # depth and a rounded lintel. Lowest six levels have one door,
             # three upper levels have four opposing entrances.
             hasdoor=i==1 if floor<6 else i%2==1
             def pt(t,hgt,offset=0):
-                p=a+t*v
+                p=face_start+t*v
                 p[1]=hgt
                 radial=np.array([p[0],0,p[2]])
                 return p+radial/np.linalg.norm(radial)*offset
@@ -206,8 +206,8 @@ def pagoda():
                     points=np.array([pt(t0,a0),pt(t0,yc+rad),pt(t1,yc+rad),pt(t1,a1)],np.float32)
                     triangles=[]
                     for k0,k1,k2 in ((0,1,2),(0,2,3)):
-                        a,b,c=points[[k0,k1,k2]]
-                        if np.linalg.norm(np.cross(b-a,c-a))>1e-7:
+                        vertex_a,vertex_b,vertex_c=points[[k0,k1,k2]]
+                        if np.linalg.norm(np.cross(vertex_b-vertex_a,vertex_c-vertex_a))>1e-7:
                             triangles.extend((k0,k1,k2))
                     if triangles:
                         body.add_mesh(points,np.asarray(triangles,np.uint32),uv=points[:,[0,1]]/3)
@@ -232,8 +232,7 @@ def pagoda():
                 else: ranges=[(0,1)]
                 for t0,t1 in ranges:
                     trim.add_tube(pt(t0,float(yy),.015),pt(t1,float(yy),.015),.022,4)
-            for xy in [a]:
-                trim.add_cylinder(xy[0],y,xy[2],.19,.17,h-.22,8)
+            trim.add_cylinder(face_start[0],y,face_start[2],.19,.17,h-.22,8)
         # Gallery deck, cornice ring and upturned eaves as stone ledges.
         oct_band(trim,r,r,y+.05,y+.23)
         top_ring(trim,r,core,y+.23,y+.23)
@@ -261,9 +260,15 @@ def pagoda():
     # Metal bottle-gourd finial above the octagonal cone.
     oct_band(trim,2.55,1.2,y-.15,43.8)
     metal.add_lathe(0,0,[(.69,43.8),(.78,44.08),(.56,44.35),(.27,44.60),(.11,44.88),(.04,45.0)],segments=32)
-    # Entrance stone steps.
+    # Entrance steps rise to the first gallery; their masonry footing reaches
+    # the same underground plane as the shaft foundation on sloping terrain.
     for k in range(8):
-        box(trim,0,.12*k,7.65-k*.14,2.8,.24,.32)
+        top=.98*(k+1)/8
+        box(trim,0,(top-2.6)/2,7.65-k*.20,2.8,top+2.6,.32)
+    for mesh in meshes:
+        vertices=np.concatenate(mesh.positions,axis=0)
+        if np.max(np.hypot(vertices[:,0],vertices[:,2]))>10:
+            raise ValueError(f"Pagoda material {mesh.name} extends beyond its registered radius")
     return write_glb(OUT/"baoen-pagoda.glb",meshes,"Juelin Temple Baoen Pagoda")
 
 

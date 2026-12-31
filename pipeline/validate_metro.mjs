@@ -102,6 +102,33 @@ export function validateMetro(cityDir, inspectGlb) {
       fail('Context encoding audit SHA-256 mismatch');
     }
   }
+  if (city.highRiseRefinement) {
+    const reportPath = path.join(cityDir, city.highRiseRefinement);
+    const report = readJson(reportPath);
+    const sha = filename => createHash('sha256').update(readFileSync(filename)).digest('hex');
+    if (report.schemaVersion !== 'theworld.high-rise-refinement/v1' || report.thresholdExclusiveM !== 100 ||
+        ledger.highRiseRefinement?.sha256 !== sha(reportPath)) fail('Invalid high-rise refinement audit');
+    const ids = new Set();
+    const counts = {};
+    const hashes = new Map();
+    for (const entry of report.entries || []) {
+      if (!entry.sourceId || ids.has(entry.sourceId) || !Number.isFinite(entry.sourceHeightM) || entry.sourceHeightM <= 100 ||
+          !['refined','existing-landmark','podium-parent'].includes(entry.status)) fail('Invalid or duplicate high-rise source entry');
+      ids.add(entry.sourceId);
+      counts[entry.status] = (counts[entry.status] || 0) + 1;
+      if (entry.status === 'podium-parent') continue;
+      if (!entry.asset || !entry.sha256) fail('High-rise lacks model provenance: ' + entry.sourceId);
+      const modelPath = path.join(cityDir, entry.asset);
+      if (!hashes.has(modelPath)) hashes.set(modelPath, sha(modelPath));
+      if (hashes.get(modelPath) !== entry.sha256) fail('High-rise asset hash mismatch: ' + entry.sourceId);
+      if (entry.status === 'refined' && (!entry.profile?.kind || !entry.referenceUrls?.length || entry.modelHeightM <= 100)) {
+        fail('Incomplete high-rise facade audit: ' + entry.sourceId);
+      }
+    }
+    if (Object.entries(report.counts).some(([key, count]) => counts[key] !== count) ||
+        counts.refined !== city.stats.refinedHighRiseCount) fail('High-rise refinement count mismatch');
+    console.log(`    ✓ High-rise audit: ${counts.refined} refined footprints, ${counts['existing-landmark'] || 0} existing replacements, ${counts['podium-parent'] || 0} shared podium parents`);
+  }
   if (tiles.reduce((n, t) => n + t.stats.buildingsCount, 0) !== city.stats.buildingsCount ||
       tiles.reduce((n, t) => n + t.stats.contextBuildingsCount, 0) !== city.stats.contextBuildingsCount ||
       city.stats.contextBuildingsCount + city.stats.districtFootprints !== city.stats.buildingsCount) fail('Inconsistent metropolitan building counts');

@@ -323,7 +323,7 @@ export const DICT = {
     portalSkill6: "Quality validation",
     portalSkill7: "Interactive experiences",
 
-    pageTitle: 'TheWorld — Open 3D Digital World · Landmarks, Universal PBR & Multi-Scenario Engine',
+    pageTitle: 'TheWorld — Explore and build a real 3D world',
     viewerTitle: 'TheWorld Live 3D Sandbox — Street Walk · River Cruise · FPV Drone',
     navDemo: 'Live Demos',
     navLandmarks: 'Landmarks',
@@ -342,7 +342,7 @@ export const DICT = {
     tickerSkills: 'FEDERATION: GIT SUBMODULES + 7 AGENT SKILLS',
 
     heroEyebrow: 'OPEN 3D WORLD COMMONS · WEBGPU · UNREAL ENGINE 5 · UNITY · OGC 3D TILES 1.1',
-    heroTitle: 'An Open 3D World, Built City by City',
+    heroTitle: 'The world, built together.',
     heroSubtitle:
       'Many hands light up the map — claim a district with your AI Agent, sculpt an iconic landmark, and co-create a playable 3D world.',
     heroLead:

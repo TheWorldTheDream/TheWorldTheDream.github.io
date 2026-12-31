@@ -352,6 +352,17 @@ pre code {
   transition: none !important;
 }
 
+@media (max-width: 600px) {
+  .logo-sub {
+    display: none;
+  }
+
+  .header-inner,
+  .header-end {
+    gap: 0.45rem;
+  }
+}
+
 /* ==================== Layout & Typography ==================== */
 .container {
   max-inline-size: 1400px;
@@ -506,7 +517,7 @@ h2 {
   position: relative;
   border-radius: 1.15rem;
   overflow: clip;
-  background: #030712;
+  background: radial-gradient(ellipse at 78% 45%, #0b263b 0%, #071526 30%, #030712 68%);
   color: #eef5ff;
   color-scheme: dark;
   border: 1px solid rgba(56, 189, 248, 0.32);
@@ -516,37 +527,21 @@ h2 {
   margin-block-end: 1rem;
   min-block-size: clamp(390px, 46dvh, 520px);
   display: grid;
-  align-items: center;
-}
-
-.holo-hero-bg {
-  position: absolute;
-  inset: 0;
-  display: block;
-}
-
-.holo-hero-bg > img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: 76% center;
-}
-
-.holo-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(94deg, #030712 6%, rgba(3, 7, 18, 0.90) 44%, rgba(3, 7, 18, 0.34) 76%, rgba(3, 7, 18, 0.72) 100%),
-    linear-gradient(180deg, rgba(3, 7, 18, 0.35) 0%, transparent 45%, #030712 100%);
-  pointer-events: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-areas: "intro globe" "quickstart globe";
+  grid-template-rows: 1fr auto;
+  gap: 1.15rem clamp(1rem, 2.5vw, 2.5rem);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
 }
 
 .holo-hero-content {
   position: relative;
   z-index: 2;
-  padding: clamp(1.5rem, 3.4vw, 2.75rem);
-  max-inline-size: 54rem;
+  grid-area: intro;
+  align-self: end;
+  min-inline-size: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -557,6 +552,207 @@ h2 {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  text-wrap: balance;
+}
+
+.hero-quickstart {
+  grid-area: quickstart;
+  min-inline-size: 0;
+}
+
+.city-globe {
+  grid-area: globe;
+  align-self: center;
+  min-inline-size: 0;
+  position: relative;
+}
+
+.globe-heading,
+.globe-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.globe-heading h2 {
+  font-size: 1.25rem;
+  color: #e6f5ff;
+}
+
+.globe-coverage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.77rem;
+  color: #78e6ce;
+  text-align: end;
+}
+
+.globe-stage {
+  position: relative;
+  aspect-ratio: 1.19;
+  overflow: clip;
+  isolation: isolate;
+  margin-block: 0.4rem;
+  background: radial-gradient(ellipse at center, rgba(14, 116, 144, 0.12), transparent 70%);
+  border-radius: 0.8rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#globe-canvas,
+.globe-markers {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+#globe-canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+#globe-canvas:active {
+  cursor: grabbing;
+}
+
+.globe-markers {
+  pointer-events: none;
+}
+
+.globe-marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.58rem;
+  border: 1px solid rgba(45, 212, 191, 0.65);
+  border-radius: 0.35rem;
+  color: #dcfff8;
+  background: rgba(3, 19, 30, 0.94);
+  box-shadow: 0 0 14px rgba(45, 212, 191, 0.17);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  max-inline-size: 75%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.globe-marker:hover,
+.globe-marker:focus-visible,
+.globe-marker.is-flying,
+.globe-city:hover,
+.globe-city:focus-visible {
+  border-color: #a5fff3;
+  color: #fff;
+  background: #123c46;
+  text-decoration: none;
+}
+
+.globe-marker[hidden] {
+  display: none;
+}
+
+.globe-rotation {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0.2rem;
+  inset-block-end: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #204357;
+  border-radius: 0.35rem;
+  background: #071624;
+  color: #b7d5e8;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.globe-rotation:hover {
+  color: #e9fcff;
+  border-color: #38bdf8;
+}
+
+.globe-flight-status {
+  color: #78e6ce;
+  font-weight: 650;
+}
+
+.globe-stage.is-flying .globe-rotation {
+  visibility: hidden;
+}
+
+.globe-caption {
+  font-size: 0.72rem;
+  color: #9db6cc;
+}
+
+.globe-caption p {
+  margin: 0;
+}
+
+.globe-caption a {
+  color: #8aa8c0;
+  white-space: nowrap;
+}
+
+.globe-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.8rem;
+  max-block-size: 8rem;
+  overflow-y: auto;
+}
+
+.globe-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #235068;
+  border-radius: 0.45rem;
+  color: #e1f6ff;
+  background: #0b2031;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.globe-city small {
+  color: #9dbad0;
+  font-size: 0.69rem;
+  font-weight: 500;
+}
+
+.globe-city .pulse-dot {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  background: #5eead4;
+}
+
+@media (max-width: 900px) {
+  .holo-hero-frame {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "globe" "quickstart";
+    grid-template-rows: auto;
+  }
+
+  .city-globe {
+    inline-size: min(100%, 36rem);
+    justify-self: center;
+  }
+
+  .globe-coverage {
+    font-size: 0.72rem;
+  }
 }
 
 .hero-tagline {
@@ -1779,3 +1975,11 @@ body.viewer-page .stage-viewport {
     animation-duration: 0.01ms !important;
   }
 }
+
+.city-picker-group { display:flex; flex-wrap:wrap; gap:.35rem; }
+.city-picker-group .hud-select { max-inline-size:12rem; min-inline-size:4.8rem; }
+.landmark-recommendations { display:flex; flex-direction:column; gap:.3rem; min-inline-size:0; flex:1; pointer-events:auto; }
+.landmark-sort { display:flex; align-items:center; gap:.5rem; color:#dfeaf5; font-size:.75rem; }
+.landmark-sort .hud-select { min-block-size:1.8rem; font-size:.73rem; }
+.landmark-recommendations .landmark-bar { flex:1; width:100%; max-inline-size:100%; }
+@media(max-width:660px){.city-picker-group .hud-select {max-inline-size:8rem;min-inline-size:3.5rem;} .landmark-recommendations {width:100%;}}

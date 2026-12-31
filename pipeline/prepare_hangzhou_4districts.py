@@ -177,21 +177,46 @@ def build_wide_landcover(bounds: List[float], width: int, height: int, dem_arr: 
     return lc.astype(np.uint8)
 
 
+def row_to_geom(row: dict) -> Optional[dict]:
+    if row.get("k") == "control":
+        return {"type": "Point", "coordinates": [v / 1e7 for v in row["p"]]}
+    if "rings" not in row:
+        if "p" not in row or len(row["p"]) < 2:
+            return None
+        return {"type": "LineString", "coordinates": [[v / 1e7 for v in pt] for pt in row["p"]]}
+    polys = [[[[v / 1e7 for v in pt] for pt in ring] for ring in poly] for poly in row["rings"] if poly and len(poly[0]) >= 4]
+    if not polys:
+        return None
+    return {"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
+
+
+def prepare_wide_water_source(out_path: Path) -> None:
+    """Preserve mapped water rings, islands and channel centre lines across Hangzhou."""
+    features = {}
+    for path in sorted(HZ_DETAIL_DIR.glob("3301*.ndjson.gz")):
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            for line in source:
+                row = json.loads(line)
+                kind = row.get("k")
+                if kind not in ("water", "channel"):
+                    continue
+                geometry = row_to_geom(row)
+                if not geometry:
+                    continue
+                osm_id = str(row["id"])
+                feature_id = f"{kind}:{osm_id}"
+                features[feature_id] = {"type": "Feature", "id": feature_id,
+                    "properties": {**(row.get("t") or {}), "kind": kind}, "geometry": geometry}
+    if not features:
+        raise ValueError("No Hangzhou OSM water features found")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps({"type": "FeatureCollection", "attribution": "© OpenStreetMap contributors",
+        "license": "ODbL-1.0", "features": list(features.values())}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def ndjson_to_osm_zip(code: str, district_slug: str, bounds: List[float], out_zip: Path, extra_water_codes: List[str]) -> List[dict]:
     """Convert district `detail/<code>.ndjson.gz` into standard TheWorld `osm.zip` and return building features."""
     layers: Dict[str, List[dict]] = {"building": [], "road": [], "water": [], "channel": []}
-
-    def row_to_geom(row: dict) -> Optional[dict]:
-        if row.get("k") == "control":
-            return {"type": "Point", "coordinates": [v / 1e7 for v in row["p"]]}
-        if "rings" not in row:
-            if "p" not in row or len(row["p"]) < 2:
-                return None
-            return {"type": "LineString", "coordinates": [[v / 1e7 for v in pt] for pt in row["p"]]}
-        polys = [[[[v / 1e7 for v in pt] for pt in ring] for ring in poly] for poly in row["rings"] if poly and len(poly[0]) >= 4]
-        if not polys:
-            return None
-        return {"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
 
     def ingest_file(gz_code: str, only_water: bool = False) -> None:
         p = HZ_DETAIL_DIR / f"{gz_code}.ndjson.gz"
@@ -562,6 +587,7 @@ def save_raster_json(path: Path, grid_id: str, bounds: List[float], arr: np.ndar
 
 def main() -> None:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
+    prepare_wide_water_source(OUT_ROOT / "wide-water.geojson")
 
     # 1. Build 1-arcsecond Wide-Area Hangzhou Context [119.92, 30.00, 120.46, 30.44]
     wide_w = int(round((WIDE_BOUNDS[2] - WIDE_BOUNDS[0]) * 3600))

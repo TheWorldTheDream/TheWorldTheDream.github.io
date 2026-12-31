@@ -10,7 +10,7 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230284c7'/%3E%3Cstop offset='1' stop-color='%232dd4bf'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-size='34' fill='white'%3EW%3C/text%3E%3C/svg%3E"
     />
     <title>TheWorld 实时三维沙盒 — 街头漫步 · 江轮观景 · 低空穿越</title>
-    <link rel="stylesheet" href="./assets/styles.css?v=5" />
+    <link rel="stylesheet" href="./assets/styles.css?v=8" />
   </head>
   <body class="viewer-page">
     <main class="stage-shell">
@@ -32,9 +32,11 @@
       >
         <div class="hud-group" role="group" aria-label="Navigation and gameplay modes">
           <a class="hud-btn hud-link-accent" href="./index.html" data-i18n="backHome">← 返回首页</a>
-          <select id="region-select" class="hud-select" aria-label="Administrative Region">
-            <option value="asia/china/zhejiang/hangzhou/xiaoshan">杭州市萧山区 (330109)</option>
-          </select>
+          <div class="city-picker-group" role="group" aria-label="City navigation">
+            <select id="continent-select" class="hud-select" data-i18n-aria="continentPicker" aria-label="选择大洲"><option value="asia">亚洲</option></select>
+            <select id="country-select" class="hud-select" data-i18n-aria="countryPicker" aria-label="选择国家"><option value="china">中国</option></select>
+            <select id="region-select" class="hud-select" data-i18n-aria="cityPicker" aria-label="选择城市"><option value="asia/china/zhejiang/hangzhou">杭州</option></select>
+          </div>
           <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
           <button type="button" class="hud-btn" data-mode="map" aria-pressed="true" data-i18n="modeMap">全域沙盘</button>
           <button type="button" class="hud-btn" data-mode="walk" aria-pressed="false" data-i18n="modeWalk">街头漫步</button>
@@ -83,13 +85,16 @@
       </div>
 
       <div class="stage-hud-bottom">
-        <div id="landmark-bar" class="landmark-bar" aria-label="Hero landmarks"></div>
+        <div class="landmark-recommendations">
+          <label class="landmark-sort"><span data-i18n="landmarkNearby">附近地标</span><select id="landmark-sort" class="hud-select" aria-label="Landmark sort"><option value="nearest" data-i18n="landmarkNearest">距离最近</option><option value="height" data-i18n="landmarkHeight">高度最高</option><option value="name" data-i18n="landmarkName">按名称</option></select></label>
+          <div id="landmark-bar" class="landmark-bar" aria-label="Hero landmarks"></div>
+        </div>
         <div id="telemetry-pill" class="telemetry-pill" aria-live="off">
           <span>LOD <strong>HIGH</strong></span>
         </div>
       </div>
     </main>
 
-    <script type="module" src="./assets/app.js?v=5"></script>
+    <script type="module" src="./assets/app.js?v=8"></script>
   </body>
 </html>

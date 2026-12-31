@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <script>
       try {
         document.querySelector('meta[name="color-scheme"]').content =
-          localStorage.getItem('color-scheme') ?? 'dark';
+          localStorage.getItem('color-scheme') ?? 'light dark';
       } catch {}
     </script>
     <link
@@ -18,820 +18,95 @@
     <title>TheWorld — 山河入图，万城共生 · 开源三维数字世界</title>
     <meta
       name="description"
-      content="Open-source 3D Digital World organized by administrative divisions & Git Submodules: Audited LoD3 Landmarks, 22 Universal 4-Channel PBR Materials, GTA Street Walk & River Cruise WebGPU Demos, and native Unreal Engine 5 & Unity exports."
+      content="Explore real 3D cities around the world, visit iconic landmarks, and contribute with your AI agent. An open 3D Earth built together."
     />
-    <link rel="stylesheet" href="./assets/styles.css?v=5" />
+    <link rel="stylesheet" href="./assets/styles.css?v=8" />
+    <link rel="stylesheet" href="./assets/portal.css?v=2" />
   </head>
-  <body>
+  <body class="portal-page">
     <header class="site-header">
       <div class="header-inner">
         <a class="site-logo" href="./index.html">
-          <span class="logo-mark" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
-            </svg>
-          </span>
+          <span class="logo-mark" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="12" cy="12" r="10"/><path d="M2.4 8.5h19.2M2.4 15.5h19.2M12 2a13 13 0 0 1 0 20M12 2a13 13 0 0 0 0 20M12 2v20"/></svg></span>
           <span>TheWorld</span>
-          <span class="logo-sub">OPEN 3D COMMONS</span>
         </a>
-
         <div class="header-end">
           <nav class="site-nav" aria-label="Primary">
-            <button
-              class="menu-button"
-              type="button"
-              popovertarget="site-menu"
-              popovertargetaction="toggle"
-              aria-controls="site-menu"
-            >
-              <span aria-hidden="true">☰</span>
-              <span data-i18n="menuLabel">菜单</span>
-            </button>
-
+            <button class="menu-button" type="button" popovertarget="site-menu" aria-controls="site-menu"><span aria-hidden="true">☰</span><span data-i18n="menuLabel">菜单</span></button>
             <ul id="site-menu" class="site-menu" popover="auto">
-              <li><a href="#live-stage" aria-current="page" data-i18n="navDemo">实时体验舱</a></li>
-              <li><a href="#landmarks" data-i18n="navLandmarks">Landmarks · 地标</a></li>
-              <li><a href="#materials-provenance" data-i18n="navMaterials">Materials · 材质</a></li>
-              <li><a href="#scenarios" data-i18n="navScenarios">应用场景</a></li>
-              <li><a href="#engines" data-i18n="navEngines">跨引擎接入</a></li>
-              <li><a href="#co-create" data-i18n="navCocreate">众包共建</a></li>
-              <li>
-                <a
-                  href="./viewer.html?region=asia/china/zhejiang/hangzhou/xiaoshan&lod=high&mode=walk&theme=dusk"
-                  data-i18n="navFullscreen"
-                >
-                  全屏体验 ↗
-                </a>
-              </li>
+              <li><a href="#regions" data-i18n="portalCities">城市</a></li>
+              <li><a href="#contribute" data-i18n="portalSkills">Agent Skills</a></li>
+              <li><a href="#landmarks" data-i18n="portalLandmarks">地标</a></li>
+              <li><a href="#engines" data-i18n="portalDevelopers">开发者</a></li>
             </ul>
           </nav>
-
           <button type="button" id="lang-toggle" class="chrome-pill" aria-label="Switch language">EN</button>
-          <button
-            type="button"
-            id="theme-toggle"
-            class="chrome-pill"
-            data-i18n-aria="themeToggleLabel"
-            aria-label="切换明暗主题"
-          >
-            <span aria-hidden="true">☀</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Orbital Telemetry Ribbon -->
-      <div class="orbital-ticker" aria-label="Planetary Mesh Telemetry">
-        <div class="orbital-ticker-inner">
-          <span class="ticker-live"><span class="pulse-dot" aria-hidden="true"></span><span data-i18n="tickerStatus">THEWORLD OPEN 3D COMMONS · 实时流式加载</span></span>
-          <span data-i18n="tickerCrs">空间基准：WGS84 锚定局部米制（零精度抖动）</span>
-          <span data-i18n="tickerPbr">材质母库：22 套四通道通用建筑 PBR</span>
-          <span data-i18n="tickerSkills">共建生态：Git Submodule 城市联邦 + 7 项 Agent 技能</span>
+          <button type="button" id="theme-toggle" class="chrome-pill" data-i18n-aria="themeToggleLabel" aria-label="切换明暗主题"><span aria-hidden="true">☀</span></button>
         </div>
       </div>
     </header>
-
     <main>
-      <!-- ==================== HERO & MULTI-SCENARIO LIVE WEBGPU STAGE ==================== -->
-      <section class="hero container">
-        <div class="holo-hero-frame hud-reticle">
-          <picture class="holo-hero-bg">
-            <source srcset="./assets/media/hero-planetary-twin.webp" type="image/webp" />
-            <img
-              src="./assets/media/hero-planetary-twin.jpg"
-              alt="Holographic 3D Digital Twin of a Riverfront Metropolis with Landmarks, Bridges, and River Cruisers"
-              width="1344"
-              height="756"
-              fetchpriority="high"
-            />
-          </picture>
-          <div class="holo-hero-scrim" aria-hidden="true"></div>
-
+      <section class="hero container" aria-labelledby="portal-hero-title">
+        <div class="holo-hero-frame">
           <div class="holo-hero-content">
-            <p class="eyebrow">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              <span data-i18n="heroEyebrow">
-                OPEN 3D WORLD COMMONS · WEBGPU · UNREAL ENGINE 5 · UNITY · OGC 3D TILES 1.1
-              </span>
-            </p>
-            <h1 data-i18n="heroTitle">山河入图，万城共生</h1>
-            <p class="hero-tagline" data-i18n="heroSubtitle">
-              众人拾柴，点亮开源三维世界——人人皆可携 AI 认领一方水土、雕琢一座地标，共绘可漫步、可远航、可飞越的数字山河。
-            </p>
-            <p class="lead" data-i18n="heroLead">
-              依循真实地形水脉与街巷肌理，融汇二十二套通用建筑材质与昼夜光影。从摩天街区的车水马龙，到大江游轮的凭栏远眺；各城市按行政区划独立演进，直通 WebGPU、Unreal 与 Unity，每一栋建筑皆有源可循。
-            </p>
-
-            <!-- Contributor Agent Quickstart -->
-            <div class="mission-console">
-              <div class="mission-console-head">
-                <span class="mission-tag">AGENT QUICKSTART</span>
-                <span data-i18n="heroQuickLabel">
-                  一行指令，唤起你的 AI Agent 认领任意城市区县（支持 Antigravity / Claude Code / Codex / Cursor）：
-                </span>
-              </div>
-              <div class="copyable mission-copyable">
-                <pre tabindex="0"><code id="code-hero-mission">Read AGENTS.md, .agent/skills/create-region-block/SKILL.md, and .agent/skills/scout-building-references/SKILL.md. Claim my target city district, scout open street/photo architectural styles, compile seamless terrain + diverse LoD2 blocks + 3 audited LoD3 landmarks, and pass `npm run validate`.</code></pre>
-                <span class="copy">
-                  <button
-                    type="button"
-                    class="copy-button copy-button-glow"
-                    command="--copy"
-                    commandfor="code-hero-mission"
-                    data-i18n="copyBtn"
-                  >
-                    复制
-                  </button>
-                  <span class="tip" role="status"></span>
-                </span>
-              </div>
-            </div>
-
+            <p class="portal-kicker" data-i18n="portalKicker">开放三维世界 · 全球共建</p>
+            <h1 id="portal-hero-title" data-i18n="heroTitle">山河入图，万城共生</h1>
+            <p class="lead" data-i18n="portalIntro">一个由全球创作者共同绘制的三维地球。走进真实城市，或携 AI 点亮你的家乡。</p>
             <div class="hero-actions">
-              <a
-                class="btn btn-primary"
-                href="./viewer.html?region=asia/china/zhejiang/hangzhou/xiaoshan&lod=high&mode=walk&theme=dusk"
-                data-i18n="ctaWalk"
-              >
-                进入街头漫步 ↗
-              </a>
-              <a
-                class="btn btn-gold"
-                href="./viewer.html?region=asia/china/zhejiang/hangzhou/xiaoshan&lod=high&mode=cruise&theme=night&light=asian_games"
-                data-i18n="ctaCruise"
-              >
-                登临江轮观景 ↗
-              </a>
-              <a class="btn" href="#regions" data-i18n="ctaClaimNow">认领城市区块</a>
-              <a class="btn" href="#engines" data-i18n="ctaEngines">UE5 / Unity / Web 接入</a>
+              <a class="btn btn-primary" href="#regions" data-i18n="portalExplore">探索城市 ↗</a>
+              <a class="btn" href="#contribute" data-i18n="portalJoin">参与共建</a>
             </div>
           </div>
-        </div>
-
-        <!-- Architecture & Graphics KPI Strip -->
-        <div class="stats-strip" aria-label="Platform key capabilities">
-          <div class="stat-tile hud-reticle-sm">
-            <span class="stat-code">01 // URBAN TYPOLOGY</span>
-            <span class="stat-val" data-i18n="statBuildingsVal">10 类城市肌理</span>
-            <span class="stat-lbl" data-i18n="statBuildingsLbl">金融幕墙 · 街铺阳台 · 学院红砖 · 江南黛瓦</span>
-          </div>
-          <div class="stat-tile hud-reticle-sm">
-            <span class="stat-code">02 // LANDMARKS</span>
-            <span class="stat-val" data-i18n="statLandmarksVal">毫米级结构考证</span>
-            <span class="stat-lbl" data-i18n="statLandmarksLbl">悬链网壳 · 空间桁架 · 跨江斜拉 · 飞檐斗拱</span>
-          </div>
-          <div class="stat-tile hud-reticle-sm">
-            <span class="stat-code">03 // MATERIALS</span>
-            <span class="stat-val" data-i18n="statMaterialsVal">22 套通用 PBR</span>
-            <span class="stat-lbl" data-i18n="statMaterialsLbl">仅 3.5 MB 跨城共享 · 支持四套夜景演绎</span>
-          </div>
-          <div class="stat-tile hud-reticle-sm">
-            <span class="stat-code">04 // WEBGPU ENGINE</span>
-            <span class="stat-val" data-i18n="statSkillsVal">百倍渲染加速</span>
-            <span class="stat-lbl" data-i18n="statSkillsLbl">WebGPU 渲染束 + 万人车船植被硬件实例化</span>
-          </div>
-        </div>
-
-        <!-- ==================== 4 INTERACTIVE SCENARIO DEMO LAUNCHER CARDS ==================== -->
-        <div id="live-stage" class="scenario-demo-header">
-          <p class="eyebrow" data-i18n="demoStripEyebrow">
-            INTERACTIVE SCENARIO DEMOS · 点击下方场景卡即刻在三维视口中切换体验
-          </p>
-          <div class="city-rotator-bar" aria-label="Multi-city showcase slots">
-            <span class="city-rotator-lbl" data-i18n="cityRotatorLabel">城市样板轮换槽：</span>
-            <a class="city-slot active" href="./viewer.html?region=asia/china/zhejiang/hangzhou&lod=high&theme=dusk" data-i18n="citySlotActive">● 首发都会 · 杭州四区全域（西湖·上城·滨江·萧山）↗</a>
-            <a class="city-slot" href="./viewer.html?region=asia/china/chongqing/chongqing&lod=high&theme=dusk" data-i18n="citySlotNext1">● 重庆八区连片 · 长江嘉陵江 ↗</a>
-            <a class="city-slot" href="./viewer.html?region=asia/china/shanghai/shanghai&lod=high&theme=dusk" data-i18n="citySlotNext2">● 上海八区连片 · 黄浦江苏州河 ↗</a>
-          </div>
-        </div>
-
-        <div class="scenario-demo-grid" role="group" aria-label="Featured live 3D scenario demos">
-          <button
-            type="button"
-            class="scenario-demo-card hud-reticle-sm"
-            data-scenario-demo="walk"
-            data-demo-theme="dusk"
-            aria-pressed="false"
-          >
-            <span class="demo-kicker" data-i18n="demoWalkTag">DEMO 01 · 开放世界步行</span>
-            <strong data-i18n="demoWalkTitle">街头漫步 · 摩天峡谷</strong>
-            <span class="demo-desc" data-i18n="demoWalkDesc">
-              第三人称越肩视角行走于林荫大道，身旁双向车流穿梭、街铺灯火通明，支持 WASD 漫步、Shift 奔跑与跳跃。
-            </span>
-          </button>
-
-          <button
-            type="button"
-            class="scenario-demo-card hud-reticle-sm"
-            data-scenario-demo="cruise"
-            data-demo-theme="night"
-            data-demo-light="asian_games"
-            aria-pressed="false"
-          >
-            <span class="demo-kicker gold" data-i18n="demoCruiseTag">DEMO 02 · 黄金水道巡航</span>
-            <strong data-i18n="demoCruiseTitle">江轮观景 · 凭栏看两岸</strong>
-            <span class="demo-desc" data-i18n="demoCruiseDesc">
-              登临 72 米三层游轮露天柚木前甲板，穿行跨江斜拉大桥主航道，360° 环视两岸灯火与江波倒影。
-            </span>
-          </button>
-
-          <button
-            type="button"
-            class="scenario-demo-card hud-reticle-sm"
-            data-scenario-demo="drone"
-            data-demo-theme="dusk"
-            aria-pressed="false"
-          >
-            <span class="demo-kicker" data-i18n="demoDroneTag">DEMO 03 · 特技低空飞行</span>
-            <strong data-i18n="demoDroneTitle">低空穿越 · 掠楼穿桥</strong>
-            <span class="demo-desc" data-i18n="demoDroneDesc">
-              高速俯冲穿行双塔 60 米月洞拱门，掠过碗状体育场网壳与大桥斜拉索阵，随时按键接管手动飞行。
-            </span>
-          </button>
-
-          <button
-            type="button"
-            class="scenario-demo-card hud-reticle-sm"
-            data-scenario-demo="drive"
-            data-demo-theme="dusk"
-            aria-pressed="false"
-          >
-            <span class="demo-kicker ok" data-i18n="demoDriveTag">DEMO 04 · 城市干道驾驶</span>
-            <strong data-i18n="demoDriveTitle">跨江疾驰 · 汇入车流</strong>
-            <span class="demo-desc" data-i18n="demoDriveDesc">
-              驾驶流光跑车驶上 1,680 米双层跨江大桥高速甲板，在暮色与霓虹间畅享开放世界驾驶。
-            </span>
-          </button>
-        </div>
-
-        <!-- ==================== LIVE WEBGPU 3D STAGE ==================== -->
-        <div class="stage-bezel">
-          <div class="stage-bezel-bar">
-            <span data-i18n="stageHeaderLeft">LIVE STAGE // FEATURED RIVERFRONT METROPOLIS SECTOR [SUBMODULE]</span>
-            <span id="gpu-pipeline-badge" data-i18n="stageHeaderRight">
-              WEBGPU BUNDLE + INSTANCING · 3/4 GOLDEN SKY · GTAO · HDR BLOOM · PLANAR REFLECTION
-            </span>
-          </div>
-
-          <div class="stage-shell">
-            <div id="stage-loader" class="stage-loader" role="status" aria-live="polite">
-              <div class="loader-card">
-                <strong id="loader-text" data-i18n="loadingStage">正在流式装配三维山水、街区车流与 PBR 材质…</strong>
-                <div class="loader-bar"><span id="loader-bar-fill"></span></div>
-              </div>
+          <section id="city-globe" class="city-globe" aria-labelledby="globe-title">
+            <div class="globe-heading">
+              <h2 id="globe-title" class="sr-only" data-i18n="globeTitle">探索世界</h2>
+              <span class="globe-coverage"><span class="pulse-dot" aria-hidden="true"></span><span id="globe-count" data-i18n="globeLoading">正在读取城市目录…</span></span>
             </div>
-
-            <div id="world-viewport" class="stage-viewport" aria-label="TheWorld Interactive 3D WebGPU Stage"></div>
-
-            <div
-              class="stage-hud-top"
-              role="toolbar"
-              focusgroup="toolbar wrap"
-              aria-label="3D viewport scenario, detail, time of day, and lighting controls"
-              aria-controls="world-viewport"
-            >
-              <div class="hud-group" role="group" aria-label="Region and scenario modes">
-                <select id="region-select" class="hud-select" aria-label="Administrative Region">
-                  <option value="asia/china/zhejiang/hangzhou/xiaoshan">杭州市萧山区 (330109)</option>
-                </select>
-                <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
-                <button type="button" class="hud-btn" data-mode="map" aria-pressed="true" data-i18n="modeMap">全域沙盘</button>
-                <button type="button" class="hud-btn" data-mode="walk" aria-pressed="false" data-i18n="modeWalk">街头漫步</button>
-                <button type="button" class="hud-btn" data-mode="cruise" aria-pressed="false" data-i18n="modeCruise">江轮观景</button>
-                <button type="button" class="hud-btn" data-mode="drone" aria-pressed="false" data-i18n="modeDrone">低空穿越</button>
-                <button type="button" class="hud-btn" data-mode="drive" aria-pressed="false" data-i18n="modeDrive">跨江驾车</button>
-                <button type="button" class="hud-btn" id="btn-autotour" aria-pressed="true" hidden data-i18n="autoTourLabel">
-                  自动巡演
-                </button>
-              </div>
-
-              <div class="hud-group" role="group" aria-label="LOD, time of day, and night lighting modes">
-                <button type="button" class="hud-btn" data-lod="low" aria-pressed="false" data-i18n="lodLow">远景 LoD1</button>
-                <button type="button" class="hud-btn" data-lod="mid" aria-pressed="false" data-i18n="lodMid">街区 LoD2</button>
-                <button type="button" class="hud-btn" data-lod="high" aria-pressed="true" data-i18n="lodHigh">精模 LoD3</button>
-                <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
-                <button type="button" class="hud-btn" data-theme="night" aria-pressed="false" data-i18n="timeNight">璀璨夜景</button>
-                <button type="button" class="hud-btn" data-theme="dusk" aria-pressed="true" data-i18n="timeDusk">黄金暮色</button>
-                <button type="button" class="hud-btn" data-theme="day" aria-pressed="false" data-i18n="timeDay">晴空实景</button>
-                <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
-                <button type="button" class="hud-btn hud-light-btn" data-light="asian_games" aria-pressed="true" data-i18n="lightShow">
-                  江岸灯光秀
-                </button>
-                <button type="button" class="hud-btn hud-light-btn" data-light="daily" aria-pressed="false" data-i18n="lightDaily">
-                  万家灯火
-                </button>
-                <button type="button" class="hud-btn hud-light-btn" data-light="golden_gala" aria-pressed="false" data-i18n="lightGala">
-                  盛典流金
-                </button>
-                <button type="button" class="hud-btn hud-light-btn" data-light="cyber_pulse" aria-pressed="false" data-i18n="lightCyber">
-                  赛博霓虹
-                </button>
-                <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
-                <button type="button" class="hud-btn" id="btn-fx-toggle" aria-pressed="true" data-i18n="fxUltra">
-                  光追级着色 ON
-                </button>
-                <button type="button" class="hud-btn" id="btn-reset-view" data-i18n="resetBtn">全景复位</button>
-                <button type="button" class="hud-btn" id="btn-fullscreen" aria-pressed="false">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
-                  </svg>
-                  <span data-i18n="fullscreenBtn">全屏</span>
-                </button>
-              </div>
+            <div class="globe-stage">
+              <canvas id="globe-canvas" aria-hidden="true"></canvas>
+              <div id="globe-markers" class="globe-markers"></div>
+              <button id="globe-rotation" class="globe-rotation" type="button" aria-pressed="true" data-i18n="globePause">暂停旋转</button>
             </div>
-
-            <div class="stage-hud-bottom">
-              <div id="landmark-bar" class="landmark-bar" aria-label="Hero landmarks"></div>
-              <div id="telemetry-pill" class="telemetry-pill" aria-live="off">
-                <span>LOD <strong>HIGH</strong></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="controls-hint">
-          <span data-i18n="controlsHint">
-            鼠标拖拽旋转或 360° 环视 · 右键/Shift 平移 · 滚轮缩放 · 漫步/驾车/穿越模式下按 WASD 自由操控（Shift 加速，Space 跳跃/拉升）。
-          </span>
-          <span><code>TheWorldTheDream</code> · Git Submodule Multi-City Commons</span>
+            <div class="globe-caption"><p><span id="globe-hint" data-i18n="globeHint">拖动地球 · 点击亮点飞入城市</span><span id="globe-flight-status" class="globe-flight-status" role="status" hidden></span></p><a href="https://commons.wikimedia.org/wiki/File:Land_shallow_topo_2048.jpg" target="_blank" rel="noopener">NASA Blue Marble</a></div>
+            <div id="globe-cities" class="globe-cities" data-i18n-aria="globeAvailableCities" aria-label="Available cities"></div>
+          </section>
         </div>
       </section>
-
-      <!-- ==================== 01. LANDMARKS ==================== -->
-      <section id="landmarks" class="section section-deferred container">
+      <section id="regions" class="section container">
         <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="landmarksEyebrow">01 // LANDMARKS · 传世地标精模体系</p>
-            <h2 data-i18n="landmarksTitle">地标精模 · 一城一脊梁</h2>
-            <p class="lead" data-i18n="landmarksLead">
-              城市的气韵凝于地标。无论是三百米双塔悬链巨构、百米跨江双层斜拉桥，还是千年湖山石拱飞檐，皆依公开资料与实景照片考证建模——真三维内凹窗龛、清漆反射玻璃与夜间灯光分路控制一应俱全，点击任意卡片即可飞抵检视。
-            </p>
-          </div>
-          <a class="btn" href="./asia/china/zhejiang/hangzhou/xiaoshan/building/index.json" data-i18n="provIndexBtn">
-            查看本区建筑溯源总表 →
-          </a>
+          <div><h2 data-i18n="portalCitiesTitle">已点亮城市</h2><p class="lead" data-i18n="portalCitiesIntro">从世界各地的真实三维城市开启探索。</p></div>
+          <label class="portal-sort"><span data-i18n="portalSortLabel">排序</span><select id="city-sort"><option value="priority" data-i18n="portalPriority">推荐优先级</option><option value="name" data-i18n="portalAlphabetical">城市名称</option><option value="landmarks" data-i18n="portalLandmarkCount">地标数量</option></select></label>
         </div>
-
-        <div id="landmarks-gallery" class="landmark-grid"></div>
+        <div id="region-catalog-grid" class="portal-city-grid"></div>
+        <div id="city-bounties" class="portal-bounties" hidden><h3 data-i18n="portalBounties">等待点亮的城市</h3><div id="city-bounty-list" class="bounty-list"></div></div>
       </section>
-
-      <!-- ==================== 02. MATERIALS ==================== -->
-      <section id="materials-provenance" class="section section-deferred container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="matProvEyebrow">02 // MATERIALS · 通用世界米制 PBR 材质母库</p>
-            <h2 data-i18n="matProvTitle">通用材质 · 二十二式建筑肌理，万城共享</h2>
-            <p class="lead" data-i18n="matProvLead">
-              告别千楼一面的灰白体块，亦无需背负动辄数 GB 的贴图包。全站提炼二十二套世界米制四通道 PBR 材质（全库仅 3.51 MB），涵盖流金与暗夜幕墙、温润洞石、宽景阳台住宅、学院红砖、压型钢板及传统粉墙黛瓦，跨城市零冗余复用，昼夜内透自如切换。
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a class="btn" href="./docs/MATERIAL_SPEC.md" data-i18n="matSpecBtn">材质技术规范 →</a>
-            <a class="btn" href="./materials/catalog.json" data-i18n="matCatalogBtn">材质清单 JSON (22 套)</a>
-          </div>
+      <section id="contribute" class="section container">
+        <div class="section-head"><div><h2 data-i18n="portalSkills">Agent Skills</h2><p class="lead" data-i18n="portalSkillsIntro">让你的 AI Agent 从实景资料开始，共建一座城市。</p></div><a class="text-link" href="./CONTRIBUTING.md" data-i18n="portalContributorGuide">共建指南 ↗</a></div>
+        <div class="portal-skills-grid">
+          <a class="portal-skill" href="./.agent/skills/create-region-block/SKILL.md"><span class="skill-symbol" aria-hidden="true">◇</span><strong data-i18n="portalSkill1">城市初始化</strong><span class="skill-filename">create-region-block</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/scout-building-references/SKILL.md"><span class="skill-symbol" aria-hidden="true">⌖</span><strong data-i18n="portalSkill2">实景采风</strong><span class="skill-filename">scout-building-references</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/build-terrain-and-lod2/SKILL.md"><span class="skill-symbol" aria-hidden="true">▱</span><strong data-i18n="portalSkill3">三维重建</strong><span class="skill-filename">build-terrain-and-lod2</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/craft-landmark-lod3/SKILL.md"><span class="skill-symbol" aria-hidden="true">◈</span><strong data-i18n="portalSkill4">地标精修</strong><span class="skill-filename">craft-landmark-lod3</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/export-unreal-unity/SKILL.md"><span class="skill-symbol" aria-hidden="true">↗</span><strong data-i18n="portalSkill5">跨引擎导出</strong><span class="skill-filename">export-unreal-unity</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/validate-and-submit-pr/SKILL.md"><span class="skill-symbol" aria-hidden="true">✓</span><strong data-i18n="portalSkill6">质量验证</strong><span class="skill-filename">validate-and-submit-pr</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/build-threejs-experience/SKILL.md"><span class="skill-symbol" aria-hidden="true">◎</span><strong data-i18n="portalSkill7">交互体验</strong><span class="skill-filename">build-threejs-experience</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
         </div>
-
-        <div id="materials-swatch-grid" class="swatch-grid" aria-label="Universal Shared PBR Materials"></div>
-
-        <article class="card provenance-banner hud-reticle-sm">
-          <header class="card-top">
-            <span class="badge ok" data-i18n="provCardBadge">&lt;region&gt;/building · 区划自治的建筑溯源与实景风貌台账</span>
-            <span class="meta-row">SHA-256 · Architectural Audit · CC0 / ODbL / CC-BY-4.0</span>
-          </header>
-          <h3 data-i18n="provCardTitle">每一座行政区自带 building/ 档案袋，拆作独立子仓依然脉络清晰</h3>
-          <div>
-            <p data-i18n="provCardDesc">
-              每个行政区目录下均内建 building/ 台账与 references/ 风貌映射表，完整记录地标结构核验、SHA-256 指纹及上千栋街区建筑的实景材质归类。随城市拆分为独立 Git Submodule 时天然自包含，权责与许可一目了然。
-            </p>
-            <ul class="provenance-list">
-              <li>
-                <a href="./asia/china/zhejiang/hangzhou/xiaoshan/building/hangzhou-gate.json" data-i18n="provItem1">
-                  双塔悬链连接体核验 · 马鞍网壳内嵌双塔椭圆核心，严丝合缝
-                </a>
-              </li>
-              <li>
-                <a href="./asia/china/zhejiang/hangzhou/xiaoshan/building/xiaoshan-civic-center.json" data-i18n="provItem2">
-                  古典与市政礼仪建筑 · 0.5 米真三维内凹窗龛、柱廊与清漆穹顶
-                </a>
-              </li>
-              <li>
-                <a href="./asia/china/zhejiang/hangzhou/xiaoshan/building/references/style-overrides.json" data-i18n="provItem3">
-                  references/style-overrides.json · 街景与卫星影像驱动的十类建筑风貌映射
-                </a>
-              </li>
-              <li>
-                <a href="./asia/china/zhejiang/hangzhou/xiaoshan/building/batch-lod2-buildings.json" data-i18n="provItem4">
-                  batch-lod2-buildings.json · 全区建筑轮廓、高程推断与开放许可溯源
-                </a>
-              </li>
-            </ul>
-          </div>
-          <footer class="hero-actions">
-            <a class="btn" href="./docs/BUILDING_PROVENANCE.md" data-i18n="provReadmeBtn">阅读建筑溯源规范 →</a>
-            <a class="btn" href="./asia/china/zhejiang/hangzhou/xiaoshan/building/index.json" data-i18n="provIndexBtn">
-              查看本区建筑溯源总表 →
-            </a>
-          </footer>
-        </article>
+        <details class="portal-quickstart" id="co-create"><summary data-i18n="portalQuickstart">复制城市共建指令</summary><div class="copyable mission-copyable"><pre tabindex="0"><code id="code-hero-mission">Read AGENTS.md and .agent/skills/create-region-block/SKILL.md. Claim a city, research real-world architecture, compile continuous terrain and buildings, refine all high-rises above 100m and photo-verified landmarks, and pass npm run validate.</code></pre><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="code-hero-mission" data-i18n="copyBtn">复制</button><span class="tip" role="status"></span></span></div></details>
       </section>
-
-      <!-- ==================== 03. APPLICATION SCENARIOS & 3-TIER LOD ==================== -->
-      <section id="scenarios" class="section section-deferred container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="scenariosEyebrow">03 // APPLICATION SCENARIOS · 应用场景与三级细节架构</p>
-            <h2 data-i18n="scenariosTitle">一图多用 · 从街头烟火到大江远航</h2>
-            <p class="lead" data-i18n="scenariosLead">
-              坚持 1 单位 = 1 米真实物理尺度与远、中、近三级细节分层（LoD1–LoD3），让同一份开源城市资产既能在手机网页满帧运行，也能直接导入专业游戏与仿真引擎。
-            </p>
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <article class="card">
-            <span class="badge" data-i18n="sc1Tag">开放世界 · GTA 街区</span>
-            <h3>
-              <button type="button" class="card-action-link" data-scenario-jump="walk" data-i18n="sc1Title">
-                街头步行、驾驶与都市叙事
-              </button>
-            </h3>
-            <p data-i18n="sc1Desc">一楼通明商铺橱窗、十类差异化街区建筑、林荫树阵与双向动态车流，开箱即享沉浸式都市街头体验。</p>
-          </article>
-          <article class="card">
-            <span class="badge gold" data-i18n="sc2Tag">江河游轮 · 黄金水道</span>
-            <h3>
-              <button type="button" class="card-action-link" data-scenario-jump="cruise" data-i18n="sc2Title">
-                长江、钱塘江等江轮观景与航运视景
-              </button>
-            </h3>
-            <p data-i18n="sc2Desc">28 公里无缝宽阔水道、实时波纹平面倒影与跨江大桥主通航孔，适配游轮文旅漫游、智能船舶与港区视景仿真。</p>
-          </article>
-          <article class="card">
-            <span class="badge ok" data-i18n="sc3Tag">低空经济 · FPV 与 eVTOL</span>
-            <h3>
-              <button type="button" class="card-action-link" data-scenario-jump="drone" data-i18n="sc3Title">
-                无人机穿楼竞速与低空航路规划
-              </button>
-            </h3>
-            <p data-i18n="sc3Desc">真实建筑高度场、双塔拱门净空与桥梁斜拉索阵，可用于 eVTOL 起降航线验证、无人机巡检与穿越机训练。</p>
-          </article>
-          <article class="card">
-            <span class="badge" data-i18n="sc4Tag">广域飞行 · 模拟驾驶</span>
-            <h3 data-i18n="sc4Title">万米高空至近地进近无缝过渡</h3>
-            <p data-i18n="sc4Desc">依托 OGC 3D Tiles 1.1 层级树，巡航高度加载单批次 LoD1 远景，进近降落平滑切换至精模天际线。</p>
-          </article>
-          <article class="card">
-            <span class="badge" data-i18n="sc5Tag">空间计算 · WebXR / VR</span>
-            <h3 data-i18n="sc5Title">1:1 真实尺度的沉浸式漫游</h3>
-            <p data-i18n="sc5Desc">3.5 MB 极简共享材质池配合 WebGPU 渲染束与按需阴影缓存，保障头显设备持久高帧率与低功耗。</p>
-          </article>
-          <article class="card">
-            <span class="badge" data-i18n="sc6Tag">数字孪生 · 城市三维底座</span>
-            <h3 data-i18n="sc6Title">零后端直连的三维地理信息沙盘</h3>
-            <p data-i18n="sc6Desc">纯静态托管于 GitHub Pages，任何 Web 应用只需十余行代码即可按行政区路径拉取真实三维底座。</p>
-          </article>
-        </div>
-
-        <div class="section-head lod-subhead">
-          <div>
-            <p class="eyebrow" data-i18n="lodArchEyebrow">THREE-TIER LOD PIPELINE · 远景轻盈 · 中景多元 · 近景精雕</p>
-            <h3 class="sub-h2" data-i18n="lodArchTitle">三级细节分层：兼顾百倍性能与近景建筑质感</h3>
-          </div>
-        </div>
-
-        <div class="grid-3">
-          <article class="card card-tier-1">
-            <span class="badge" data-i18n="lod1Badge">LoD1 · 远景体块</span>
-            <h3>
-              <button type="button" class="card-action-link" data-lod-jump="low" data-i18n="lod1Title">
-                单批次航拍色调城市体块（1 次绘制调用）
-              </button>
-            </h3>
-            <p data-i18n="lod1Desc">全区两千余栋建筑合并为单一网格，按真实高度与十类风貌着色，高空鸟瞰零卡顿。</p>
-            <footer class="meta-row"><span>buildings/low.glb</span><span>1 Draw Call · 10 Archetype Palettes</span></footer>
-          </article>
-
-          <article class="card card-tier-2">
-            <span class="badge ok" data-i18n="lod2Badge">LoD2 · 多元街区</span>
-            <h3>
-              <button type="button" class="card-action-link" data-lod-jump="mid" data-i18n="lod2Title">
-                11 类材质立面 + 7 种建筑形态 + 夜景塔冠
-              </button>
-            </h3>
-            <p data-i18n="lod2Desc">离线数秒自动构建金融金塔、暗夜科创楼、阳台住宅、红砖学府、工业厂房与传统坡屋顶街区。</p>
-            <footer class="meta-row"><span>buildings/mid.glb</span><span>17 Shared PBR Batches · 0 Token</span></footer>
-          </article>
-
-          <article class="card card-tier-3">
-            <span class="badge gold" data-i18n="lod3Badge">LoD3 · 传世地标</span>
-            <h3>
-              <button type="button" class="card-action-link" data-lod-jump="high" data-i18n="lod3Title">
-                真三维构件精雕 + 动态车船树阵 + 四套灯光秀
-              </button>
-            </h3>
-            <p data-i18n="lod3Desc">核心地标独立建模并自动裁切底图重影，配合 GPU 实例化行道树、车流与江轮，尽显都市神韵。</p>
-            <footer class="meta-row"><span>landmarks/*.glb</span><span>WebGPU RenderBundle + Instancing</span></footer>
-          </article>
-        </div>
+      <section id="landmarks" class="section container">
+        <div class="section-head"><div><h2 data-i18n="portalLandmarks">精选地标</h2><p class="lead" data-i18n="portalLandmarksIntro">从实景考证到三维世界，点击即刻抵近探索。</p></div></div>
+        <div id="landmarks-gallery" class="portal-landmark-grid"></div>
       </section>
-
-      <!-- ==================== 04. CROSS-ENGINE INTEGRATION TABS ==================== -->
-      <section id="engines" class="section section-deferred container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="enginesEyebrow">04 // CROSS-ENGINE NATIVE · 跨引擎无损直出</p>
-            <h2 data-i18n="enginesTitle">一次构建，无缝驱动 WebGPU、Unreal Engine 5 与 Unity</h2>
-            <p class="lead" data-i18n="enginesLead">
-              每个区块同步产出标准 glTF 2.0 (.glb)、OGC 3D Tiles 1.1 (tileset.json) 与预置坐标变换的 engine-manifest.json，无需手工翻轴或重贴材质。
-            </p>
-          </div>
-          <a class="btn" href="./docs/UNREAL_UNITY_EXPORT.md" data-i18n="enginesDocBtn">跨引擎导入指南 →</a>
-        </div>
-
-        <div class="tabs">
-          <div class="tablist" focusgroup="tablist nomemory" aria-label="Engine integration code examples">
-            <button type="button" id="tab-three" aria-selected="true" focusgroupstart data-i18n="tabThree">
-              Three.js / WebGPU SDK
-            </button>
-            <button type="button" id="tab-unreal" aria-selected="false" data-i18n="tabUnreal">
-              Unreal Engine 5 (Nanite / 3D Tiles)
-            </button>
-            <button type="button" id="tab-unity" aria-selected="false" data-i18n="tabUnity">
-              Unity 6 (glTFast)
-            </button>
-            <button type="button" id="tab-agent" aria-selected="false" data-i18n="tabAgent">
-              AI Agent 认领建城指令
-            </button>
-          </div>
-
-          <div class="tabpanels-stack">
-            <div role="tabpanel" aria-labelledby="tab-three">
-              <div class="tabpanel-inner">
-                <div class="engine-meta">
-                  <span>Right-Handed Y-Up · <code>1 unit = 1 meter</code> · WebGPU RenderBundle + TSL Planar Water + 22 Shared PBR</span>
-                  <a href="./sdk/README.md">sdk/theworld-three.mjs →</a>
-                </div>
-                <div class="copyable">
-                  <pre tabindex="0"><code id="code-three">import { TheWorldClient } from 'https://theworldthedream.github.io/sdk/theworld-three.mjs';
-
-const client = new TheWorldClient({ baseUrl: 'https://theworldthedream.github.io/' });
-const sector = await client.loadRegion('asia/china/zhejiang/hangzhou/xiaoshan', {
-  lod: 'high',              // 'low' (LoD1) | 'mid' (10-archetype LoD2) | 'high' (+ LoD3 icons &amp; instanced traffic)
-  theme: 'dusk',            // 'day' | 'dusk' | 'night'
-  lightMode: 'asian_games', // 'asian_games' | 'daily' | 'golden_gala' | 'cyber_pulse'
-});
-scene.add(sector.group);
-sector.bindMainCamera(camera);
-// In your render loop: sector.update(dt);</code></pre>
-                  <span class="copy">
-                    <button type="button" class="copy-button" command="--copy" commandfor="code-three" data-i18n="copyBtn">
-                      复制
-                    </button>
-                    <span class="tip" role="status"></span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div role="tabpanel" aria-labelledby="tab-unreal" hidden="until-found">
-              <div class="tabpanel-inner">
-                <div class="engine-meta">
-                  <span>Left-Handed Z-Up · <code>1 unit = 1 cm</code> · Cesium for Unreal URL or Native UE5 Nanite Python Importer</span>
-                  <a href="./integrations/unreal/import_theworld_region.py">integrations/unreal/import_theworld_region.py →</a>
-                </div>
-                <div class="copyable">
-                  <pre tabindex="0"><code id="code-unreal"># Option A (Runtime Streaming): Paste directly into Cesium for Unreal -> Blank 3D Tiles Tileset URL:
-#   https://theworldthedream.github.io/asia/china/zhejiang/hangzhou/xiaoshan/tileset.json
-
-# Option B (Native UE5 StaticMesh + Nanite + Lumen + 22 /materials Shared PBR Import):
-import sys
-sys.path.append("/path/to/TheWorldTheDream.github.io/integrations/unreal")
-import import_theworld_region
-
-import_theworld_region.import_region(
-    region_dir="/path/to/TheWorldTheDream.github.io/asia/china/zhejiang/hangzhou/xiaoshan",
-    content_dest="/Game/TheWorld/Hangzhou/Xiaoshan",
-    lod="high",
-    enable_nanite=True,
-)</code></pre>
-                  <span class="copy">
-                    <button type="button" class="copy-button" command="--copy" commandfor="code-unreal" data-i18n="copyBtn">
-                      复制
-                    </button>
-                    <span class="tip" role="status"></span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div role="tabpanel" aria-labelledby="tab-unity" hidden="until-found">
-              <div class="tabpanel-inner">
-                <div class="engine-meta">
-                  <span>Left-Handed Y-Up · <code>1 unit = 1 meter</code> · Official <code>com.unity.cloud.gltfast</code> + Auto MeshColliders</span>
-                  <a href="./integrations/unity/TheWorldRegionLoader.cs">integrations/unity/TheWorldRegionLoader.cs →</a>
-                </div>
-                <div class="copyable">
-                  <pre tabindex="0"><code id="code-unity">// Attach TheWorldRegionLoader.cs to an empty GameObject (requires com.unity.cloud.gltfast)
-var loader = gameObject.AddComponent&lt;TheWorld.TheWorldRegionLoader&gt;();
-loader.baseUrl = "https://theworldthedream.github.io/";
-loader.regionId = "asia/china/zhejiang/hangzhou/xiaoshan";
-loader.lod = TheWorld.WorldLodTier.High;
-loader.generateMeshColliders = true; // Ready for GTA character controllers, vehicles &amp; river vessels!</code></pre>
-                  <span class="copy">
-                    <button type="button" class="copy-button" command="--copy" commandfor="code-unity" data-i18n="copyBtn">
-                      复制
-                    </button>
-                    <span class="tip" role="status"></span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div role="tabpanel" aria-labelledby="tab-agent" hidden="until-found">
-              <div class="tabpanel-inner">
-                <div class="engine-meta">
-                  <span>GitHub @TheWorldTheDream — Git Submodule City Federation + Open Photo Scouting</span>
-                  <a href="./AGENTS.md">AGENTS.md →</a>
-                </div>
-                <div class="copyable">
-                  <pre tabindex="0"><code id="code-agent">Read AGENTS.md, docs/MATERIAL_SPEC.md, .agent/skills/scout-building-references/SKILL.md, and .agent/skills/craft-landmark-lod3/SKILL.md.
-Create a new city submodule for our target riverfront district: run `pipeline/scout_building_references.py --online` to match 10 urban archetypes, compile seamless 28km terrain + water + PBR roads + LoD2 blocks, sculpt 3 audited LoD3 landmarks with night lighting, sync `building/` SHA-256 provenance, and pass `npm run validate`.</code></pre>
-                  <span class="copy">
-                    <button type="button" class="copy-button" command="--copy" commandfor="code-agent" data-i18n="copyBtn">
-                      复制
-                    </button>
-                    <span class="tip" role="status"></span>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <article class="card provenance-banner hud-reticle-sm" style="margin-block-start:1rem;padding:1rem 1.15rem">
-              <header class="card-top">
-                <span class="badge gold" data-i18n="recipBadge">RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库</span>
-                <span class="meta-row">Non-Contributors: Non-Commercial · ≥50% of 1 City: Global Commercial Unlock</span>
-              </header>
-              <h3 data-i18n="recipTitle">任何使用均须备注引用 · 非贡献者禁止商用 · 独立点亮一城 ≥ 50% 解锁全库商用</h3>
-              <p data-i18n="recipDesc" style="margin:0;font-size:0.86rem;color:#b5cae3">
-                凡使用本站任何三维模型、地形、材质或渲染画面（含非商业与商用场景），均须显著备注引用 TheWorld (@TheWorldTheDream, https://theworldthedream.github.io)。未参与贡献者仅限非商业使用；任何个人或企业独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）≥ 50% 的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得全球全库终身免版税商用授权！
-              </p>
-              <footer class="hero-actions" style="margin-block-start:0.35rem">
-                <a class="btn btn-gold" href="./LICENSE-COMMERCIAL-RECIPROCITY.md" data-i18n="recipDocBtn">阅读「献半城享全库」商用协议 →</a>
-                <a class="btn" href="./CLA.md" data-i18n="recipClaBtn">贡献者协议 (CLA)</a>
-                <a class="btn" href="./COMMERCIAL_CONTRIBUTORS.json" data-i18n="recipLedgerBtn">商用授权实时台账 JSON</a>
-              </footer>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 05. CO-CREATION & GIT SUBMODULE DIRECTORY ==================== -->
-      <section id="co-create" class="section section-deferred container">
-        <div class="cocreate-showcase hud-reticle">
-          <div class="cocreate-visual">
-            <picture>
-              <source srcset="./assets/media/cocreation-agent-grid.webp" type="image/webp" />
-              <img
-                src="./assets/media/cocreation-agent-grid.jpg"
-                alt="Isometric holographic 3D administrative city submodules assembling into an open 3D Earth"
-                width="1344"
-                height="756"
-                loading="lazy"
-              />
-            </picture>
-          </div>
-
-          <div class="cocreate-copy">
-            <p class="eyebrow" data-i18n="cocreateEyebrow">
-              05 // CROWD CO-CREATION · 众人拾柴火焰高
-            </p>
-            <h2 data-i18n="cocreateTitle">按行政区划拆解世界，与全球开发者和 AI 共筑数字山河</h2>
-            <p class="lead" data-i18n="cocreateLead">
-              独自测绘全球无异于愚公移山；但将世界按国家、省州、城市拆分为彼此独立的 Git Submodule 后，每个人只需在闲暇时唤起 AI Agent，就能亲手点亮故乡的山水、街巷与地标。
-            </p>
-
-            <div class="cocreate-steps">
-              <div class="step-chip">
-                <span class="step-tag" data-i18n="step1Tag">第一步 // 认领一方水土</span>
-                <strong data-i18n="step1Title">初始化城市或区县独立子仓</strong>
-                <p data-i18n="step1Desc">运行 create-region-block 建立标准行政区目录、局部米制坐标原点与漫步/江轮/飞行出生点。</p>
-              </div>
-              <div class="step-chip">
-                <span class="step-tag gold" data-i18n="step2Tag">第二步 // 采风街景影像</span>
-                <strong data-i18n="step2Title">自动检索开放照片与城市风貌</strong>
-                <p data-i18n="step2Desc">运行 scout-building-references 检索公开实景影像与地类信息，令街区建筑色调与真实城市一脉相承。</p>
-              </div>
-              <div class="step-chip">
-                <span class="step-tag" data-i18n="step3Tag">第三步 // 筑城与雕琢地标</span>
-                <strong data-i18n="step3Title">零 Token 批量筑城，集中算力精雕地标</strong>
-                <p data-i18n="step3Desc">确定性几何管线数秒生成无缝山水与多元街区，将宝贵算力专注于雕琢代表一城气韵的核心地标。</p>
-              </div>
-              <div class="step-chip">
-                <span class="step-tag ok" data-i18n="step4Tag">第四步 // 质检合入版图</span>
-                <strong data-i18n="step4Title">通过自动化门禁，汇入全球开源版图</strong>
-                <p data-i18n="step4Desc">自动同步 building/ SHA-256 溯源台账并通过 npm run validate 校验，以 Submodule 挂载至 TheWorldTheDream！</p>
-              </div>
-            </div>
-
-            <article class="card provenance-banner hud-reticle-sm" style="margin-block-start:1rem;padding:1rem 1.15rem">
-              <header class="card-top">
-                <span class="badge gold" data-i18n="recipBadge">RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库</span>
-                <span class="meta-row">Non-Contributors: Non-Commercial · ≥50% of 1 City: Global Commercial Unlock</span>
-              </header>
-              <h3 data-i18n="recipTitle">任何使用均须备注引用 · 非贡献者禁止商用 · 独立点亮一城 ≥ 50% 解锁全库商用</h3>
-              <p data-i18n="recipDesc" style="margin:0;font-size:0.86rem;color:#b5cae3">
-                凡使用本站任何三维模型、地形、材质或渲染画面（含非商业与商用场景），均须显著备注引用 TheWorld (@TheWorldTheDream, https://theworldthedream.github.io)。未参与贡献者仅限非商业使用；任何个人或企业独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）≥ 50% 的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得全球全库终身免版税商用授权！
-              </p>
-              <footer class="hero-actions" style="margin-block-start:0.35rem">
-                <a class="btn btn-gold" href="./LICENSE-COMMERCIAL-RECIPROCITY.md" data-i18n="recipDocBtn">阅读「献半城享全库」商用协议 →</a>
-                <a class="btn" href="./CLA.md" data-i18n="recipClaBtn">贡献者协议 (CLA)</a>
-                <a class="btn" href="./COMMERCIAL_CONTRIBUTORS.json" data-i18n="recipLedgerBtn">商用授权实时台账 JSON</a>
-              </footer>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== CITY SUBMODULES & OPEN BOUNTY DIRECTORY ==================== -->
-      <section id="regions" class="section section-deferred container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="regionsEyebrow">GLOBAL SECTOR DIRECTORY · 城市联邦与开放认领席位</p>
-            <h2 data-i18n="regionsTitle">已点亮区块与开放认领榜</h2>
-            <p class="lead" data-i18n="regionsLead">
-              杭州区块已整体封装为独立 Git Submodule 率先点亮；欢迎认领长江沿岸、海湾都会或你的家乡区县，一键复制指令即可交由 AI Agent 开启共建。
-            </p>
-          </div>
-          <div class="hero-actions">
-            <a class="btn" href="https://github.com/TheWorldTheDream" target="_blank" rel="noopener">GitHub @TheWorldTheDream ↗</a>
-            <a class="btn" href="./catalog.json">catalog.json</a>
-            <a class="btn" href="./docs/SUBMODULE_FEDERATION.md" data-i18n="submoduleDocBtn">Git Submodule 联邦规范 →</a>
-          </div>
-        </div>
-
-        <div id="region-catalog-grid" class="grid-3"></div>
-      </section>
-
-      <!-- ==================== 7 MULTI-AGENT SKILLS ==================== -->
-      <section id="contribute" class="section section-deferred container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow" data-i18n="contribEyebrow">7 BUILT-IN AGENT SKILLS · 开箱即用的智能体技能包</p>
-            <h2 data-i18n="contribTitle">内置七项标准化 Agent Skills，主流 AI 编程工具即插即用</h2>
-            <p class="lead" data-i18n="contribLead">
-              仓库自建从区划初始化、街景采风、零 Token 筑城、地标精雕到跨引擎导出与质检门禁的完整闭环，确保全球贡献者的作品严丝合缝。
-            </p>
-          </div>
-          <a class="btn" href="./CONTRIBUTING.md">CONTRIBUTING.md →</a>
-        </div>
-
-        <div class="grid-3">
-          <article class="card">
-            <span class="badge">SKILL // 01</span>
-            <h3><code>create-region-block</code></h3>
-            <p data-i18n="sk1Desc">初始化新省市区县目录、WGS84 局部米制锚点与街头漫步/江轮/飞行多场景机位。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/create-region-block/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card card-tier-3">
-            <span class="badge gold">SKILL // 02 · 实景采风</span>
-            <h3><code>scout-building-references</code></h3>
-            <p data-i18n="sk7Desc">检索 Wikimedia 开放实景照片、街景方位与地类分布，生成贴合实景的建筑风貌映射。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/scout-building-references/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card">
-            <span class="badge ok">SKILL // 03 · 0 Token</span>
-            <h3><code>build-terrain-and-lod2</code></h3>
-            <p data-i18n="sk2Desc">零大模型 Token 消耗，数秒编译无缝三维山水、PBR 沥青路网、行道树阵与十类风貌街区。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/build-terrain-and-lod2/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card">
-            <span class="badge gold">SKILL // 04 · 传世地标</span>
-            <h3><code>craft-landmark-lod3</code></h3>
-            <p data-i18n="sk3Desc">按公开图纸与实景照片精雕高模地标（真三维窗龛、清漆玻璃、夜景分路灯带）并生成溯源卡。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/craft-landmark-lod3/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card">
-            <span class="badge">SKILL // 05 · 跨引擎</span>
-            <h3><code>export-unreal-unity</code></h3>
-            <p data-i18n="sk4Desc">一键生成 OGC 3D Tiles 1.1 层级树与 Unreal Engine 5 / Unity 原生坐标变换清单。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/export-unreal-unity/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card">
-            <span class="badge">SKILL // 06 · 质检门禁</span>
-            <h3><code>validate-and-submit-pr</code></h3>
-            <p data-i18n="sk5Desc">执行二进制完整性、面数预算、SHA-256 溯源一致性与开放商用许可硬门禁校验。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/validate-and-submit-pr/SKILL.md">SKILL.md →</a></footer>
-          </article>
-          <article class="card">
-            <span class="badge">SKILL // 07 · 交互玩法</span>
-            <h3><code>build-threejs-experience</code></h3>
-            <p data-i18n="sk6Desc">基于 theworld-three.mjs 快速搭建开放世界漫游、江轮观景、无人机仿真或 WebXR 应用。</p>
-            <footer class="card-footer"><a class="card-cta" href="./.agent/skills/build-threejs-experience/SKILL.md">SKILL.md →</a></footer>
-          </article>
+      <section id="engines" class="section container portal-developers">
+        <div class="section-head"><div><h2 data-i18n="portalDevelopers">开发者</h2><p class="lead" data-i18n="portalDevelopersIntro">开放的城市资产，连接你的下一款应用。</p></div></div>
+        <div class="portal-resource-grid">
+          <a href="./sdk/README.md"><strong>Three.js &amp; WebGPU</strong><span data-i18n="portalWeb">网页、无人机与开放世界体验</span></a>
+          <a href="./docs/UNREAL_UNITY_EXPORT.md"><strong>Unreal Engine &amp; Unity</strong><span data-i18n="portalEngine">原生引擎与 OGC 3D Tiles</span></a>
+          <a id="materials-provenance" href="./materials/catalog.json"><strong>PBR Materials</strong><span data-i18n="portalMaterials">四通道共享建筑材质库</span></a>
+          <a href="./catalog.json"><strong>City Catalog</strong><span data-i18n="portalCatalog">开放城市数据索引</span></a>
         </div>
       </section>
     </main>
-
     <footer class="site-footer">
       <div class="container">
         <div class="footer-inner">
@@ -857,6 +132,6 @@ Create a new city submodule for our target riverfront district: run `pipeline/sc
       </div>
     </footer>
 
-    <script type="module" src="./assets/app.js?v=5"></script>
+    <script type="module" src="./assets/app.js?v=8"></script>
   </body>
 </html>
