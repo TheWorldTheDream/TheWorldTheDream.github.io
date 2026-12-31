@@ -2,38 +2,43 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2026-12-31T17:01:55.039Z",
+  "updatedAt": "2026-12-31T17:54:42.874Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "submodules": {
     "asia/china/zhejiang/hangzhou": {
       "repo": "TheWorldTheDream/asia-china-zhejiang-hangzhou",
       "branch": "main",
-      "commit": "421e23111d96d114447333d2a1ac44061efbccf7",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/421e23111d96d114447333d2a1ac44061efbccf7"
+      "commit": "8c7cf36c3c9a39b58d2243423029a11447f7f9fb",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/8c7cf36c3c9a39b58d2243423029a11447f7f9fb",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou"
     },
     "asia/china/shanghai/shanghai": {
       "repo": "TheWorldTheDream/asia-china-shanghai-shanghai",
       "branch": "main",
-      "commit": "d175d3ed0012a0113d77dcb05907ee245f3cab76",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76"
+      "commit": "50e629a9aa9bb042ad531aa8c141b175e730cc3b",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai"
     },
     "asia/china/chongqing/chongqing": {
       "repo": "TheWorldTheDream/asia-china-chongqing-chongqing",
       "branch": "main",
-      "commit": "62135c6f9860cc2a1b8f1af23b653f2459762040",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040"
+      "commit": "9887731b575ca524dce4cb639ce29fe2cd2dee3b",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing"
     },
     "north-america/united-states/california/san-francisco": {
       "repo": "TheWorldTheDream/north-america-united-states-california-san-francisco",
       "branch": "main",
-      "commit": "b761f3ad6b9955b04991a8ac99afa5eb8c99417f",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f"
+      "commit": "04d180025b3c4e881c496e9403e1de9f7e39c7fe",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe",
+      "pagesRootUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco"
     },
     "oceania/australia/new-south-wales/sydney": {
       "repo": "TheWorldTheDream/oceania-australia-new-south-wales-sydney",
       "branch": "main",
-      "commit": "d5811ff2e5825c4805ba35c4ee05b51fe0b63c99",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99"
+      "commit": "443f174d201c876d529d24f7f1efbbe1fae96418",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418",
+      "pagesRootUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney"
     }
   },
   "regions": [
@@ -50,7 +55,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/banan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/banan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/banan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/banan",
       "manifest": "manifest.json",
       "bounds": [
         106.5011,
@@ -131,7 +137,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/beibei",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/beibei",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/beibei",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/beibei",
       "manifest": "manifest.json",
       "bounds": [
         106.419,
@@ -213,7 +220,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/dadukou",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/dadukou",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/dadukou",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/dadukou",
       "manifest": "manifest.json",
       "bounds": [
         106.4855,
@@ -296,7 +304,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/jiulongpo",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/jiulongpo",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/jiulongpo",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/jiulongpo",
       "manifest": "manifest.json",
       "bounds": [
         106.537,
@@ -380,7 +389,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/liangjiang",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/liangjiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/liangjiang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/liangjiang",
       "manifest": "manifest.json",
       "bounds": [
         106.563,
@@ -464,7 +474,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/nanan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/nanan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/nanan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/nanan",
       "manifest": "manifest.json",
       "bounds": [
         106.584,
@@ -542,7 +553,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/shapingba",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/shapingba",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/shapingba",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/shapingba",
       "manifest": "manifest.json",
       "bounds": [
         106.437,
@@ -623,7 +635,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/chongqing/chongqing/yuzhong",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040/yuzhong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b/yuzhong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing/yuzhong",
       "manifest": "manifest.json",
       "bounds": [
         106.571,
@@ -707,7 +720,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/changning",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/changning",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/changning",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/changning",
       "manifest": "manifest.json",
       "bounds": [
         121.408,
@@ -790,7 +804,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/hongkou",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/hongkou",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/hongkou",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/hongkou",
       "manifest": "manifest.json",
       "bounds": [
         121.4795,
@@ -873,7 +888,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/huangpu",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/huangpu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/huangpu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/huangpu",
       "manifest": "manifest.json",
       "bounds": [
         121.483,
@@ -955,7 +971,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/jingan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/jingan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/jingan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/jingan",
       "manifest": "manifest.json",
       "bounds": [
         121.436,
@@ -1035,7 +1052,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/pudong",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/pudong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/pudong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/pudong",
       "manifest": "manifest.json",
       "bounds": [
         121.488,
@@ -1118,7 +1136,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/putuo",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/putuo",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/putuo",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/putuo",
       "manifest": "manifest.json",
       "bounds": [
         121.43,
@@ -1200,7 +1219,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/xuhui",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/xuhui",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/xuhui",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/xuhui",
       "manifest": "manifest.json",
       "bounds": [
         121.452,
@@ -1283,7 +1303,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/shanghai/shanghai/yangpu",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76/yangpu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b/yangpu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai/yangpu",
       "manifest": "manifest.json",
       "bounds": [
         121.513,
@@ -1367,7 +1388,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/binjiang",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/421e23111d96d114447333d2a1ac44061efbccf7/binjiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/8c7cf36c3c9a39b58d2243423029a11447f7f9fb/binjiang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/binjiang",
       "manifest": "manifest.json",
       "bounds": [
         120.122,
@@ -1452,7 +1474,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/shangcheng",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/421e23111d96d114447333d2a1ac44061efbccf7/shangcheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/8c7cf36c3c9a39b58d2243423029a11447f7f9fb/shangcheng",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/shangcheng",
       "manifest": "manifest.json",
       "bounds": [
         120.156,
@@ -1537,7 +1560,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xiaoshan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/421e23111d96d114447333d2a1ac44061efbccf7/xiaoshan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/8c7cf36c3c9a39b58d2243423029a11447f7f9fb/xiaoshan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/xiaoshan",
       "manifest": "manifest.json",
       "bounds": [
         120.135,
@@ -1621,7 +1645,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xihu",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/421e23111d96d114447333d2a1ac44061efbccf7/xihu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/8c7cf36c3c9a39b58d2243423029a11447f7f9fb/xihu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/xihu",
       "manifest": "manifest.json",
       "bounds": [
         120.062,
@@ -1706,7 +1731,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/civic-plaza",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/civic-plaza",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/civic-plaza",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/civic-plaza",
       "manifest": "manifest.json",
       "bounds": [
         -122.4214,
@@ -1786,7 +1812,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/ferry-building",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/ferry-building",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/ferry-building",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/ferry-building",
       "manifest": "manifest.json",
       "bounds": [
         -122.3995,
@@ -1870,7 +1897,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/golden-gate-south",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/golden-gate-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/golden-gate-south",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/golden-gate-south",
       "manifest": "manifest.json",
       "bounds": [
         -122.481,
@@ -1949,7 +1977,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/lombard-street",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/lombard-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/lombard-street",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/lombard-street",
       "manifest": "manifest.json",
       "bounds": [
         -122.41975,
@@ -2027,7 +2056,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/market-van-ness",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/market-van-ness",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/market-van-ness",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/market-van-ness",
       "manifest": "manifest.json",
       "bounds": [
         -122.4202,
@@ -2109,7 +2139,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/montgomery-market",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/montgomery-market",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/montgomery-market",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/montgomery-market",
       "manifest": "manifest.json",
       "bounds": [
         -122.4055,
@@ -2188,7 +2219,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/pier-39",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/pier-39",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/pier-39",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/pier-39",
       "manifest": "manifest.json",
       "bounds": [
         -122.414,
@@ -2269,7 +2301,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/rincon-hill",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/rincon-hill",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/rincon-hill",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/rincon-hill",
       "manifest": "manifest.json",
       "bounds": [
         -122.392,
@@ -2350,7 +2383,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/russian-hill",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/russian-hill",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/russian-hill",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/russian-hill",
       "manifest": "manifest.json",
       "bounds": [
         -122.4137,
@@ -2428,7 +2462,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/salesforce-transbay",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/salesforce-transbay",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/salesforce-transbay",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/salesforce-transbay",
       "manifest": "manifest.json",
       "bounds": [
         -122.3995,
@@ -2509,7 +2544,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/transamerica",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/transamerica",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/transamerica",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/transamerica",
       "manifest": "manifest.json",
       "bounds": [
         -122.4055,
@@ -2592,7 +2628,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/union-square",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/union-square",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/union-square",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/union-square",
       "manifest": "manifest.json",
       "bounds": [
         -122.4119,
@@ -2675,7 +2712,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "north-america/united-states/california/san-francisco/yerba-buena",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f/yerba-buena",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe/yerba-buena",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco/yerba-buena",
       "manifest": "manifest.json",
       "bounds": [
         -122.4065,
@@ -2757,7 +2795,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/australia-square-wynyard",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/australia-square-wynyard",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/australia-square-wynyard",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/australia-square-wynyard",
       "manifest": "manifest.json",
       "bounds": [
         151.2062,
@@ -2836,7 +2875,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/barangaroo-south",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/barangaroo-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/barangaroo-south",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/barangaroo-south",
       "manifest": "manifest.json",
       "bounds": [
         151.199,
@@ -2917,7 +2957,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/bathurst-street",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/bathurst-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/bathurst-street",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/bathurst-street",
       "manifest": "manifest.json",
       "bounds": [
         151.2049,
@@ -3000,7 +3041,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/capitol-sydney-central",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/capitol-sydney-central",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/capitol-sydney-central",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/capitol-sydney-central",
       "manifest": "manifest.json",
       "bounds": [
         151.2036,
@@ -3083,7 +3125,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/central-park-uts",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/central-park-uts",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/central-park-uts",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/central-park-uts",
       "manifest": "manifest.json",
       "bounds": [
         151.1998,
@@ -3164,7 +3207,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/central-station-atlassian",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/central-station-atlassian",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/central-station-atlassian",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/central-station-atlassian",
       "manifest": "manifest.json",
       "bounds": [
         151.2036,
@@ -3246,7 +3290,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/circular-quay-east",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/circular-quay-east",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/circular-quay-east",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/circular-quay-east",
       "manifest": "manifest.json",
       "bounds": [
         151.21065,
@@ -3327,7 +3372,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/circular-quay-west-bridge-street",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/circular-quay-west-bridge-street",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/circular-quay-west-bridge-street",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/circular-quay-west-bridge-street",
       "manifest": "manifest.json",
       "bounds": [
         151.2075,
@@ -3408,7 +3454,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/darling-harbour",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darling-harbour",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/darling-harbour",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/darling-harbour",
       "manifest": "manifest.json",
       "bounds": [
         151.1975,
@@ -3491,7 +3538,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/darling-square-haymarket",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darling-square-haymarket",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/darling-square-haymarket",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/darling-square-haymarket",
       "manifest": "manifest.json",
       "bounds": [
         151.2006,
@@ -3572,7 +3620,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/darlinghurst-horizon",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darlinghurst-horizon",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/darlinghurst-horizon",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/darlinghurst-horizon",
       "manifest": "manifest.json",
       "bounds": [
         151.2187,
@@ -3651,7 +3700,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/darlinghurst-west",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/darlinghurst-west",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/darlinghurst-west",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/darlinghurst-west",
       "manifest": "manifest.json",
       "bounds": [
         151.2164,
@@ -3729,7 +3779,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/east-bridge-chifley",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/east-bridge-chifley",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/east-bridge-chifley",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/east-bridge-chifley",
       "manifest": "manifest.json",
       "bounds": [
         151.21065,
@@ -3810,7 +3861,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/hyde-park-south",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/hyde-park-south",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/hyde-park-south",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/hyde-park-south",
       "manifest": "manifest.json",
       "bounds": [
         151.2092,
@@ -3892,7 +3944,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/king-street-north",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/king-street-north",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/king-street-north",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/king-street-north",
       "manifest": "manifest.json",
       "bounds": [
         151.2062,
@@ -3974,7 +4027,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/kings-cross-elan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/kings-cross-elan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/kings-cross-elan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/kings-cross-elan",
       "manifest": "manifest.json",
       "bounds": [
         151.2225,
@@ -4053,7 +4107,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/kirribilli-point",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/kirribilli-point",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/kirribilli-point",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/kirribilli-point",
       "manifest": "manifest.json",
       "bounds": [
         151.2166,
@@ -4133,7 +4188,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/martin-place",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/martin-place",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/martin-place",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/martin-place",
       "manifest": "manifest.json",
       "bounds": [
         151.2062,
@@ -4214,7 +4270,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/millers-point-grosvenor",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/millers-point-grosvenor",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/millers-point-grosvenor",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/millers-point-grosvenor",
       "manifest": "manifest.json",
       "bounds": [
         151.20335,
@@ -4294,7 +4351,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/milsons-point",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/milsons-point",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/milsons-point",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/milsons-point",
       "manifest": "manifest.json",
       "bounds": [
         151.206,
@@ -4377,7 +4435,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/north-sydney-cbd",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/north-sydney-cbd",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/north-sydney-cbd",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/north-sydney-cbd",
       "manifest": "manifest.json",
       "bounds": [
         151.2055,
@@ -4459,7 +4518,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/pitt-street-sydney-tower",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/pitt-street-sydney-tower",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/pitt-street-sydney-tower",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/pitt-street-sydney-tower",
       "manifest": "manifest.json",
       "bounds": [
         151.208,
@@ -4541,7 +4601,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/sussex-kent-towers",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/sussex-kent-towers",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/sussex-kent-towers",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/sussex-kent-towers",
       "manifest": "manifest.json",
       "bounds": [
         151.2036,
@@ -4621,7 +4682,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/the-rocks-waterfront",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/the-rocks-waterfront",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/the-rocks-waterfront",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/the-rocks-waterfront",
       "manifest": "manifest.json",
       "bounds": [
         151.2075,
@@ -4704,7 +4766,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/town-hall",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/town-hall",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/town-hall",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/town-hall",
       "manifest": "manifest.json",
       "bounds": [
         151.2049,
@@ -4786,7 +4849,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/west-wynyard",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/west-wynyard",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/west-wynyard",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/west-wynyard",
       "manifest": "manifest.json",
       "bounds": [
         151.20335,
@@ -4866,7 +4930,8 @@
       "status": "ready",
       "mount": "submodule",
       "path": "oceania/australia/new-south-wales/sydney/world-square-liverpool",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99/world-square-liverpool",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418/world-square-liverpool",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney/world-square-liverpool",
       "manifest": "manifest.json",
       "bounds": [
         151.2036,
@@ -5040,7 +5105,8 @@
         ],
         "contextBytes": 127703432
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/d175d3ed0012a0113d77dcb05907ee245f3cab76"
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shanghai-shanghai/50e629a9aa9bb042ad531aa8c141b175e730cc3b",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shanghai-shanghai"
     },
     {
       "id": "asia/china/chongqing/chongqing",
@@ -5074,7 +5140,8 @@
         "contextBytes": 421103424,
         "refinedHighRiseCount": 98
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/62135c6f9860cc2a1b8f1af23b653f2459762040"
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-chongqing-chongqing/9887731b575ca524dce4cb639ce29fe2cd2dee3b",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-chongqing-chongqing"
     },
     {
       "id": "north-america/united-states/california/san-francisco",
@@ -5219,7 +5286,8 @@
           "taggedRoofBuilt:hipped": 20
         }
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/b761f3ad6b9955b04991a8ac99afa5eb8c99417f"
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/north-america-united-states-california-san-francisco/04d180025b3c4e881c496e9403e1de9f7e39c7fe",
+      "pagesBaseUrl": "https://theworldthedream.github.io/north-america-united-states-california-san-francisco"
     },
     {
       "id": "oceania/australia/new-south-wales/sydney",
@@ -5471,7 +5539,8 @@
           "taggedRoofBuilt:gabled": 37
         }
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/d5811ff2e5825c4805ba35c4ee05b51fe0b63c99"
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418",
+      "pagesBaseUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney"
     }
   ]
 }

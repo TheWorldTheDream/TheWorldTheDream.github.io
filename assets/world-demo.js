@@ -15,7 +15,7 @@ import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
 import { bloom } from '../vendor/three/addons/tsl/display/BloomNode.js';
 import { ao } from '../vendor/three/addons/tsl/display/GTAONode.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=9';
 import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs';
 
 const {
@@ -163,7 +163,7 @@ export async function mountWorldDemo(container, options = {}) {
     baseUrl: options.baseUrl || './',
     maxAnisotropy: 8,
     useNodeShaders: true,
-    cacheTag: 'v5',
+    cacheTag: 'v9',
   });
 
   const scene = new THREE.Scene();

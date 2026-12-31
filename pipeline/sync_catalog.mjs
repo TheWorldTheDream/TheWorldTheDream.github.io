@@ -46,6 +46,7 @@ function parseGitSubmodules() {
     const m = (info.url || "").match(/github\.com[:/]([^/]+\/[^/.]+)(?:\.git)?$/i);
     if (!m) continue;
     const repo = m[1];
+    const [owner, project] = repo.split('/');
     let commit = info.branch || "main";
     const subAbs = path.join(ROOT, subPath);
     if (existsSync(path.join(subAbs, ".git"))) {
@@ -58,16 +59,18 @@ function parseGitSubmodules() {
       branch: info.branch || "main",
       commit,
       rawRootUrl: `https://raw.githubusercontent.com/${repo}/${commit}`,
+      pagesRootUrl: `https://${owner.toLowerCase()}.github.io/${encodeURIComponent(project)}`,
     };
   }
   return resolved;
 }
 
-function resolveRawBaseUrl(relPath, submodulesMap) {
+function resolveSubmoduleBaseUrl(relPath, submodulesMap, key) {
   for (const [subPath, subInfo] of Object.entries(submodulesMap || {})) {
-    if (relPath === subPath) return subInfo.rawRootUrl;
+    if (!subInfo[key]) continue;
+    if (relPath === subPath) return subInfo[key];
     if (relPath.startsWith(subPath + "/")) {
-      return `${subInfo.rawRootUrl}/${relPath.slice(subPath.length + 1)}`;
+      return `${subInfo[key]}/${relPath.slice(subPath.length + 1)}`;
     }
   }
   return undefined;
@@ -114,7 +117,8 @@ function scanReadyRegions(submodulesMap) {
       if (m.layers?.buildings?.low) lods.push("low");
       if (m.layers?.buildings?.mid) lods.push("mid");
       if (m.layers?.landmarks) lods.push("high");
-      const rawBaseUrl = resolveRawBaseUrl(relPath, submodulesMap);
+      const rawBaseUrl = resolveSubmoduleBaseUrl(relPath, submodulesMap, 'rawRootUrl');
+      const pagesBaseUrl = resolveSubmoduleBaseUrl(relPath, submodulesMap, 'pagesRootUrl');
 
       found.push({
         id: m.id || relPath,
@@ -130,6 +134,7 @@ function scanReadyRegions(submodulesMap) {
         mount: detectMountType(dir),
         path: relPath,
         ...(rawBaseUrl ? { rawBaseUrl } : {}),
+        ...(pagesBaseUrl ? { pagesBaseUrl } : {}),
         manifest: "manifest.json",
         bounds: m.bounds,
         origin: m.origin,
@@ -265,12 +270,14 @@ function main() {
   for (const city of cityDefinitions) {
     if (isIgnoredCity(city.id)) continue;
     const metroPath = path.join(ROOT, city.id, "metro.json");
-    const rawBaseUrl = resolveRawBaseUrl(city.id, submodules);
+    const rawBaseUrl = resolveSubmoduleBaseUrl(city.id, submodules, 'rawRootUrl');
+    const pagesBaseUrl = resolveSubmoduleBaseUrl(city.id, submodules, 'pagesRootUrl');
     if (!existsSync(metroPath)) continue;
     const metro = JSON.parse(readFileSync(metroPath, "utf8"));
     const oldMetro = metros.get(city.id);
     metros.set(city.id, { ...city, path: city.id, manifest: "metro.json", stats: metro.stats,
       ...(rawBaseUrl ? { rawBaseUrl } : {}),
+      ...(pagesBaseUrl ? { pagesBaseUrl } : {}),
       ...(oldMetro?.baseUrl ? { baseUrl: oldMetro.baseUrl } : {}) });
   }
 
@@ -294,7 +301,7 @@ function main() {
     // A city index must not pin its own submodule commit because that commit
     // includes the index itself. The root catalog keeps the pinned CDN URL.
     const districts = regions.filter((r) => path.posix.dirname(r.id) === city.id)
-      .map(({ rawBaseUrl, ...district }) => district);
+      .map(({ rawBaseUrl, pagesBaseUrl, ...district }) => district);
     if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
     const file = path.join(ROOT, city.id, "index.json");
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};

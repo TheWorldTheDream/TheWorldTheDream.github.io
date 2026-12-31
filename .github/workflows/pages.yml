@@ -34,6 +34,9 @@ jobs:
           node pipeline/sync_commercial_ledger.mjs
           node pipeline/validate_region.mjs
 
+      - name: Verify published city Pages versions
+        run: node pipeline/verify_city_pages.mjs
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
@@ -41,7 +44,7 @@ jobs:
         run: |
           node --input-type=module -e 'import fs from "node:fs"; const c = JSON.parse(fs.readFileSync("catalog.json")); for (const subPath of Object.keys(c.submodules || {})) console.log("/" + subPath + "/"); for (const m of c.metros || []) if (m.baseUrl || m.rawBaseUrl) console.log("/" + m.path + "/"); for (const r of c.regions || []) if ((r.mount === "federated" || r.mount === "submodule") && (r.baseUrl || r.rawBaseUrl)) console.log("/" + r.path + "/");' > "$RUNNER_TEMP/theworld-pages-exclude.txt"
           mkdir -p "$RUNNER_TEMP/theworld-pages"
-          rsync -a --exclude='.git' --exclude='raw-sources/' --exclude-from="$RUNNER_TEMP/theworld-pages-exclude.txt" ./ "$RUNNER_TEMP/theworld-pages/"
+          rsync -a --exclude='.git' --exclude='raw-sources/' --exclude='/pipeline/' --exclude='/.github/' --exclude='/node_modules/' --exclude-from="$RUNNER_TEMP/theworld-pages-exclude.txt" ./ "$RUNNER_TEMP/theworld-pages/"
           du -sh "$RUNNER_TEMP/theworld-pages"
 
       - name: Upload static site artifact

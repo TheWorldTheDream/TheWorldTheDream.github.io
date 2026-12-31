@@ -36,20 +36,20 @@ git add .gitmodules asia/china/zhejiang/hangzhou/xihu catalog.json asia/china/zh
 git commit -m "feat(region): mount hangzhou/xihu via git submodule"
 ```
 
-### GitHub Pages 自动合流部署
+### GitHub Pages 自动校验和独立城市部署
 主仓的 `.github/workflows/pages.yml` 已默认启用：
 ```yaml
 - uses: actions/checkout@v4
   with:
     submodules: recursive
 ```
-因此只要各子仓为公开仓库，推送到主仓 `main` 时，GitHub Actions 会自动拉取所有 Submodule 并将它们一起发布到主站 GitHub Pages，任何 Three.js 应用无需关心某个区是内联目录还是 Submodule！
+主仓 GitHub Actions 拉取并校验所有已挂载子模块。主站只发布门户、Viewer 与共享材质，各城市子仓拥有独立的 Pages 发布产物。
 
 ---
 
 ## 3. 模式 C：超越 1 GB 限制的联邦 `baseUrl` 架构
 
-GitHub Pages 对单个站点的发布体积有 1 GB 软上限。当全网总数据量超过 1 GB 时，**无需重构任何业务代码**：
+GitHub Pages 对单个站点的发布体积有 [1 GB 上限](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)。同一组织的城市子仓各自拥有项目 Pages 站点，主仓按城市地址流式加载：
 
 1. 让独立子仓（例如 `theworld-3d/region-cn-hangzhou-xihu`）**自行启用 GitHub Pages**（并放置 `.nojekyll`），获得独立 HTTPS 地址：
    `https://theworld-3d.github.io/region-cn-hangzhou-xihu/`
@@ -68,7 +68,30 @@ GitHub Pages 对单个站点的发布体积有 1 GB 软上限。当全网总数�
    ```
 3. `sdk/theworld-three.mjs` 看到 `baseUrl` 后，自动以该外部根地址解析 `manifest.json` 及其内部所有 `.glb` 路径。GitHub Pages 默认返回 `Access-Control-Allow-Origin: *`，Three.js 跨站加载开箱即用。
 
-对于同时含多个区块和连续瓦片的城市，可将整座城市作为主仓的 Git Submodule 挂载，并在城市子仓启用独立 Pages。主目录 `regions` 和 `metros` 记录由子模块提交版本解析出的 `rawBaseUrl`，也支持通过 `baseUrl` 指定独立 Pages 地址。主仓 Actions 校验全部已挂载资产，主站只发布门户及共享材质，城市数据从指定地址流式加载，保留 SHA-256 校验及版本钉住。
+对于同时含多个详细区段和连续瓦片的城市，采用整座城市的 Git Submodule。子仓在 Settings → Pages → Source 选择 GitHub Actions，添加 `.github/workflows/city-pages.yml`：
+
+```yaml
+name: Deploy city assets to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    uses: TheWorldTheDream/TheWorldTheDream.github.io/.github/workflows/city-pages.yml@main
+```
+
+共享工作流通过 `pipeline/stage_city_pages.mjs` 读取 `metro.json`、地标清单和各场景图层，精确打包城市 Viewer 需要的文件。已有全城连续瓦片的城市只发布详细区段所需的建筑覆盖层、地标和精简清单；独立区级地形、道路、水域、引擎导出与建筑考证资料保留在源仓库中。杭州的全城场景目前仍需要四个详细区域的图层，打包器会保留其依赖。
+
+```bash
+node pipeline/stage_city_pages.mjs --city-root asia/china/zhejiang/hangzhou --report
+```
+
+发布成功后，主仓更新该子模块提交并同步目录。`catalog.json` 的 `pagesBaseUrl` 默认用于线上 Viewer，`rawBaseUrl` 保留供显式 `?source=raw` 诊断。`pipeline/verify_city_pages.mjs` 确认城市 Pages 的 `release.json` 已对应主仓固定提交，才允许主站部署。旧区级 Viewer 链接会自动定位到所属城市。
 
 ---
 

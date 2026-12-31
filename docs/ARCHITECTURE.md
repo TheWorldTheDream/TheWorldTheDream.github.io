@@ -87,7 +87,7 @@ flowchart TD
 ```
 
 - **模式 A（起步期）**：示范区块直接放在主仓（如当前 `asia/china/zhejiang/hangzhou/xiaoshan`）。
-- **模式 B（成长期 · Git Submodule）**：按区县或城市在 GitHub Org 下建独立仓库（如 `theworld-org/region-cn-330106-xihu`），通过 `git submodule add` 挂载到主仓对应行政路径，各地区维护团队拥有独立 PR 审核权和发布节奏；主仓 GitHub Actions 部署 Pages 时开启 `submodules: recursive` 自动合流。
+- **模式 B（城市级 Git Submodule）**：按城市在 GitHub Org 下建独立仓库，通过 `git submodule add` 挂载到主仓对应行政路径。各城市独立发布精简 Pages 站点，主仓 GitHub Actions 拉取并校验固定版本，通过 `pagesBaseUrl` 分发同一组织域名下的城市资源。
 - **模式 C（全球规模 · 联邦分发）**：当总资产超过 GitHub Pages 单站 1 GB 上限时，子仓各自开启独立的 GitHub Pages（天然支持 HTTPS + CORS `Access-Control-Allow-Origin: *`）或对象存储镜像，主仓 `catalog.json` 只需为该区块声明 `"baseUrl": "https://<org>.github.io/region-cn-330106-xihu/"`。业务方的 `loadRegion()` 代码**一行都不用改**！
 
 详尽操作手册见 [SUBMODULE_FEDERATION.md](./SUBMODULE_FEDERATION.md)。

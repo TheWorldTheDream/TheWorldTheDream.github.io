@@ -46,7 +46,7 @@ export function buildCityCatalog(catalog, legacyMetroIds = []) {
     const priority = ['hangzhou','chongqing','shanghai','san-francisco','sydney','shenzhen','wuhan'].indexOf(slug);
     cities.push({ id, slug, continent, country, nameZh, nameEn, lon, lat, vector: globeVector(lon, lat),
       count: ready.length, ready: ready.length > 0, regions: ready, representative, metro,
-      target: useMetro ? id : representative.id, lod, repo: catalog.submodules?.[id]?.repo,
+      target: id, lod, repo: catalog.submodules?.[id]?.repo,
       priority: Number.isFinite(metro?.priority) ? metro.priority : priority < 0 ? 99 : priority });
   }
   return cities.sort((a,b) => Number(b.ready)-Number(a.ready) || a.priority-b.priority || a.id.localeCompare(b.id));

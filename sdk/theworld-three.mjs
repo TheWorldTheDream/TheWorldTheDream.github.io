@@ -59,6 +59,11 @@ function withCacheTag(url, tag) {
   return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(tag)}`;
 }
 
+function submoduleFor(catalog, regionIdOrPath) {
+  const clean = String(regionIdOrPath || '').replace(/^\/+|\/+$/g, '');
+  return Object.entries(catalog?.submodules || {}).find(([prefix]) => clean === prefix || clean.startsWith(prefix + '/'));
+}
+
 // Mid and high share geometry. Queue rapid changes so each mesh loads once.
 function serializeLodChanges(apply) {
   let pending = Promise.resolve();
@@ -206,18 +211,23 @@ export class TheWorldClient {
     this.THREE = options.THREE || DefaultTHREE;
     if (this.THREE.Cache) this.THREE.Cache.enabled = true;
     this.baseUrl = options.baseUrl || './';
-    const host = globalThis.location?.hostname || '';
+    const baseHref = new URL(this.baseUrl, globalThis.location?.href || 'https://theworldthedream.github.io/');
+    const host = baseHref.hostname;
     const search = globalThis.location?.search || '';
     const srcParam = search ? new URLSearchParams(search).get('source') : null;
     const isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host);
-    // Stream directly from submodule `raw.githubusercontent.com` on GitHub Pages (bypassing GitHub Pages 1 GB limit),
-    // while keeping instant local disk reads on localhost unless `?source=raw` is passed.
-    this.useRawSubmodules = options.useRawSubmodules ?? (srcParam === 'raw' || (!isLocalHost && srcParam !== 'local'));
+    // Each city publishes its own minimal project Pages site. The main portal
+    // and city assets share an origin, while local checkouts read local files.
+    // Keep explicit source=raw and the existing SDK override for diagnostics.
+    const preferredSource = options.source || srcParam;
+    this.assetSource = options.useRawSubmodules !== undefined
+      ? (options.useRawSubmodules ? 'raw' : 'local')
+      : ['pages', 'raw', 'local'].includes(preferredSource) ? preferredSource : isLocalHost ? 'local' : 'pages';
+    this.useRawSubmodules = this.assetSource === 'raw';
 
     const LoaderCtor = options.GLTFLoader || DefaultGLTFLoader;
     if (this.THREE.LoadingManager) {
       const manager = new this.THREE.LoadingManager();
-      const baseHref = new URL(this.baseUrl, globalThis.location?.href || 'https://theworldthedream.github.io/').href;
       const materialsHref = new URL('materials/', baseHref).href;
       manager.setURLModifier((url) => {
         const marker = '/materials/';
@@ -250,7 +260,7 @@ export class TheWorldClient {
   async loadCatalog(force = false) {
     if (this.catalogCache && !force) return this.catalogCache;
     const url = withCacheTag(joinUrl(this.baseUrl, 'catalog.json'), this.cacheTag);
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`Failed to fetch catalog (${res.status}): ${url}`);
     this.catalogCache = await res.json();
     return this.catalogCache;
@@ -261,20 +271,19 @@ export class TheWorldClient {
       const cat = await this.loadCatalog();
       const entry = [...(cat.regions || []), ...(cat.metros || [])]
         .find((r) => r.id === regionIdOrPath || r.path === regionIdOrPath);
-      if (entry) {
-        if (entry.baseUrl) return entry.baseUrl;
-        if (this.useRawSubmodules && entry.rawBaseUrl) return entry.rawBaseUrl;
-        return joinUrl(this.baseUrl, entry.path || entry.id);
-      }
-      if (this.useRawSubmodules && cat.submodules) {
-        const clean = String(regionIdOrPath || '').replace(/^\/+|\/+$/g, '');
-        if (cat.submodules[clean]?.rawRootUrl) return cat.submodules[clean].rawRootUrl;
-        for (const [subPath, subInfo] of Object.entries(cat.submodules)) {
-          if (clean.startsWith(subPath + '/') && subInfo?.rawRootUrl) {
-            return joinUrl(subInfo.rawRootUrl, clean.slice(subPath.length + 1));
-          }
+      if (entry?.baseUrl) return entry.baseUrl;
+      if (this.assetSource !== 'local') {
+        const entryUrl = this.useRawSubmodules ? entry?.rawBaseUrl : entry?.pagesBaseUrl;
+        if (entryUrl) return entryUrl;
+        const matched = submoduleFor(cat, entry?.path || regionIdOrPath);
+        if (matched) {
+          const [prefix, info] = matched;
+          const remote = this.useRawSubmodules ? info.rawRootUrl : info.pagesRootUrl;
+          const suffix = String(entry?.path || regionIdOrPath).replace(/^\/+|\/+$/g, '').slice(prefix.length);
+          if (remote) return suffix ? joinUrl(remote, suffix) : remote;
         }
       }
+      if (entry) return joinUrl(this.baseUrl, entry.path || entry.id);
     } catch {}
     return joinUrl(this.baseUrl, regionIdOrPath);
   }
@@ -301,7 +310,8 @@ export class TheWorldClient {
 
   async _readManifest(regionId, file = 'manifest.json') {
     const regionBase = await this.resolveRegionBaseUrl(regionId);
-    const url = withCacheTag(joinUrl(regionBase, file), this.cacheTag);
+    const pin = this.assetSource === 'pages' ? submoduleFor(this.catalogCache, regionId)?.[1]?.commit : null;
+    const url = withCacheTag(joinUrl(regionBase, file), pin || this.cacheTag);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Region manifest unavailable (${res.status}): ${url}`);
     return { regionBase, manifest: await res.json() };
@@ -1421,7 +1431,7 @@ export class TheWorldClient {
     const waterLevelM = city?.waterLevelM ?? 4.15;
     const coastalContext = ['san-francisco', 'sydney'].includes(city?.contextStyle) ||
       ['north-america/united-states/california/san-francisco', 'oceania/australia/new-south-wales/sydney'].includes(city?.id);
-    const progressive = Boolean(coastalContext && city?.streaming && this.useRawSubmodules);
+    const progressive = Boolean(coastalContext && city?.streaming && this.assetSource !== 'local');
     if (progressive) this.glbLimit = 12;
     const reflectionScale = coastalContext ? 0.58 : 0.34;
     const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;

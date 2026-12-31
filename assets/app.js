@@ -13,7 +13,7 @@
  */
 
 import { DICT, detectInitialLang, saveLang } from './i18n.js';
-import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=2';
+import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=3';
 
 const HANGZHOU_METRO='asia/china/zhejiang/hangzhou';
 const SHANGHAI_METRO='asia/china/shanghai/shanghai';
@@ -580,7 +580,7 @@ export async function initWorldExperience(options = {}) {
   const autoTourBtn = document.getElementById('btn-autotour');
 
   const params = new URLSearchParams(location.search);
-  const initialRegion = params.get('region') || options.defaultRegion || HANGZHOU_METRO;
+  let initialRegion = params.get('region') || options.defaultRegion || HANGZHOU_METRO;
   const initialLod = ['low', 'mid', 'high'].includes(params.get('lod')) ? params.get('lod') : 'high';
   const rawMode = params.get('mode') === 'rafting' ? 'cruise' : params.get('mode');
   const initialMode = ['map', 'walk', 'cruise', 'drone', 'drive'].includes(rawMode)
@@ -628,7 +628,7 @@ export async function initWorldExperience(options = {}) {
   }
 
   await Promise.all([
-    fetch('./catalog.json?v=5')
+    fetch('./catalog.json?v=9', { cache: 'no-cache' })
       .then((r) => (r?.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -648,11 +648,21 @@ export async function initWorldExperience(options = {}) {
       .catch(()=>{}),
   ]);
 
-  cityGlobe = mountCityGlobe(document.getElementById('city-globe'), activeCatalog, currentLang, [HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO]);
+  if (viewport && activeCatalog) {
+    const requestedCity = buildCityCatalog(activeCatalog, LEGACY_METROS).find(city => city.ready &&
+      (initialRegion === city.id || initialRegion.startsWith(city.id + '/')));
+    if (requestedCity && initialRegion !== requestedCity.id) {
+      initialRegion = requestedCity.id;
+      const url = new URL(location.href);
+      url.searchParams.set('region', initialRegion);
+      history.replaceState(null, '', url);
+    }
+  }
+  cityGlobe = mountCityGlobe(document.getElementById('city-globe'), activeCatalog, currentLang, LEGACY_METROS);
   applyTranslations();
   document.getElementById('city-sort')?.addEventListener('change', () => renderRegionCatalogCards(activeCatalog));
   if (!viewport) return;
-  const { mountWorldDemo } = await import('./world-demo.js');
+  const { mountWorldDemo } = await import('./world-demo.js?v=9');
   document.getElementById('continent-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'continent'));
   document.getElementById('country-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'country'));
   document.getElementById('landmark-sort')?.addEventListener('change', () => renderLandmarkChipsAndGallery(activeRegion, true));
