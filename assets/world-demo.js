@@ -1103,7 +1103,7 @@ export async function mountWorldDemo(container, options = {}) {
     },
     flyToLandmark(landmarkId, regionId) {
       const landmarks = region?.landmarks || [];
-      const lm = landmarks.find((l) => l.id === landmarkId && (!regionId || l.regionId === regionId));
+      const lm = landmarks.find((l) => l.id === landmarkId && (!regionId || !l.regionId || l.regionId === regionId));
       if (!lm) return;
       const preset = {
         'qiantang-bridge': [1150, -2.35, 0.24],

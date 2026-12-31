@@ -26,6 +26,119 @@ let activeBuildingIndex = null;
 let activeRegion = null;
 let activeDemo = null;
 let lastTelemetry = null;
+let representativeCityLandmarks = null;
+
+const CITY_REPRESENTATIVE_TARGETS = {
+  hangzhou: {
+    cityName: '杭州市',
+    cityNameEn: 'Hangzhou',
+    picks: [
+      { regionId: 'asia/china/zhejiang/hangzhou/xiaoshan', landmarkId: 'hangzhou-gate' },
+      { regionId: 'asia/china/zhejiang/hangzhou/xihu', landmarkId: 'leifeng-pagoda' },
+    ],
+  },
+  shanghai: {
+    cityName: '上海市',
+    cityNameEn: 'Shanghai',
+    picks: [
+      { regionId: 'asia/china/shanghai/shanghai/pudong', landmarkId: 'shanghai-tower' },
+      { regionId: 'asia/china/shanghai/shanghai/huangpu', landmarkId: 'customs-house' },
+    ],
+  },
+  chongqing: {
+    cityName: '重庆市',
+    cityNameEn: 'Chongqing',
+    picks: [
+      { regionId: 'asia/china/chongqing/chongqing/yuzhong', landmarkId: 'raffles-city' },
+      { regionId: 'asia/china/chongqing/chongqing/yuzhong', landmarkId: 'hongyadong' },
+    ],
+  },
+};
+
+async function loadRepresentativeCityLandmarks(catalog) {
+  if (!catalog?.regions?.length || !document.getElementById('landmarks-gallery')) return [];
+  const readyById = new Map();
+  const byCity = new Map();
+  for (const r of catalog.regions) {
+    if (r.status !== 'ready') continue;
+    readyById.set(r.id, r);
+    const cityKey = r.city || r.province || r.id.split('/').slice(-2, -1)[0] || r.id;
+    if (!byCity.has(cityKey)) byCity.set(cityKey, []);
+    byCity.get(cityKey).push(r);
+  }
+
+  // Prefer featured order: hangzhou, shanghai, chongqing, then any additional ready cities
+  const orderedCities = [
+    ...['hangzhou', 'shanghai', 'chongqing'].filter((c) => byCity.has(c)),
+    ...[...byCity.keys()].filter((c) => !['hangzhou', 'shanghai', 'chongqing'].includes(c)),
+  ];
+
+  const regCache = new Map();
+  const fetchRegistry = async (regionPath) => {
+    if (regCache.has(regionPath)) return regCache.get(regionPath);
+    const p = fetch(`./${regionPath}/landmarks/registry.json?v=5`)
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+    regCache.set(regionPath, p);
+    return p;
+  };
+
+  const curated = [];
+  for (const cityKey of orderedCities) {
+    const cityRegions = byCity.get(cityKey) || [];
+    const preset = CITY_REPRESENTATIVE_TARGETS[cityKey];
+    const cityZh =
+      preset?.cityName ||
+      (cityRegions[0]?.name?.match(/^.+?市/)?.[0] ?? cityRegions[0]?.name?.split('（')[0] ?? cityKey);
+    const cityEn =
+      preset?.cityNameEn ||
+      cityKey.charAt(0).toUpperCase() + cityKey.slice(1);
+    const cityItems = [];
+
+    if (preset?.picks?.length) {
+      for (const pick of preset.picks) {
+        const regMeta = readyById.get(pick.regionId);
+        if (!regMeta) continue;
+        const regData = await fetchRegistry(regMeta.path || regMeta.id);
+        const hit = regData?.landmarks?.find((lm) => lm.id === pick.landmarkId);
+        if (hit) {
+          cityItems.push({
+            ...hit,
+            regionId: regMeta.id,
+            cityName: cityZh,
+            cityNameEn: cityEn,
+            districtName: regMeta.name.split('（')[0],
+            districtNameEn: (regMeta.nameEn || regMeta.name).split(' (')[0],
+          });
+        }
+      }
+    }
+
+    if (cityItems.length < 2) {
+      const sortedRegs = [...cityRegions].sort(
+        (a, b) => (b.stats?.maxBuildingHeightM || 0) - (a.stats?.maxBuildingHeightM || 0),
+      );
+      for (const regMeta of sortedRegs.slice(0, 2)) {
+        if (cityItems.length >= 2) break;
+        const regData = await fetchRegistry(regMeta.path || regMeta.id);
+        for (const lm of regData?.landmarks || []) {
+          if (cityItems.length >= 2) break;
+          if (cityItems.some((x) => x.id === lm.id)) continue;
+          cityItems.push({
+            ...lm,
+            regionId: regMeta.id,
+            cityName: cityZh,
+            cityNameEn: cityEn,
+            districtName: regMeta.name.split('（')[0],
+            districtNameEn: (regMeta.nameEn || regMeta.name).split(' (')[0],
+          });
+        }
+      }
+    }
+    curated.push(...cityItems.slice(0, 2));
+  }
+  return curated;
+}
 
 const t = (key) => DICT[currentLang]?.[key] ?? DICT.zh[key] ?? key;
 
@@ -408,17 +521,34 @@ function resolveProvenanceRecordPath(landmarkId, regionId) {
 }
 
 function renderLandmarkChipsAndGallery(region) {
-  if (!region) return;
   const landmarkBar = document.getElementById('landmark-bar');
   const gallery = document.getElementById('landmarks-gallery');
-  const list = region.landmarks || [];
+  const list = region?.landmarks || [];
   const focusLandmark = async (lm) => {
-    if (!activeDemo) return;
-    if (region.lod !== 'high') await activeDemo.setLod('high');
-    activeDemo.flyToLandmark(lm.id, lm.regionId);
+    const inLoadedRegion =
+      activeRegion &&
+      (activeRegion.landmarks || []).some(
+        (item) => item.id === lm.id && (!lm.regionId || !item.regionId || item.regionId === lm.regionId),
+      );
+    if (activeDemo && inLoadedRegion) {
+      if (activeRegion.lod !== 'high') await activeDemo.setLod('high');
+      activeDemo.flyToLandmark(lm.id, lm.regionId);
+      document.getElementById('world-viewport')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (lm.regionId) {
+      const url = new URL(location.href);
+      url.searchParams.set('region', lm.regionId);
+      url.searchParams.set('lod', 'high');
+      url.searchParams.set('mode', 'map');
+      url.searchParams.set('landmark', lm.id);
+      url.searchParams.set('lang', currentLang);
+      url.hash = 'world-viewport';
+      location.assign(url);
+    }
   };
 
-  if (landmarkBar) {
+  if (landmarkBar && region) {
     landmarkBar.replaceChildren();
     for (const lm of list) {
       const b = document.createElement('button');
@@ -433,7 +563,14 @@ function renderLandmarkChipsAndGallery(region) {
   }
 
   if (gallery) {
+    const galleryItems =
+      representativeCityLandmarks?.length
+        ? representativeCityLandmarks
+        : list.slice(0, 2);
+    if (!galleryItems.length) return;
     gallery.replaceChildren();
+    document.getElementById('landmarks-more-disclosure')?.remove();
+
     const buildLandmarkCard = (lm) => {
       // Follows `card` guide: <article> root, stretched native <button> inside <h3> for primary card action,
       // and elevated independent native <a> in <footer> for /building provenance dossier navigation.
@@ -445,9 +582,12 @@ function renderLandmarkChipsAndGallery(region) {
 
       const badge = document.createElement('span');
       badge.className = 'badge gold';
-      const district = currentLang === 'zh' ? lm.districtName : lm.districtNameEn || lm.districtName;
-      const distPrefix = district ? `${district} · ` : '';
-      badge.textContent = `${distPrefix}LoD3 · ${String(lm.category || 'landmark').toUpperCase()}`;
+      const cityOrDistrict =
+        currentLang === 'zh'
+          ? lm.cityName || lm.districtName
+          : lm.cityNameEn || lm.districtNameEn || lm.cityName || lm.districtName;
+      const locPrefix = cityOrDistrict ? `${cityOrDistrict} · ` : '';
+      badge.textContent = `${locPrefix}LoD3 · ${String(lm.category || 'landmark').toUpperCase()}`;
 
       const hTag = document.createElement('span');
       hTag.className = 'meta-row';
@@ -461,10 +601,7 @@ function renderLandmarkChipsAndGallery(region) {
       actionBtn.type = 'button';
       actionBtn.className = 'card-action-link';
       actionBtn.textContent = currentLang === 'zh' ? lm.name : lm.nameEn || lm.name;
-      actionBtn.addEventListener('click', () => {
-        focusLandmark(lm);
-        document.getElementById('world-viewport')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+      actionBtn.addEventListener('click', () => focusLandmark(lm));
       h3.append(actionBtn);
 
       const body = document.createElement('div');
@@ -490,7 +627,7 @@ function renderLandmarkChipsAndGallery(region) {
 
       const provLink = document.createElement('a');
       provLink.className = 'prov-pill';
-      const ownerRegionId = lm.regionId || region.manifest?.id;
+      const ownerRegionId = lm.regionId || region?.manifest?.id;
       provLink.href = resolveProvenanceRecordPath(lm.id, ownerRegionId);
       provLink.textContent = t('provenanceLink');
 
@@ -499,29 +636,8 @@ function renderLandmarkChipsAndGallery(region) {
       return card;
     };
 
-    const featuredCount = 12;
-    for (const lm of list.slice(0, featuredCount)) {
+    for (const lm of galleryItems) {
       gallery.append(buildLandmarkCard(lm));
-    }
-
-    const oldMore = document.getElementById('landmarks-more-disclosure');
-    oldMore?.remove();
-    if (list.length > featuredCount) {
-      const details = document.createElement('details');
-      details.id = 'landmarks-more-disclosure';
-      details.className = 'landmarks-more-disclosure';
-      const summary = document.createElement('summary');
-      const rem = list.length - featuredCount;
-      summary.textContent = t('moreLandmarks')
-        .replace('{remaining}', String(rem))
-        .replace('{total}', String(list.length));
-      const moreGrid = document.createElement('div');
-      moreGrid.className = 'landmark-grid';
-      for (const lm of list.slice(featuredCount)) {
-        moreGrid.append(buildLandmarkCard(lm));
-      }
-      details.append(summary, moreGrid);
-      gallery.after(details);
     }
   }
 }
@@ -718,12 +834,50 @@ export async function initWorldExperience(options = {}) {
     ? params.get('light')
     : 'asian_games';
   const initialFx = params.get('fx') === 'fast' ? 'fast' : 'ultra';
+  let pendingLandmarkId = params.get('landmark') || '';
+
+  const fullscreenBtn = document.getElementById('btn-fullscreen');
+  if (fullscreenBtn && viewport) {
+    const stageShell = viewport.closest('.stage-shell') || viewport;
+    const canFs = Boolean(
+      document.fullscreenEnabled ||
+        document.webkitFullscreenEnabled ||
+        stageShell.requestFullscreen ||
+        stageShell.webkitRequestFullscreen,
+    );
+    if (!canFs) {
+      fullscreenBtn.setAttribute('aria-disabled', 'true');
+    }
+    const syncFullscreenPressed = () => {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      fullscreenBtn.setAttribute('aria-pressed', String(isFs));
+    };
+    document.addEventListener('fullscreenchange', syncFullscreenPressed);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenPressed);
+    fullscreenBtn.addEventListener('click', async () => {
+      if (fullscreenBtn.getAttribute('aria-disabled') === 'true') return;
+      try {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (stageShell.requestFullscreen) {
+          await stageShell.requestFullscreen();
+        } else if (stageShell.webkitRequestFullscreen) {
+          stageShell.webkitRequestFullscreen();
+        }
+      } catch {}
+    });
+  }
 
   await Promise.all([
     fetch('./catalog.json?v=5')
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) activeCatalog = d;
+      .then(async (d) => {
+        if (d) {
+          activeCatalog = d;
+          representativeCityLandmarks = await loadRepresentativeCityLandmarks(d);
+        }
       })
       .catch(() => {}),
     fetch('./materials/catalog.json?v=5')
@@ -799,6 +953,13 @@ export async function initWorldExperience(options = {}) {
           const badge = document.getElementById('gpu-pipeline-badge');
           if (badge && gpuInfo?.backend) {
             badge.textContent = `${gpuInfo.backend} BUNDLE + INSTANCING · 3/4 GOLDEN SKY · GTAO · HDR BLOOM · PLANAR REFLECTION`;
+          }
+          if (pendingLandmarkId) {
+            const targetId = pendingLandmarkId;
+            pendingLandmarkId = '';
+            setTimeout(() => {
+              activeDemo?.flyToLandmark(targetId, initialRegion);
+            }, 120);
           }
         },
         onLodChange(lod) {

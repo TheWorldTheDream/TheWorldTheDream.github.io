@@ -3,7 +3,7 @@
   "licenseModel": "Public Non-Commercial (PolyForm-Noncommercial-1.0.0 + CC-BY-NC-SA-4.0) / Reciprocal Contributor Commercial Grant (>=50% of 1 Qualifying City unlocks Worldwide Commercial Use)",
   "licenseDoc": "LICENSE-COMMERCIAL-RECIPROCITY.md",
   "claDoc": "CLA.md",
-  "updatedAt": "2026-12-31T14:35:05.940Z",
+  "updatedAt": "2026-12-31T14:49:43.384Z",
   "authorizedCommercialEntities": [
     {
       "contributor": "@TheWorldTheDream",
@@ -12,8 +12,8 @@
       "grantType": "steward-and-builder",
       "qualifyingCities": [],
       "totalDistrictsBuilt": 5,
-      "totalBuildingsBuilt": 19913,
-      "totalLandmarksBuilt": 227
+      "totalBuildingsBuilt": 19391,
+      "totalLandmarksBuilt": 239
     },
     {
       "contributor": "TheWorld contributors (Codex)",
@@ -259,43 +259,43 @@
           "completedDistricts": 4,
           "totalCityDistricts": 10,
           "districtCompletionPct": 40,
-          "completedBuildings": 19580,
+          "completedBuildings": 19058,
           "cityBuildingsBaseline": 56347,
-          "buildingCompletionPct": 34.75,
-          "completedLandmarks": 223,
+          "buildingCompletionPct": 33.82,
+          "completedLandmarks": 235,
           "meets50PctThreshold": false,
           "districts": [
             {
               "id": "asia/china/zhejiang/hangzhou/binjiang",
               "name": "杭州市滨江区（国际滨 · 互联网小镇 · 白马湖）",
               "adcode": "330108",
-              "buildingsCount": 4110,
+              "buildingsCount": 4000,
               "landmarksCount": 48,
-              "landmarkRatioPct": 1.17
+              "landmarkRatioPct": 1.2
             },
             {
               "id": "asia/china/zhejiang/hangzhou/shangcheng",
               "name": "杭州市上城区（钱江新城 · 湖滨吴山 · 杭州东站）",
               "adcode": "330102",
-              "buildingsCount": 6541,
-              "landmarksCount": 72,
-              "landmarkRatioPct": 1.1
+              "buildingsCount": 6350,
+              "landmarksCount": 84,
+              "landmarkRatioPct": 1.32
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xiaoshan",
               "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
               "adcode": "330109",
-              "buildingsCount": 2096,
+              "buildingsCount": 1976,
               "landmarksCount": 25,
-              "landmarkRatioPct": 1.19
+              "landmarkRatioPct": 1.27
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xihu",
               "name": "杭州市西湖区（西湖十景 · 灵隐群山 · 浙大黄龙 · 西溪）",
               "adcode": "330106",
-              "buildingsCount": 6833,
+              "buildingsCount": 6732,
               "landmarksCount": 78,
-              "landmarkRatioPct": 1.14
+              "landmarkRatioPct": 1.16
             }
           ]
         }

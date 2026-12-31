@@ -88,6 +88,7 @@ export const DICT = {
     lightCyber: '赛博霓虹',
     fxUltra: '光追级着色 ON',
     resetBtn: '全景复位',
+    fullscreenBtn: '全屏',
     loadingStage: '正在流式装配三维山水、街区车流与 PBR 材质…',
     controlsHint:
       '鼠标拖拽旋转或 360° 环视 · 右键/Shift 平移 · 滚轮缩放 · 漫步/驾车/穿越模式下按 WASD 自由操控（Shift 加速，Space 跳跃/拉升）。',
@@ -306,6 +307,7 @@ export const DICT = {
     lightCyber: 'Cyber Neon',
     fxUltra: 'GTAO+Bloom ON',
     resetBtn: 'Reset',
+    fullscreenBtn: 'Fullscreen',
     loadingStage: 'Streaming 28km terrain, living traffic & 22 shared PBR materials…',
     controlsHint:
       'Drag to orbit or look 360° · Right/Shift-drag to pan · Scroll to zoom · Press WASD in Walk / Cruise / Drone / Drive modes for manual control (Shift sprint, Space jump/climb).',
