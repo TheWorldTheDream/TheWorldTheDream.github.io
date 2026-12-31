@@ -1,0 +1,67 @@
+---
+name: create-region-block
+description: Claim and scaffold a new administrative region block (continent/country/province/city/district) in TheWorld with compliant manifest, coordinate anchor, spawn points, and catalog entry. Use when adding a new city or district (e.g., Xihu, Binjiang, Shangcheng, Pudong, Shibuya) to TheWorld.
+---
+
+# Skill: Create Administrative Region Block (`create-region-block`)
+
+## When to Use
+Use this skill whenever you or a contributor want to create a **new administrative division block** in TheWorld (for example `asia/china/zhejiang/hangzhou/xihu` or `asia/japan/tokyo/shibuya`).
+
+## Pre-Flight Checks
+1. Read `docs/ARCHITECTURE.md`, `docs/DATA_SOURCES.md`, and `docs/ACCEPTANCE_CRITERIA.md`.
+2. Inspect `catalog.json` to ensure the target region ID is not already `ready` or claimed by another contributor.
+3. Confirm the administrative path convention:
+   - Lowercase ASCII kebab-case slugs: `<continent>/<country>/<province-or-state>/<city>/<district>`
+   - Chinese districts SHOULD include the official 6-digit GB/T 2260 `adcode` in `manifest.json` (e.g., `"330106"` for 西湖区).
+
+## Step-by-Step Procedure
+
+### 1. Define Region Metadata & Coordinate Anchor
+Determine:
+- **WGS84 Bounding Box (`bounds`)**: `[west, south, east, north]` in decimal degrees (`EPSG:4326`).
+  - Keep a single inline block within ~10 km × 15 km so total GLB size stays under the **25 MB** GitHub Pages budget; split larger cities by district.
+- **ENU Local Origin (`origin`)**: `{ "lon": <centerLon>, "lat": <centerLat>, "altM": 0 }`.
+  - Every `.glb` file in this block MUST use right-handed Y-up meters relative to `origin` (`+X` East, `+Y` Up, `-Z` North).
+- **Gameplay Spawn Points (`spawnPoints`)**: Define at least 4 scenario anchors in `manifest.json`:
+  - `overview`: Scenic high-altitude 3D map camera viewpoint
+  - `drone`: Urban skyline corridor suitable for FPV drone flight
+  - `drive`: Arterial avenue intersection for street/open-world driving
+  - `rafting`: Major river, lake, or canal starting point for boat/kayak navigation
+
+### 2. Create Standard Directory Tree
+Create:
+```text
+<region-path>/
+├── manifest.json
+├── terrain/
+├── water/
+├── roads/
+├── buildings/
+├── landmarks/
+│   └── registry.json
+└── building/
+    └── index.json
+```
+
+### 3. Populate Base Geometry (Zero-Token Pipeline)
+Follow the **`build-terrain-and-lod2`** skill (`.agent/skills/build-terrain-and-lod2/SKILL.md`) to compile:
+- `terrain/terrain-low.glb` and `terrain/terrain-mid.glb`
+- `water/water.glb`
+- `roads/roads.glb`
+- `buildings/low.glb` (LOD1) and `buildings/mid.glb` (LOD2)
+
+### 4. Register Hero Landmarks (Optional / Incremental)
+Follow **`craft-landmark-lod3`** (`.agent/skills/craft-landmark-lod3/SKILL.md`) to add 1–5 iconic landmarks in `landmarks/` and reference them in `landmarks/registry.json`.
+
+### 5. Sync Catalog & Run Automated QA
+```bash
+node pipeline/sync_catalog.mjs
+node pipeline/validate_region.mjs <region-path>
+```
+If the region is hosted in a separate GitHub Org repository, follow `docs/SUBMODULE_FEDERATION.md` to mount it as a Git Submodule or federated `baseUrl`.
+
+## Output Expectations
+- Passing `node pipeline/validate_region.mjs <region-path>` (exit code `0`)
+- Updated `catalog.json` and parent city `index.json`
+- Full `license` & `attribution` fields with **zero NC / proprietary data**.

@@ -1,0 +1,106 @@
+# TheWorld — 架构设计 (Architecture Design)
+
+> **目标**：按全球行政区划组织开源、标准、可按区块按需加载的 3D 地表与低/中/高三级（LOD1 / LOD2 / LOD3）城市建筑资产，通过 **GitHub Pages + Git Submodule 联邦架构** 直接面向 Three.js WebApp、开放世界游戏（GTA）、飞行模拟、无人机 FPV 穿越、WebXR 虚拟现实与水上漂流等实时三维场景提供零后端静态分发。
+
+---
+
+## 1. 核心设计原则
+
+1. **行政区划即命名空间（Admin Hierarchy as URL Namespace）**
+   - 目录路径直接映射全球自然地理与行政层级：`<continent>/<country>/<province-or-state>/<city>/<district>/`。
+   - 示例：杭州萧山区 → `asia/china/zhejiang/hangzhou/xiaoshan/`。
+   - 每个行政区块是一个**自包含（Self-Contained）的静态资产包**，包含完整的 `manifest.json`、3D 地表、水系、路网、低/中/高建筑模型与地标注册表。
+2. **局部 ENU 米制坐标系 + WGS84 锚点（Zero Float32 Jitter）**
+   - 浏览器 WebGL / Three.js 的顶点精度为 32 位浮点（`Float32`），直接使用地心 ECEF 坐标（~6.37×10⁶ m）会导致数米级抖动（Jitter）。
+   - **规范**：每个行政区块在 `manifest.json` 中定义唯一的 `origin: { lon, lat, altM, crs: "EPSG:4326", verticalDatum: "EGM2008" }`，区块内所有 `.glb` 几何均以该锚点为原点的 **右手 Y-up 局部 ENU 坐标系（单位：米）** 存储：
+     - `+X` = 东（East，米）
+     - `+Y` = 上（Up，海拔/高程，米）
+     - `-Z` = 北（North，米，即 `+Z` = 南，完全契合 Three.js 右手系！）
+   - 跨区块无缝拼接时，SDK 自动按各区块 `origin` 的 WGS84 差值计算相对 ENU 偏移矩阵，支持**任意相邻行政区无接缝动态流式加载**（例如同时加载 `xiaoshan` + `binjiang` + `xihu` + `shangcheng`）。
+3. **三层模型分层（Low / Mid / High）与“95% 零 Token + 5% 地标精模”生产方法论**
+   - 避免对海量常规建筑消耗 LLM Token 或昂贵人工建模：
+     - **Low（LOD1 · 远景/飞行体块）**：合并批次（Merged Mesh）+ 真实/DSM 反推高度 + 顶点着色，极少 Draw Call（≤ 2），专为飞行模拟、大范围鸟瞰和远距离 LOD 剔除优化。
+     - **Mid（LOD2 · 城市街景程序化模型）**：纯离线确定性脚本（0 LLM Token）按建筑类型（高层公寓、写字楼、商业综合体、工业厂房、公共建筑）生成裙房、屋顶女儿墙/坡顶、分层立面 UV / 顶点属性，供 Three.js 程序化玻璃幕墙/夜景灯窗 Shader 实时渲染，并**自动剔除已有 High 精模的底面轮廓**（防重影与 Z-fighting）。
+     - **High（LOD3 · 英雄地标精模）**：由人类贡献者或 AI Agent（配合 Blender / Sculta / 参数化脚本 / 开源精模）重点精雕的城市地标（如杭州奥体“大莲花”、杭州之门、萧山行政中心、跨江大桥、湘湖水利枢纽），以独立 `.glb` 存放在 `landmarks/`，由 `landmarks/registry.json` 按 WGS84/ENU 精确锚定并声明所替代的 OSM `osm_id` 列表。
+4. **3D 地表分层解耦（Terrain + Water + Roads）**
+   - 摒弃“27m 低清像素马赛克直接贴图”的传统 GIS 丑陋做法：
+     - `terrain/terrain-low.glb` & `terrain/terrain-mid.glb`：基于 Copernicus 30m DSM 构建真实起伏三角网，融合平滑坡度光照与地形高程梯度色（告别生硬像素锯齿），并提供海平面与山脊细节。
+     - `water/water.glb`：独立水体多边形 3D 网格（钱塘江、湘湖、运河河道），让 Three.js/游戏引擎直接挂接动态波纹法线、镜面反射和浮力/漂流物理碰撞面。
+     - `roads/roads.glb`：分级道路 3D 带状几何（高速/高架/主干道/次干道/桥梁抬升），供开放世界车流寻路、街景驾车（GTA）与夜间流光 Shader 复用。
+
+---
+
+## 2. 仓库与目录结构
+
+```text
+theworld/
+├── index.html                        # GitHub Pages 首页（项目介绍 + 实时 Three.js 杭州 3D 体验台 + 贡献入口）
+├── viewer.html                       # 全屏 3D 地图/游戏沙盒（支持 ?region=...&lod=...&mode=...）
+├── catalog.json                      # 全球区块总目录（支持内联目录、Git Submodule 与外部联邦 baseUrl）
+├── sdk/
+│   └── theworld-three.mjs            # 零依赖 Three.js 区块按需加载 SDK
+├── schemas/                          # JSON Schema 规范（catalog / region-manifest / landmark-registry）
+├── pipeline/                         # 零 Token 离线构建与自动质检流水线（Python + Node）
+├── .agent/skills/                    # 面向全球贡献者与多 AI Agent 协作的标准 Skill 库
+├── docs/                             # 架构 / 技术选型 / 数据源与合规 / 验收标准 / Submodule 联邦指南
+└── <continent>/<country>/<province>/<city>/<district>/
+    ├── manifest.json                 # 区块元数据、WGS84 锚点、包围盒、三档 LOD 清单、许可溯源
+    ├── terrain/
+    │   ├── terrain-low.glb
+    │   └── terrain-mid.glb
+    ├── water/water.glb
+    ├── roads/roads.glb
+    ├── buildings/
+    │   ├── low.glb                   # LOD1（全区建筑体块）
+    │   └── mid.glb                   # LOD2（程序化建筑细节 + 地标挖洞）
+    ├── landmarks/
+    │   ├── registry.json             # LOD3 精模坐标、朝向、缩放、替换的 OSM ID 与作者署名
+    │   └── <landmark-id>.glb         # 独立高精地标模型
+    └── building/                     # 本行政区已 3D 化建筑溯源与质量考证台账（随区块/Submodule 自包含）
+        ├── index.json                # 本行政区已 3D 化建筑总索引
+        ├── <landmark-id>.json        # 单栋 LoD3 原型考证、材质槽、夜景灯效与 GLB SHA-256
+        └── batch-lod2-buildings.json # 本区块批量建筑数据源与高度推断溯源档案
+```
+
+---
+
+## 3. GitHub Org + Git Submodule 联邦扩容架构
+
+当项目从“杭州萧山”扩展到“全杭州 → 长三角 → 全国 → 全球”时，单一 Git 仓库与单个 GitHub Pages 站点（官方建议 ≤ 1 GB，单文件 ≤ 100 MB）必然触达上限。**TheWorld 从第一天就原生支持三级平滑扩容**：
+
+```mermaid
+flowchart TD
+    Root["GitHub Org: theworld-3d / theworld (主仓库 + GitHub Pages 门户)"]
+    Catalog["catalog.json (统一区块索引与路由表)"]
+    Inline["模式 A: 内联区块\n小型示范区直接存于主仓\nasia/china/zhejiang/hangzhou/xiaoshan"]
+    Submod["模式 B: Git Submodule 挂载\n独立区县子仓作为 submodule 挂载\nGitHub Actions checkout submodules: recursive"]
+    Fed["模式 C: 联邦独立 Pages / CDN\n超大城市子仓独立发布 GitHub Pages 或 R2\ncatalog.json 配置外部 baseUrl 跨域直连"]
+    SDK["sdk/theworld-three.mjs\n透明解析相对路径与联邦 baseUrl"]
+
+    Root --> Catalog
+    Catalog --> Inline
+    Catalog --> Submod
+    Catalog --> Fed
+    Inline --> SDK
+    Submod --> SDK
+    Fed --> SDK
+```
+
+- **模式 A（起步期）**：示范区块直接放在主仓（如当前 `asia/china/zhejiang/hangzhou/xiaoshan`）。
+- **模式 B（成长期 · Git Submodule）**：按区县或城市在 GitHub Org 下建独立仓库（如 `theworld-org/region-cn-330106-xihu`），通过 `git submodule add` 挂载到主仓对应行政路径，各地区维护团队拥有独立 PR 审核权和发布节奏；主仓 GitHub Actions 部署 Pages 时开启 `submodules: recursive` 自动合流。
+- **模式 C（全球规模 · 联邦分发）**：当总资产超过 GitHub Pages 单站 1 GB 上限时，子仓各自开启独立的 GitHub Pages（天然支持 HTTPS + CORS `Access-Control-Allow-Origin: *`）或对象存储镜像，主仓 `catalog.json` 只需为该区块声明 `"baseUrl": "https://<org>.github.io/region-cn-330106-xihu/"`。业务方的 `loadRegion()` 代码**一行都不用改**！
+
+详尽操作手册见 [SUBMODULE_FEDERATION.md](./SUBMODULE_FEDERATION.md)。
+
+---
+
+## 4. 面向六大三维应用场景的数据契约
+
+| 应用场景 | 推荐加载组合 | 关键数据能力 |
+| :--- | :--- | :--- |
+| **Web 3D 地图 / 数字孪生** | `terrain:mid` + `water` + `roads` + `buildings:mid` + `landmarks:high` | WGS84 ↔ ENU 双向坐标转换、点击拾取、动态主题（日间/暗夜科技） |
+| **开放世界游戏（GTA 类）** | 近区 `buildings:mid` + `landmarks:high` + `roads`，远区 `buildings:low` | `roads.glb` 道路网格碰撞与寻路骨架、建筑包围盒物理碰撞、按区块流式卸载 |
+| **飞行模拟（Flight Sim）** | 全区 `terrain:low` + `buildings:low`，机场/城市核心 `landmarks:high` | 低 Draw Call 广域视野（10+ km）、真实海拔高程（EGM2008）与山体地形 |
+| **无人机穿越（FPV Drone）** | `terrain:mid` + `buildings:mid` + `landmarks:high` + `roads` | 真实建筑净空/楼间距、跨江大桥桥洞与塔架穿行空间、真实楼高遮挡 |
+| **虚拟现实（WebXR / VR）** | `terrain:mid` + `buildings:mid` + `landmarks:high`（按视距裁剪） | 1:1 真实米制单位（1 Three.js unit = 1 meter）、稳定 72/90 FPS 预算控制 |
+| **水上漂流 / 航运模拟** | `terrain:mid` + `water` + 沿岸 `buildings:mid` + 桥梁 `landmarks:high` | `water.glb` 独立水域表面（钱塘江、湘湖、内河运河）与沿岸地形高程衔接 |

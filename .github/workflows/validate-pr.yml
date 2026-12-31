@@ -1,0 +1,22 @@
+name: Validate Contributed Regions & Landmarks
+
+on:
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  qa-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run TheWorld Region QA Gate
+        run: node pipeline/validate_region.mjs

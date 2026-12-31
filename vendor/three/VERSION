@@ -1,0 +1,5 @@
+three 0.181.2
+Source: https://www.npmjs.com/package/three/v/0.181.2
+Upstream: https://github.com/mrdoob/three.js
+License: MIT (LICENSE)
+GLTFLoader and BufferGeometryUtils bare imports changed to local relative paths.

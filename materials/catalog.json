@@ -1,0 +1,402 @@
+{
+  "schemaVersion": "theworld.materials/v1",
+  "title": "TheWorld Universal Shared PBR Material Library",
+  "license": "CC0-1.0",
+  "channels": {
+    "albedo": "sRGB BaseColor RGBA",
+    "normal": "OpenGL Tangent-Space Normal (+Y)",
+    "orm": "glTF 2.0 Occlusion (R) + Roughness (G) + Metallic (B)",
+    "emissive": "sRGB Interior / Architectural Emissive"
+  },
+  "totalBytes": 3683750,
+  "materials": [
+    {
+      "id": "mat_glass_curtain_sky",
+      "name": "现代超高层冷蓝 Low-E 玻璃幕墙",
+      "nameEn": "Sky-Blue Low-E Glass Curtain Wall",
+      "category": "facade",
+      "uvScaleMeters": [
+        12.0,
+        16.0
+      ],
+      "megascansHint": "Glass_Curtain_Wall_Modern_LowE",
+      "files": {
+        "albedo": "materials/mat_glass_curtain_sky/albedo.png",
+        "normal": "materials/mat_glass_curtain_sky/normal.png",
+        "orm": "materials/mat_glass_curtain_sky/orm.png",
+        "emissive": "materials/mat_glass_curtain_sky/emissive.png"
+      },
+      "bytes": 138587
+    },
+    {
+      "id": "mat_glass_curtain_teal",
+      "name": "地标总部青灰钢化玻璃幕墙",
+      "nameEn": "Teal-Slate Tempered Curtain Wall",
+      "category": "facade",
+      "uvScaleMeters": [
+        12.0,
+        16.0
+      ],
+      "megascansHint": "Glass_Facade_Corporate_Teal",
+      "files": {
+        "albedo": "materials/mat_glass_curtain_teal/albedo.png",
+        "normal": "materials/mat_glass_curtain_teal/normal.png",
+        "orm": "materials/mat_glass_curtain_teal/orm.png",
+        "emissive": "materials/mat_glass_curtain_teal/emissive.png"
+      },
+      "bytes": 99502
+    },
+    {
+      "id": "mat_glass_curtain_gold",
+      "name": "金融中心琥珀香槟金玻璃幕墙",
+      "nameEn": "Champagne-Bronze Financial HQ Curtain Wall",
+      "category": "facade",
+      "uvScaleMeters": [
+        12.0,
+        16.0
+      ],
+      "megascansHint": "Glass_Facade_Champagne_Bronze",
+      "files": {
+        "albedo": "materials/mat_glass_curtain_gold/albedo.png",
+        "normal": "materials/mat_glass_curtain_gold/normal.png",
+        "orm": "materials/mat_glass_curtain_gold/orm.png",
+        "emissive": "materials/mat_glass_curtain_gold/emissive.png"
+      },
+      "bytes": 126574
+    },
+    {
+      "id": "mat_glass_curtain_charcoal",
+      "name": "科创总部深曜黑铝板玻璃幕墙",
+      "nameEn": "Obsidian-Charcoal Tech HQ Curtain Wall",
+      "category": "facade",
+      "uvScaleMeters": [
+        14.0,
+        16.0
+      ],
+      "megascansHint": "Glass_Facade_Dark_Anodized",
+      "files": {
+        "albedo": "materials/mat_glass_curtain_charcoal/albedo.png",
+        "normal": "materials/mat_glass_curtain_charcoal/normal.png",
+        "orm": "materials/mat_glass_curtain_charcoal/orm.png",
+        "emissive": "materials/mat_glass_curtain_charcoal/emissive.png"
+      },
+      "bytes": 92189
+    },
+    {
+      "id": "mat_facade_office_stone",
+      "name": "暖白石材商务办公立面",
+      "nameEn": "Warm Stone Commercial Office Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        16.0,
+        16.0
+      ],
+      "megascansHint": "Limestone_Office_Facade_Trim",
+      "files": {
+        "albedo": "materials/mat_facade_office_stone/albedo.png",
+        "normal": "materials/mat_facade_office_stone/normal.png",
+        "orm": "materials/mat_facade_office_stone/orm.png",
+        "emissive": "materials/mat_facade_office_stone/emissive.png"
+      },
+      "bytes": 135935
+    },
+    {
+      "id": "mat_facade_residential_modern",
+      "name": "现代高层公寓暖灰立面",
+      "nameEn": "Modern High-Rise Residential Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        16.0,
+        12.8
+      ],
+      "megascansHint": "Precast_Concrete_Apartment_Facade",
+      "files": {
+        "albedo": "materials/mat_facade_residential_modern/albedo.png",
+        "normal": "materials/mat_facade_residential_modern/normal.png",
+        "orm": "materials/mat_facade_residential_modern/orm.png",
+        "emissive": "materials/mat_facade_residential_modern/emissive.png"
+      },
+      "bytes": 130265
+    },
+    {
+      "id": "mat_facade_residential_warm",
+      "name": "社区住宅与学院米白陶土立面",
+      "nameEn": "Cream-Terracotta Residential Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        16.0,
+        12.8
+      ],
+      "megascansHint": "Stucco_Warm_Apartment_Trim",
+      "files": {
+        "albedo": "materials/mat_facade_residential_warm/albedo.png",
+        "normal": "materials/mat_facade_residential_warm/normal.png",
+        "orm": "materials/mat_facade_residential_warm/orm.png",
+        "emissive": "materials/mat_facade_residential_warm/emissive.png"
+      },
+      "bytes": 126528
+    },
+    {
+      "id": "mat_facade_residential_balcony",
+      "name": "现代高层商品房宽景玻璃阳台立面",
+      "nameEn": "Modern Apartment Recessed Glass Balcony Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        15.0,
+        12.8
+      ],
+      "megascansHint": "Apartment_Glass_Balcony_Modern",
+      "files": {
+        "albedo": "materials/mat_facade_residential_balcony/albedo.png",
+        "normal": "materials/mat_facade_residential_balcony/normal.png",
+        "orm": "materials/mat_facade_residential_balcony/orm.png",
+        "emissive": "materials/mat_facade_residential_balcony/emissive.png"
+      },
+      "bytes": 125573
+    },
+    {
+      "id": "mat_facade_brick_academic",
+      "name": "学院红陶砖与灰白石材腰线立面",
+      "nameEn": "Academic Terracotta Brick & Stone Trim Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        16.0,
+        14.4
+      ],
+      "megascansHint": "Brick_Terracotta_Academic_Facade",
+      "files": {
+        "albedo": "materials/mat_facade_brick_academic/albedo.png",
+        "normal": "materials/mat_facade_brick_academic/normal.png",
+        "orm": "materials/mat_facade_brick_academic/orm.png",
+        "emissive": "materials/mat_facade_brick_academic/emissive.png"
+      },
+      "bytes": 113163
+    },
+    {
+      "id": "mat_facade_industrial_metal",
+      "name": "智造园区/轨交场段压型银灰金属立面",
+      "nameEn": "Tech-Industrial Corrugated Metal & Clerestory Facade",
+      "category": "facade",
+      "uvScaleMeters": [
+        20.0,
+        10.0
+      ],
+      "megascansHint": "Corrugated_Steel_Industrial_Siding",
+      "files": {
+        "albedo": "materials/mat_facade_industrial_metal/albedo.png",
+        "normal": "materials/mat_facade_industrial_metal/normal.png",
+        "orm": "materials/mat_facade_industrial_metal/orm.png",
+        "emissive": "materials/mat_facade_industrial_metal/emissive.png"
+      },
+      "bytes": 93117
+    },
+    {
+      "id": "mat_facade_jiangnan_whitewall",
+      "name": "江南粉墙黛瓦白灰墙与花格木窗立面",
+      "nameEn": "Jiangnan Whitewashed Wall & Timber Lattice Windows",
+      "category": "facade",
+      "uvScaleMeters": [
+        10.0,
+        7.2
+      ],
+      "megascansHint": "Chinese_Whitewashed_Plaster_Timber_Window",
+      "files": {
+        "albedo": "materials/mat_facade_jiangnan_whitewall/albedo.png",
+        "normal": "materials/mat_facade_jiangnan_whitewall/normal.png",
+        "orm": "materials/mat_facade_jiangnan_whitewall/orm.png",
+        "emissive": "materials/mat_facade_jiangnan_whitewall/emissive.png"
+      },
+      "bytes": 125418
+    },
+    {
+      "id": "mat_facade_retail_podium",
+      "name": "街景首层商业裙房落地橱窗",
+      "nameEn": "Ground-Floor Retail Storefront Arcade",
+      "category": "podium",
+      "uvScaleMeters": [
+        16.0,
+        5.2
+      ],
+      "megascansHint": "Commercial_Storefront_Granite_Glass",
+      "files": {
+        "albedo": "materials/mat_facade_retail_podium/albedo.png",
+        "normal": "materials/mat_facade_retail_podium/normal.png",
+        "orm": "materials/mat_facade_retail_podium/orm.png",
+        "emissive": "materials/mat_facade_retail_podium/emissive.png"
+      },
+      "bytes": 100500
+    },
+    {
+      "id": "mat_glass_clear_structural",
+      "name": "高模专用纯反射建筑玻璃（无假框线）",
+      "nameEn": "Clear Architectural Reflective Glass (3D-Mullioned)",
+      "category": "glass",
+      "uvScaleMeters": [
+        4.0,
+        4.0
+      ],
+      "megascansHint": "Architectural_Glass_LowE_Clear",
+      "files": {
+        "albedo": "materials/mat_glass_clear_structural/albedo.png",
+        "normal": "materials/mat_glass_clear_structural/normal.png",
+        "orm": "materials/mat_glass_clear_structural/orm.png",
+        "emissive": "materials/mat_glass_clear_structural/emissive.png"
+      },
+      "bytes": 9428
+    },
+    {
+      "id": "mat_stone_travertine_warm",
+      "name": "微缝米白干挂洞石 / 政务花岗岩",
+      "nameEn": "Honed Warm Travertine Ashlar Stone",
+      "category": "stone",
+      "uvScaleMeters": [
+        6.0,
+        6.0
+      ],
+      "megascansHint": "Travertine_Honed_Blocks_Warm",
+      "files": {
+        "albedo": "materials/mat_stone_travertine_warm/albedo.png",
+        "normal": "materials/mat_stone_travertine_warm/normal.png",
+        "orm": "materials/mat_stone_travertine_warm/orm.png"
+      },
+      "bytes": 267608
+    },
+    {
+      "id": "mat_stone_granite_plaza",
+      "name": "城市广场浅灰火烧面花岗岩铺装",
+      "nameEn": "Flamed Light-Grey Plaza Granite Pavers",
+      "category": "stone",
+      "uvScaleMeters": [
+        4.0,
+        4.0
+      ],
+      "megascansHint": "Granite_Plaza_Pavers_Grey",
+      "files": {
+        "albedo": "materials/mat_stone_granite_plaza/albedo.png",
+        "normal": "materials/mat_stone_granite_plaza/normal.png",
+        "orm": "materials/mat_stone_granite_plaza/orm.png"
+      },
+      "bytes": 270553
+    },
+    {
+      "id": "mat_concrete_architectural",
+      "name": "清水建筑混凝土（桥墩/女儿墙/基座）",
+      "nameEn": "Board-Formed Architectural Concrete",
+      "category": "concrete",
+      "uvScaleMeters": [
+        6.0,
+        6.0
+      ],
+      "megascansHint": "Architectural_Concrete_Smooth",
+      "files": {
+        "albedo": "materials/mat_concrete_architectural/albedo.png",
+        "normal": "materials/mat_concrete_architectural/normal.png",
+        "orm": "materials/mat_concrete_architectural/orm.png"
+      },
+      "bytes": 235900
+    },
+    {
+      "id": "mat_metal_anodized_silver",
+      "name": "阳极氧化拉丝银铝（窗梃/外骨骼斜撑/钢梁）",
+      "nameEn": "Brushed Anodized Silver Aluminum",
+      "category": "metal",
+      "uvScaleMeters": [
+        4.0,
+        4.0
+      ],
+      "megascansHint": "Aluminum_Anodized_Brushed",
+      "files": {
+        "albedo": "materials/mat_metal_anodized_silver/albedo.png",
+        "normal": "materials/mat_metal_anodized_silver/normal.png",
+        "orm": "materials/mat_metal_anodized_silver/orm.png"
+      },
+      "bytes": 61280
+    },
+    {
+      "id": "mat_metal_champagne_bronze",
+      "name": "香槟金 / 古铜拉丝金属（G20柱廊/檐口/宝顶）",
+      "nameEn": "Brushed Champagne Gold & Architectural Bronze",
+      "category": "metal",
+      "uvScaleMeters": [
+        4.0,
+        4.0
+      ],
+      "megascansHint": "Bronze_Architectural_Brushed",
+      "files": {
+        "albedo": "materials/mat_metal_champagne_bronze/albedo.png",
+        "normal": "materials/mat_metal_champagne_bronze/normal.png",
+        "orm": "materials/mat_metal_champagne_bronze/orm.png"
+      },
+      "bytes": 52583
+    },
+    {
+      "id": "mat_shell_ptfe_perforated",
+      "name": "奥体莲花白色 PTFE 膜与菱形钢网壳",
+      "nameEn": "Stadium PTFE Membrane & Diagrid Shell",
+      "category": "shell",
+      "uvScaleMeters": [
+        8.0,
+        8.0
+      ],
+      "megascansHint": "PTFE_Architectural_Membrane_White",
+      "files": {
+        "albedo": "materials/mat_shell_ptfe_perforated/albedo.png",
+        "normal": "materials/mat_shell_ptfe_perforated/normal.png",
+        "orm": "materials/mat_shell_ptfe_perforated/orm.png",
+        "emissive": "materials/mat_shell_ptfe_perforated/emissive.png"
+      },
+      "bytes": 177002
+    },
+    {
+      "id": "mat_roof_clay_tile_jiangnan",
+      "name": "江南古建立体小青瓦屋面",
+      "nameEn": "Jiangnan Grey-Blue Clay Roof Tiles",
+      "category": "roof",
+      "uvScaleMeters": [
+        2.4,
+        2.4
+      ],
+      "megascansHint": "Chinese_Clay_Roof_Tiles_Dark",
+      "files": {
+        "albedo": "materials/mat_roof_clay_tile_jiangnan/albedo.png",
+        "normal": "materials/mat_roof_clay_tile_jiangnan/normal.png",
+        "orm": "materials/mat_roof_clay_tile_jiangnan/orm.png"
+      },
+      "bytes": 352344
+    },
+    {
+      "id": "mat_asphalt_road_lanes",
+      "name": "细骨料沥青主干道与标线",
+      "nameEn": "Fine-Aggregate Highway Asphalt & Markings",
+      "category": "road",
+      "uvScaleMeters": [
+        28.0,
+        24.0
+      ],
+      "megascansHint": "Asphalt_Highway_Fresh_Lanes",
+      "files": {
+        "albedo": "materials/mat_asphalt_road_lanes/albedo.png",
+        "normal": "materials/mat_asphalt_road_lanes/normal.png",
+        "orm": "materials/mat_asphalt_road_lanes/orm.png"
+      },
+      "bytes": 601082
+    },
+    {
+      "id": "mat_foliage_canopy_lush",
+      "name": "江南樟树与广场行道树冠叶簇",
+      "nameEn": "Camphor Boulevard Tree Canopy Foliage",
+      "category": "foliage",
+      "uvScaleMeters": [
+        2.0,
+        2.0
+      ],
+      "megascansHint": "Broadleaf_Canopy_Dense",
+      "files": {
+        "albedo": "materials/mat_foliage_canopy_lush/albedo.png",
+        "normal": "materials/mat_foliage_canopy_lush/normal.png",
+        "orm": "materials/mat_foliage_canopy_lush/orm.png"
+      },
+      "bytes": 248619
+    }
+  ]
+}

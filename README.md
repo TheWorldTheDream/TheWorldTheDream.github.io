@@ -1,0 +1,112 @@
+# TheWorld 🌍 — 山河入图，万城共生 (Open 3D World Commons)
+
+> **在线门户 (GitHub Pages)**：<https://theworldthedream.github.io/>  
+> **组织主页**：<https://github.com/TheWorldTheDream> · **杭州城市子仓 (Submodule)**：<https://github.com/TheWorldTheDream/asia-china-zhejiang-hangzhou>
+
+依循行政区划与 Git Submodule 城市联邦共建的开源三维数字世界：融合 **Three.js r181 WebGPU + TSL 物理级光影与平面水面反射**、**22 套世界米制四通道通用 PBR 材质母库**、**开放世界街头漫步 / 江轮甲板观景 / 低空穿越多场景交互**，并原生直出 **Unreal Engine 5**、**Unity** 与 **OGC 3D Tiles 1.1**。
+
+---
+
+## 核心特性 (Highlights)
+
+- **行政区划即 URL（按区块按需加载）**：目录层级直映全球地理区划 `<continent>/<country>/<province>/<city>/<district>/`（首发示范区：`asia/china/zhejiang/hangzhou/xiaoshan` 杭州萧山）。
+- **16 套全局共享 4 通道 PBR 建筑材质库 (`/materials/` + `docs/MATERIAL_SPEC.md`)**：
+  - 全部采用物理米制 Trim Sheet（`albedo.png` + `normal.png` + `orm.png` + 夜景 `emissive.png`，全库仅 `2.83 MB`，CC0 许可），跨区块相对 URI 零拷贝共享，导入 UE5 / Unity 可一键替换为 Quixel Megascans 母材质。
+  - **严禁高饱和“二维码彩色小方格窗户贴图”**：高模（LoD3）真三维窗扇与玻璃穹顶统一绑定纯反射 `mat_glass_clear_structural`，立面凹凸由真 3D 几何（0.5m 内凹窗龛、竖梃、柱廊、台阶）配合实时软阴影呈现。
+- **日 / 暮 / 夜三态光照 + 4 种动态城市夜景灯效**：
+  - 原生支持 **晴空实景 (`day`)**、**蓝调暮色 (`dusk`)**、**璀璨夜景 (`night`)**；
+  - 夜景下内置 **钱江灯光秀 (`asian_games`)**、**日常内透 (`daily`)**、**盛典流金 (`golden_gala`)**、**赛博脉冲 (`cyber_pulse`)** 四种实时灯效切换。
+- **各行政区块自包含 `building/` 建筑 3D 化溯源与原型质量审计台账**：
+  - 每个行政区划目录下的 `building/`（如 [`asia/china/zhejiang/hangzhou/xiaoshan/building/index.json`](./asia/china/zhejiang/hangzhou/xiaoshan/building/index.json) 与 `building/*.json`）随区块自包含记录每座 LoD3 地标及每批 LoD2 建筑的真实坐标、建筑设计原型考证清单（如 SOM 310m 杭州之门结构特征核验）、三角面数、引用材质 ID、夜景灯效、开源许可与 **GLB SHA-256 哈希**，拆分为 Git Submodule 时天然随子仓自治，由 `npm run validate` 强制比对。
+- **低 / 中 / 高三级模型（LoD1 / LoD2 / LoD3）+ 3D 地表解耦**：
+  - **95% 零 LLM Token 确定性批量构建 + 5% 核心地标 GTA 级精模**：数秒离线编译全区地形、水系、路网与建筑，地标位置自动挖洞防重影。
+- **面向未来的 GitHub Org + Git Submodule 联邦扩容**：支持内联区块、Git Submodule 子仓自动合流（`.github/workflows/pages.yml` 已配置 `submodules: recursive`），以及突破 1 GB 上限的跨站联邦 `baseUrl` 透明加载。
+
+---
+
+## 首发示范区：杭州 · 萧山 (`asia/china/zhejiang/hangzhou/xiaoshan`)
+
+| 资产层 | 文件路径 | 说明 |
+| :--- | :--- | :--- |
+| **通用 PBR 材质库** | `materials/<material_id>/*.png` | **22 套 4 通道共享 PBR 材质**（3.51 MB，含冷蓝/青灰/香槟金/深曜黑四大幕墙、石材办公、宽景阳台商品房、暖灰/米白公寓、红砖学府、压型金属厂房、江南粉墙黛瓦、底商橱窗、纯透建筑玻璃、PTFE 膜、小青瓦等） |
+| **3D 地表（低 / 中）** | `terrain/terrain-low.glb` · `terrain/terrain-mid.glb` | 11.5 km × 12.2 km Copernicus 30m DSM 真实地形（含湘湖群山，最高 217.9m）与平滑地貌着色 |
+| **3D 水系** | `water/water.glb` | 钱塘江主江面、湘湖及 141 片实景水体/河道，支持动态波纹、夜景倒影与水上漂流 |
+| **3D 路网** | `roads/roads.glb` | 2,277 条高速/高架/主干道与跨江桥面沥青标线带状几何 |
+| **建筑低模 (LoD1)** | `buildings/low.glb` | 2,096 栋全区建筑合并批次（34.5k 面，1 Draw Call），专为飞行模拟与远景流式优化 |
+| **建筑中模 (LoD2 · 9 大实景风貌)** | `buildings/mid.glb` | 2,068 栋多元化城市建筑（17 个共享 PBR 批次：结合 `scout-building-references` 街景/语义映射与 WorldCover 地类，自动生成香槟金金融塔+夜景发光塔冠、科创深黑总部、大跨度白色场馆罩棚、商场采光天窗、阳台公寓、红砖学府、金属工业场段与江南粉墙黛瓦坡顶） |
+| **建筑高模 (LoD3 · GTA 街景级)** | `landmarks/*.glb` + `registry.json` | **7 座原型考证级精模地标（合计 221,462 三角面）**：<br>1. **杭州之门 · 世纪中心双塔**（51.4k 面，SOM 原型考证：64F 282m→310m 斜切展翅双塔、60m 中轴净空广场、22m 月洞门拱连桥、双曲马鞍面悬链线玻璃垂幕、竖向窗框线性 LED）<br>2. **萧山区行政中心与人民广场**（40.6k 面，全四周 0.5m 真内凹洞石窗龛、24 肋纯透玻璃穹顶、12 柱门厅旋转门、20 棵樟树与高杆灯）<br>3. **杭州奥体中心“大莲花”**（38.0k 面，55 片双曲面 PTFE 花瓣 + 完整三维管桁架、三层看台与 24 棵行道树）<br>4. **G20 杭州国际博览中心**（37.3k 面，真 3D 内凹玻璃展厅、42 根香槟金巨柱、外露钢梁波浪屋面与 44m 球形空中花园）<br>5. **湘湖城山阁与跨湖桥古建群**（23.7k 面，五孔镂空石拱桥、三重立体青瓦飞檐斗拱与宫灯）<br>6. **奥体网球中心“小莲花”**（17.3k 面，24+8 片螺旋开合桁架花瓣与环场步道树）<br>7. **钱塘江双层跨江斜拉大桥**（13.2k 面，126m 钻石双塔、80 根斜拉索、64 节双层钢桁梁与路灯） |
+| **本区建筑溯源台账** | `building/index.json` · `building/*.json` | 随行政区目录自包含：7 座 LoD3 建筑原型核验卡 + 2,096 栋批量建筑溯源档案（含 SHA-256 校验） |
+| **跨引擎直连清单** | `tileset.json` · `engine-manifest.json` | 标准 **OGC 3D Tiles 1.1**（Cesium for Unreal / Unity 直连 URL）与 Unity 米制 / UE5 厘米制变换矩阵 |
+
+---
+
+## 本地运行与预览（GitHub Pages 根站点）
+
+由于浏览器安全策略禁止 `file://` 加载 ES Modules 与 `.glb`，请在项目根目录启动任意静态服务器：
+
+```bash
+npm run dev
+# 或 python3 -m http.server 8090
+
+# 浏览器访问：
+# 首页 + 实时日夜灯效 3D 展示： http://localhost:8090/
+# 全屏夜景 FPV 沙盒：          http://localhost:8090/viewer.html?region=asia/china/zhejiang/hangzhou/xiaoshan&lod=high&mode=drone&theme=night&light=asian_games
+```
+
+---
+
+## Three.js 6 行代码快速接入（含动态夜景灯光秀）
+
+```javascript
+import { TheWorldClient } from './sdk/theworld-three.mjs';
+
+const client = new TheWorldClient({ baseUrl: 'https://theworldthedream.github.io/' });
+const xiaoshan = await client.loadRegion('asia/china/zhejiang/hangzhou/xiaoshan', {
+  lod: 'high',              // 'low' | 'mid' | 'high'
+  theme: 'night',           // 'night' | 'dusk' | 'day'
+  lightMode: 'asian_games', // 'asian_games' | 'daily' | 'golden_gala' | 'cyber_pulse'
+});
+scene.add(xiaoshan.group);
+// 在 requestAnimationFrame 循环中调用 xiaoshan.update(dt) 驱动水面波纹与钱江灯光秀色彩波浪
+```
+
+详见 [sdk/README.md](./sdk/README.md)。
+
+---
+
+## 文档索引 (Architecture & Governance)
+
+- [架构设计 (Architecture)](./docs/ARCHITECTURE.md) — 行政层级、ENU Y-up 米制坐标、低中高模型规范与六大应用场景契约
+- [通用共享 PBR 材质与开放世界高模规范 (Material Spec)](./docs/MATERIAL_SPEC.md) — 16 套 4 通道 PBR 材质标准、真三维立面规范、夜景灯效与反模式红线
+- [行政区块 `building/` 建筑溯源与审计规范](./docs/BUILDING_PROVENANCE.md) — 各行政区自包含单栋考证卡结构、原型核验清单与 SHA-256 一致性规则（示范区台账见 [`xiaoshan/building/`](./asia/china/zhejiang/hangzhou/xiaoshan/building/README.md)）
+- [Unreal Engine 5 & Unity 跨引擎接入指南](./docs/UNREAL_UNITY_EXPORT.md) — UE5 Nanite Python 导入器、Unity `TheWorldRegionLoader.cs` 与 Cesium 3D Tiles 1.1 URL 直连
+- [技术方案选型 (Tech Stack)](./docs/TECH_STACK.md) — Three.js + 共享 PBR glTF 2.0/GLB + 零 Token 离线流水线与 DSM 高度反推
+- [开源数据来源与许可红线 (Data Sources)](./docs/DATA_SOURCES.md) — OSM/Overture/Copernicus 合规白名单与禁止 `CC BY-NC` / 涉密数据红线
+- [资产验收标准 (Acceptance Criteria)](./docs/ACCEPTANCE_CRITERIA.md) — 文件体积、三角面数、Draw Call、真 3D 细节与溯源硬门禁
+- [GitHub Org 与 Submodule 联邦扩容指南](./docs/SUBMODULE_FEDERATION.md) — 当数据超过 GB 级时的分仓、子模块挂载与跨站联邦 `baseUrl` 实战
+
+---
+
+## 常用开发与质检命令
+
+```bash
+# 重新生成 16 套通用共享 4 通道 PBR 建筑材质库 (/materials)
+npm run build:materials
+
+# 重新生成杭州萧山 LoD1/LoD2 城区模型 + 7 座 GTA 级 LoD3 地标 + 跨引擎清单
+npm run build:xiaoshan
+npm run build:xiaoshan:landmarks
+npm run export:engines
+
+# 同步 /building 建筑溯源总账与全局行政区块 catalog.json
+npm run provenance:sync
+npm run catalog:sync
+
+# 运行全仓自动化 QA 验收门禁（GLB 头校验、面数/体积预算、/building SHA-256 溯源、许可合规）
+npm run validate
+```
+
+## 开源许可 (License)
+- 代码、SDK、构建与质检脚本、Agent Skills：**MIT License**（见 [LICENSE](./LICENSE)）。
+- 全局共享 PBR 材质库（`materials/`）：**CC0 1.0 Universal**。
+- 区域三维数据与地标模型遵循各自行政区目录下 `manifest.json`、`landmarks/registry.json` 与 `building/` 溯源卡声明的开放可商用许可（ODbL 1.0 / CC BY 4.0 / CC0 / MIT）。

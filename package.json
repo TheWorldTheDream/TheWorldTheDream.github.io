@@ -1,0 +1,17 @@
+{
+  "name": "theworld-3d-earth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source administrative-division 3D Earth & City asset commons (Terrain + Low/Mid/High GLB models) for Three.js web apps, open-world games, flight sims, FPV drones, VR, and river rafting.",
+  "scripts": {
+    "validate": "node pipeline/validate_region.mjs",
+    "catalog:sync": "node pipeline/sync_catalog.mjs",
+    "provenance:sync": "python3 pipeline/sync_building_provenance.py",
+    "scout:references": "python3 pipeline/scout_building_references.py --region-dir asia/china/zhejiang/hangzhou/xiaoshan --online",
+    "export:engines": "python3 pipeline/export_engine_package.py --region-dir asia/china/zhejiang/hangzhou/xiaoshan",
+    "dev": "python3 -m http.server 8090",
+    "build:materials": "python3 pipeline/build_material_library.py",
+    "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_landmarks.py --out-dir asia/china/zhejiang/hangzhou/xiaoshan/landmarks"
+  }
+}

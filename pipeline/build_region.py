@@ -1,0 +1,1609 @@
+#!/usr/bin/env python3
+"""Zero-LLM-Token Deterministic 3D Region Compiler for TheWorld.
+
+Compiles open geospatial data (OSM GeoJSON/ZIP + Copernicus 30m DSM + ESA WorldCover)
+into game- and Three.js-ready ENU Y-up glTF 2.0 Binary (.glb) layers:
+  - terrain/terrain-low.glb   (Flight sim / wide-area DEM mesh)
+  - terrain/terrain-mid.glb   (Detailed urban + hillside DSM mesh with smooth shading)
+  - water/water.glb           (Real river/lake/canal polygons for specular water & rafting)
+  - roads/roads.glb           (Hierarchical 3D road & overpass/bridge ribbons)
+  - buildings/low.glb         (LOD1 merged city massing with DSM height inference)
+  - buildings/mid.glb         (LOD2 procedural setbacks, roof parapets, sloped roofs,
+                               world-space facade UVs, & automatic landmark cutouts)
+  - manifest.json             (Complete region metadata, spawn points & attributions)
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import zipfile
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Tuple
+
+import numpy as np
+
+from gltf_util import MeshBuilder, write_glb
+
+RAD = math.pi / 180.0
+
+
+class LocalENU:
+    """Right-handed Y-up local tangent plane (meters): +X East, +Y Up, -Z North."""
+
+    def __init__(self, lon0: float, lat0: float, alt0: float = 0.0) -> None:
+        self.lon0 = float(lon0)
+        self.lat0 = float(lat0)
+        self.alt0 = float(alt0)
+        lat_r = self.lat0 * RAD
+        self.m_per_lat = 111132.92 - 559.82 * math.cos(2 * lat_r) + 1.175 * math.cos(4 * lat_r)
+        self.m_per_lon = 111412.84 * math.cos(lat_r) - 93.5 * math.cos(3 * lat_r)
+
+    def to_xz(self, lon: float, lat: float) -> Tuple[float, float]:
+        x = (lon - self.lon0) * self.m_per_lon
+        z = -(lat - self.lat0) * self.m_per_lat  # +Z south, -Z north
+        return x, z
+
+
+class RasterGrid:
+    def __init__(self, data: dict) -> None:
+        self.bounds = data["bounds"]  # [w, s, e, n]
+        self.w = int(data["width"])
+        self.h = int(data["height"])
+        self.nodata = data.get("nodata", -9999)
+        arr = np.asarray(data["values"], dtype=np.float32).reshape(self.h, self.w)
+        self.arr = arr
+
+    def sample(self, lon: float, lat: float, default: float = 0.0) -> float:
+        w, s, e, n = self.bounds
+        if lon < w or lon > e or lat < s or lat > n:
+            return default
+        fx = (lon - w) / (e - w) * self.w - 0.5
+        fy = (n - lat) / (n - s) * self.h - 0.5
+        fx = max(0.0, min(self.w - 1.001, fx))
+        fy = max(0.0, min(self.h - 1.001, fy))
+        i0, j0 = int(fx), int(fy)
+        i1, j1 = min(self.w - 1, i0 + 1), min(self.h - 1, j0 + 1)
+        tx, ty = fx - i0, fy - j0
+        v00, v10 = float(self.arr[j0, i0]), float(self.arr[j0, i1])
+        v01, v11 = float(self.arr[j1, i0]), float(self.arr[j1, i1])
+        vals = [v for v in (v00, v10, v01, v11) if v != self.nodata and math.isfinite(v)]
+        if len(vals) < 4:
+            return vals[0] if vals else default
+        return (1 - ty) * ((1 - tx) * v00 + tx * v10) + ty * ((1 - tx) * v01 + tx * v11)
+
+    def sample_nearest(self, lon: float, lat: float, default: int = 0) -> int:
+        w, s, e, n = self.bounds
+        if lon < w or lon > e or lat < s or lat > n:
+            return default
+        c = max(0, min(self.w - 1, int((lon - w) / (e - w) * self.w)))
+        r = max(0, min(self.h - 1, int((n - lat) / (n - s) * self.h)))
+        v = self.arr[r, c]
+        return int(v) if math.isfinite(v) and v != self.nodata else default
+
+
+def _box_blur(grid: np.ndarray, passes: int = 2) -> np.ndarray:
+    out = grid.astype(np.float32).copy()
+    for _ in range(passes):
+        p = np.pad(out, 1, mode="edge")
+        out = (
+            p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:]
+            + p[1:-1, :-2] + 2.0 * p[1:-1, 1:-1] + p[1:-1, 2:]
+            + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]
+        ) / 10.0
+    return out
+
+
+def compute_bare_ground(dem: RasterGrid, lc: Optional[RasterGrid]) -> np.ndarray:
+    """Estimate smooth bare-earth ground surface from DSM by damping urban rooftop spikes
+    while preserving Xianghu hills and true topographic relief."""
+    raw = dem.arr.copy()
+    valid = (raw != dem.nodata) & np.isfinite(raw)
+    med = float(np.median(raw[valid])) if np.any(valid) else 6.0
+    raw = np.where(valid, raw, med)
+
+    smooth = _box_blur(raw, passes=3)
+    # Local lower envelope approximates true bare ground under high-rise clusters
+    p = np.pad(smooth, 2, mode="edge")
+    stack = [
+        p[dy : dy + dem.h, dx : dx + dem.w]
+        for dy in (0, 2, 4)
+        for dx in (0, 2, 4)
+    ]
+    low_env = np.percentile(np.stack(stack, axis=0), 22, axis=0).astype(np.float32)
+
+    # On urban built-up flatlands (landcover == 50 and low_env < 22m), prefer bare-earth envelope
+    if lc is not None and lc.arr.shape == raw.shape:
+        is_urban = (lc.arr == 50) & (low_env < 26.0)
+        ground = np.where(is_urban, np.minimum(smooth, low_env + 1.5), smooth)
+        # Carve 3D terrain basins ONLY for wide open water bodies (Qiantang River & Xianghu Lake, 4-pass blur > 0.34).
+        # Narrow 1-pixel urban canals stay flush (>= 5.65m) and render via smooth vector ribbons — zero jagged trenches!
+        w_raw = (lc.arr == 80).astype(np.float32)
+        is_open_water = _box_blur(w_raw, passes=4) > 0.34
+        ground_land = np.maximum(np.where(is_open_water, 5.85, ground), 5.85)
+        w_smooth = _box_blur(is_open_water.astype(np.float32), passes=9)
+        ground = ground_land * (1.0 - w_smooth) + 0.95 * w_smooth
+    else:
+        ground = np.where(low_env < 26.0, np.minimum(smooth, low_env + 1.5), smooth)
+
+    return _box_blur(ground, passes=1)
+
+
+def _eval_extended_terrain_grid(
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    lc: Optional[RasterGrid],
+    core_cols: int,
+    core_rows: int,
+    skirt_rings: int = 14,
+):
+    """Evaluate a seamless 28km x 28km terrain & biome field: high-resolution DEM/WorldCover core
+    fused smoothly into a continuous Qiantang River corridor, opposite North-Bank plain, and distant West Lake hills."""
+    w, s, e, n = dem.bounds
+    core_lons = np.linspace(w, e, core_cols, dtype=np.float64)
+    core_lats = np.linspace(n, s, core_rows, dtype=np.float64)
+
+    # Smoothly expanding horizon skirt rings out to ~8.5km beyond DEM borders (eliminates all map-edge missing tiles!)
+    ring_steps_lon = np.cumsum(np.linspace(0.0014, 0.0115, skirt_rings))
+    ring_steps_lat = np.cumsum(np.linspace(0.0012, 0.0102, skirt_rings))
+    west_skirt = (w - ring_steps_lon)[::-1]
+    east_skirt = e + ring_steps_lon
+    north_skirt = (n + ring_steps_lat)[::-1]
+    south_skirt = s - ring_steps_lat
+
+    lons = np.concatenate([west_skirt, core_lons, east_skirt])
+    lats = np.concatenate([north_skirt, core_lats, south_skirt])
+    cols = len(lons)
+    rows = len(lats)
+
+    LON, LAT = np.meshgrid(lons, lats)
+    clon = np.clip(LON, w, e)
+    clat = np.clip(LAT, s, n)
+
+    gx = (clon - w) / (e - w) * (dem.w - 1)
+    gy = (n - clat) / (n - s) * (dem.h - 1)
+    ix = np.clip(gx.astype(np.int32), 0, dem.w - 2)
+    iy = np.clip(gy.astype(np.int32), 0, dem.h - 2)
+    fx = (gx - ix).astype(np.float32)
+    fy = (gy - iy).astype(np.float32)
+
+    h00 = ground_arr[iy, ix]
+    h10 = ground_arr[iy, ix + 1]
+    h01 = ground_arr[iy + 1, ix]
+    h11 = ground_arr[iy + 1, ix + 1]
+    h_dem = (1 - fy) * ((1 - fx) * h00 + fx * h10) + fy * ((1 - fx) * h01 + fx * h11)
+
+    tree_w = np.zeros((rows, cols), dtype=np.float32)
+    water_w = np.zeros((rows, cols), dtype=np.float32)
+    urban_w = np.zeros((rows, cols), dtype=np.float32)
+    crop_w = np.zeros((rows, cols), dtype=np.float32)
+    if lc is not None and lc.arr.shape == ground_arr.shape:
+        t_src = _box_blur((lc.arr == 10).astype(np.float32), passes=3)
+        w_src = _box_blur((_box_blur((lc.arr == 80).astype(np.float32), passes=4) > 0.34).astype(np.float32), passes=3)
+        u_src = _box_blur((lc.arr == 50).astype(np.float32), passes=3)
+        c_src = _box_blur(((lc.arr == 30) | (lc.arr == 40)).astype(np.float32), passes=3)
+        tree_w = t_src[iy, ix]
+        water_w = w_src[iy, ix]
+        urban_w = u_src[iy, ix]
+        crop_w = c_src[iy, ix]
+
+    # Smooth feathering factor (1.0 inside DEM core, 0.0 outside) so Qiantang River continues seamlessly to both horizons!
+    m_lon = 0.0032
+    m_lat = 0.0028
+    ax0 = np.clip((LON - (w - m_lon)) / (2.0 * m_lon), 0.0, 1.0)
+    ax1 = np.clip(((e + m_lon) - LON) / (2.0 * m_lon), 0.0, 1.0)
+    ay0 = np.clip((LAT - (s - m_lat)) / (2.0 * m_lat), 0.0, 1.0)
+    ay1 = np.clip(((n + m_lat) - LAT) / (2.0 * m_lat), 0.0, 1.0)
+    alpha_in = (ax0 * ax1 * ay0 * ay1).astype(np.float32)
+    alpha_in = alpha_in * alpha_in * (3.0 - 2.0 * alpha_in)
+
+    # Analytic SW->NE Qiantang River corridor aligned to the exact WorldCover shoreline (120.2140E at 30.2340N, width ~1.55km)
+    lon_riv = 120.2140 + (LAT - 30.2340) * 0.675 + 0.0018 * np.sin((LAT - 30.220) * 48.0)
+    riv_dist_norm = np.abs(LON - lon_riv) / 0.0081
+    riv_active = np.clip((LAT - 30.175) / 0.022, 0.0, 1.0)
+    riv_t = (np.clip((1.06 - riv_dist_norm) / 0.22, 0.0, 1.0) * riv_active).astype(np.float32)
+    riv_t = riv_t * riv_t * (3.0 - 2.0 * riv_t)
+
+    # Distant West Lake / Yuhang hills silhouette on the far northwest bank for realistic horizon depth
+    nw_hill = (
+        np.clip((120.172 - LON) / 0.045, 0.0, 1.0)
+        * np.clip((LAT - 30.215) / 0.045, 0.0, 1.0)
+        * (32.0 + 26.0 * np.sin(LON * 190.0) * np.cos(LAT * 210.0))
+    ).astype(np.float32)
+    h_land_out = np.maximum(h_dem, 5.95) * 0.65 + 6.15 * 0.35 + np.maximum(0.0, nw_hill)
+    h_out = h_land_out * (1.0 - riv_t) + 1.20 * riv_t
+
+    heights = (h_dem * alpha_in + h_out * (1.0 - alpha_in)).astype(np.float32)
+    water_w = water_w * alpha_in + riv_t * (1.0 - alpha_in)
+    urban_w = urban_w * alpha_in + (1.0 - riv_t) * 0.55 * (1.0 - alpha_in)
+    tree_w = tree_w * alpha_in + np.clip(nw_hill / 28.0, 0.15, 0.85) * (1.0 - riv_t) * (1.0 - alpha_in)
+
+    return lons, lats, heights, tree_w, water_w, urban_w, crop_w
+
+
+def build_terrain_glb(
+    out_path: Path,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    lc: Optional[RasterGrid],
+    enu: LocalENU,
+    cols: int,
+    rows: int,
+) -> Dict[str, int]:
+    """Generate smooth, horizon-complete 28km x 28km 3D terrain mesh with zero missing edge tiles."""
+    skirt = 10 if cols < 100 else 16
+    lons, lats, heights, tree_w, water_w, urban_w, crop_w = _eval_extended_terrain_grid(
+        dem, ground_arr, lc, cols, rows, skirt_rings=skirt
+    )
+    cols_ext = len(lons)
+    rows_ext = len(lats)
+
+    xs = ((lons - enu.lon0) * enu.m_per_lon).astype(np.float32)
+    zs = (-(lats - enu.lat0) * enu.m_per_lat).astype(np.float32)
+    XX, ZZ = np.meshgrid(xs, zs)
+
+    # Refined modern cartographic palette (subtle, clean, architectural — looks great in both Day & Night!)
+    base_col = np.array([0.24, 0.28, 0.30], dtype=np.float32)
+    urban_col = np.array([0.23, 0.26, 0.31], dtype=np.float32)
+    tree_col = np.array([0.16, 0.33, 0.23], dtype=np.float32)
+    crop_col = np.array([0.28, 0.36, 0.24], dtype=np.float32)
+    water_bed_col = np.array([0.08, 0.19, 0.27], dtype=np.float32)
+    ridge_col = np.array([0.25, 0.42, 0.29], dtype=np.float32)
+
+    elev_t = np.clip((heights - 14.0) / 130.0, 0.0, 1.0)[..., None]
+    w_sum = (urban_w + tree_w + crop_w + water_w + 0.25)[..., None]
+    rgb = (
+        base_col * 0.25
+        + urban_col * urban_w[..., None]
+        + tree_col * tree_w[..., None]
+        + crop_col * crop_w[..., None]
+        + water_bed_col * water_w[..., None]
+    ) / w_sum
+    # Lift mountain ridges naturally with subtle elevation shading
+    rgb = rgb * (1.0 - 0.55 * elev_t) + ridge_col * (0.55 * elev_t)
+    # Subtle micro-contour bands every 20m on hills for crisp spatial readability
+    contour = np.clip(1.0 - np.abs(((heights % 20.0) / 20.0) - 0.5) * 24.0, 0.0, 1.0)
+    contour = contour * np.clip((heights - 18.0) / 20.0, 0.0, 1.0)
+    rgb = np.clip(rgb + contour[..., None] * 0.055, 0.04, 0.92).astype(np.float32)
+
+    pos = np.stack([XX, heights.astype(np.float32), ZZ], axis=-1).reshape(-1, 3)
+    col = rgb.reshape(-1, 3)
+    uv = np.stack(
+        np.meshgrid(
+            np.linspace(0.0, 1.0, cols_ext, dtype=np.float32),
+            np.linspace(0.0, 1.0, rows_ext, dtype=np.float32),
+        ),
+        axis=-1,
+    ).reshape(-1, 2)
+
+    # Contour-preserving adaptive quad diagonal triangulation (eliminates diagonal shoreline sawtooth teeth!)
+    r_idx = np.arange(rows_ext - 1, dtype=np.uint32)[:, None]
+    c_idx = np.arange(cols_ext - 1, dtype=np.uint32)[None, :]
+    v00 = r_idx * cols_ext + c_idx
+    v10 = v00 + 1
+    v01 = v00 + cols_ext
+    v11 = v01 + 1
+
+    dh_main = np.abs(heights[:-1, :-1] - heights[1:, 1:])
+    dh_anti = np.abs(heights[:-1, 1:] - heights[1:, :-1])
+    use_anti = (dh_anti < dh_main)[..., None]
+
+    # Standard diagonal (v00-v11) vs Contour-aligned anti-diagonal (v10-v01), both strictly +Y CCW!
+    t1_main = np.stack([v00, v01, v11], axis=-1)
+    t2_main = np.stack([v00, v11, v10], axis=-1)
+    t1_anti = np.stack([v00, v01, v10], axis=-1)
+    t2_anti = np.stack([v10, v01, v11], axis=-1)
+    t1 = np.where(use_anti, t1_anti, t1_main)
+    t2 = np.where(use_anti, t2_anti, t2_main)
+    idx = np.concatenate([t1, t2], axis=-1).reshape(-1).astype(np.uint32)
+
+    mb = MeshBuilder(
+        "terrain_surface",
+        base_color=(1.0, 1.0, 1.0, 1.0),
+        metallic=0.02,
+        roughness=0.92,
+        use_vertex_color=True,
+    )
+    mb.add_mesh(pos, idx, uv=uv, col=col)
+    return write_glb(out_path, [mb], scene_name=out_path.stem)
+
+
+# ---------------------------------------------------------------------------
+# Fast Polygon Utilities (Signed Area + Ear-Clipping Triangulation)
+# ---------------------------------------------------------------------------
+
+def _ring_signed_area_xz(pts: List[Tuple[float, float]]) -> float:
+    s = 0.0
+    n = len(pts)
+    for i in range(n):
+        x0, z0 = pts[i]
+        x1, z1 = pts[(i + 1) % n]
+        s += x0 * z1 - x1 * z0
+    return 0.5 * s
+
+
+def _clean_ring(ring: list, enu: LocalENU, min_dist: float = 0.35) -> List[Tuple[float, float]]:
+    pts: List[Tuple[float, float]] = []
+    for coord in ring:
+        x, z = enu.to_xz(float(coord[0]), float(coord[1]))
+        if not pts or math.hypot(x - pts[-1][0], z - pts[-1][1]) >= min_dist:
+            pts.append((x, z))
+    if len(pts) >= 2 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) < min_dist:
+        pts.pop()
+    return pts
+
+
+def _pt_in_tri(px: float, pz: float, ax: float, az: float, bx: float, bz: float, cx: float, cz: float) -> bool:
+    d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz)
+    d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz)
+    d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az)
+    has_neg = (d1 < -1e-6) or (d2 < -1e-6) or (d3 < -1e-6)
+    has_pos = (d1 > 1e-6) or (d2 > 1e-6) or (d3 > 1e-6)
+    return not (has_neg and has_pos)
+
+
+def triangulate_polygon_xz(pts: List[Tuple[float, float]]) -> List[Tuple[int, int, int]]:
+    """Ear-clipping triangulation returning triangles oriented CCW when viewed from +Y up.
+    Note: In (X right, Z down), CCW from +Y up corresponds to NEGATIVE 2D area (x1*z2 - x2*z1 < 0)."""
+    n = len(pts)
+    if n < 3:
+        return []
+    if n == 3:
+        area = _ring_signed_area_xz(pts)
+        return [(0, 1, 2)] if area < 0 else [(0, 2, 1)]
+
+    # Ensure polygon vertex index order has negative signed area (CCW viewed from +Y)
+    order = list(range(n))
+    if _ring_signed_area_xz(pts) > 0:
+        order.reverse()
+
+    tris: List[Tuple[int, int, int]] = []
+    guard = 0
+    max_guard = n * n + 16
+    while len(order) > 3 and guard < max_guard:
+        guard += 1
+        clipped = False
+        m = len(order)
+        for i in range(m):
+            ia = order[(i - 1) % m]
+            ib = order[i]
+            ic = order[(i + 1) % m]
+            ax, az = pts[ia]
+            bx, bz = pts[ib]
+            cx, cz = pts[ic]
+            cross = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
+            # With negative area winding, convex ear satisfies cross < 0
+            if cross >= -1e-6:
+                continue
+            inside = False
+            for j in range(m):
+                ip = order[j]
+                if ip in (ia, ib, ic):
+                    continue
+                px, pz = pts[ip]
+                if _pt_in_tri(px, pz, ax, az, bx, bz, cx, cz):
+                    inside = True
+                    break
+            if not inside:
+                tris.append((ia, ib, ic))
+                order.pop(i)
+                clipped = True
+                break
+        if not clipped:
+            # Fallback fan for degenerate self-touching OSM rings
+            for i in range(1, len(order) - 1):
+                tris.append((order[0], order[i], order[i + 1]))
+            return tris
+
+    if len(order) == 3:
+        tris.append((order[0], order[1], order[2]))
+    return tris
+
+
+def _bbox_overlaps(coords_iter: Iterable[Tuple[float, float]], bounds: List[float]) -> bool:
+    w, s, e, n = bounds
+    for lon, lat in coords_iter:
+        if w <= lon <= e and s <= lat <= n:
+            return True
+    return False
+
+
+def _ground_at_lonlat(dem: RasterGrid, ground_arr: np.ndarray, lon: float, lat: float) -> float:
+    w, s, e, n = dem.bounds
+    if lon < w or lon > e or lat < s or lat > n:
+        return 6.0
+    fx = max(0.0, min(dem.w - 1.001, (lon - w) / (e - w) * (dem.w - 1)))
+    fy = max(0.0, min(dem.h - 1.001, (n - lat) / (n - s) * (dem.h - 1)))
+    i0, j0 = int(fx), int(fy)
+    tx, ty = fx - i0, fy - j0
+    v00 = float(ground_arr[j0, i0])
+    v10 = float(ground_arr[j0, i0 + 1])
+    v01 = float(ground_arr[j0 + 1, i0])
+    v11 = float(ground_arr[j0 + 1, i0 + 1])
+    return (1 - ty) * ((1 - tx) * v00 + tx * v10) + ty * ((1 - tx) * v01 + tx * v11)
+
+
+def _iter_polygons(geom: dict):
+    gtype = geom.get("type")
+    if gtype == "Polygon":
+        yield geom["coordinates"]
+    elif gtype == "MultiPolygon":
+        for poly in geom["coordinates"]:
+            yield poly
+
+
+def _iter_lines(geom: dict):
+    gtype = geom.get("type")
+    if gtype == "LineString":
+        yield geom["coordinates"]
+    elif gtype == "MultiLineString":
+        for ln in geom["coordinates"]:
+            yield ln
+
+
+# ---------------------------------------------------------------------------
+# Water Builder (Qiantang River, Xianghu Lake, Canals)
+# ---------------------------------------------------------------------------
+
+def build_water_glb(
+    out_path: Path,
+    water_features: list,
+    channel_features: list,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    lc: Optional[RasterGrid],
+    enu: LocalENU,
+    bounds: List[float],
+    landmarks_reg_path: Optional[Path] = None,
+) -> Dict[str, int]:
+    water = MeshBuilder(
+        "water_surface",
+        base_color=(0.07, 0.34, 0.52, 0.94),
+        metallic=0.35,
+        roughness=0.14,
+        emissive=(0.02, 0.08, 0.14),
+        double_sided=True,
+        alpha_mode="BLEND",
+    )
+
+    _, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu) if landmarks_reg_path else (set(), [])
+    w, s, e, n = bounds
+    poly_count = 0
+
+    for feat in water_features:
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        for poly in _iter_polygons(geom):
+            outer = poly[0]
+            if len(outer) < 4:
+                continue
+            if not _bbox_overlaps(((c[0], c[1]) for c in outer), bounds):
+                continue
+            # Qiantang River corridor (lat > 30.215) is covered by our continuous 28km smooth river basin; keep vector polygons for Xianghu Lake!
+            if max(float(c[1]) for c in outer) > 30.215:
+                continue
+            clipped = [
+                (max(w, min(e, float(c[0]))), max(s, min(n, float(c[1]))))
+                for c in outer
+            ]
+            pts_xz = _clean_ring(clipped, enu, min_dist=4.0)
+            if len(pts_xz) < 3:
+                continue
+            if abs(_ring_signed_area_xz(pts_xz)) < 60.0:
+                continue
+            # Skip small OSM water fragments overlapping sculpted LoD3 landmark plazas (they already have bespoke 3D reflecting pools!)
+            if any(
+                any(math.hypot(px - lx, pz - lz) <= lr * 1.12 for (px, pz) in pts_xz)
+                for (lx, lz, lr) in cutout_circles
+            ):
+                continue
+            sample_h = [
+                _ground_at_lonlat(dem, ground_arr, c[0], c[1])
+                for c in clipped[:: max(1, len(clipped) // 10)]
+            ]
+            # Keep all planar-reflected water strictly coplanar at y = 4.15m (skip elevated hillside ponds that would float above the 4.15m mirror plane!)
+            if float(np.percentile(sample_h, 25)) > 4.65:
+                continue
+            if len(pts_xz) > 220:
+                step = max(1, len(pts_xz) // 200)
+                pts_xz = pts_xz[::step]
+            tris = triangulate_polygon_xz(pts_xz)
+            if not tris:
+                continue
+
+            water_y = 4.15
+            verts = np.array([[x, water_y, z] for (x, z) in pts_xz], dtype=np.float32)
+            nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (len(pts_xz), 1))
+            uv = np.array([[x * 0.012, z * 0.012] for (x, z) in pts_xz], dtype=np.float32)
+            idx = np.array(tris, dtype=np.uint32).reshape(-1)
+            water.add_mesh(verts, idx, nor=nor, uv=uv)
+            poly_count += 1
+
+    # Seamless 28km x 28km Continuous Open-Water Sheet (y = 4.15m) matching the extended terrain grid:
+    # Extends slightly underneath the smooth 3D sloped riverbank (heights < 4.78m) so the depth buffer clips
+    # a 100% smooth sub-pixel shoreline curve — ZERO jagged raster staircase tiles and ZERO floating canal carpets!
+    w_lons, w_lats, w_heights, _, _, _, _ = _eval_extended_terrain_grid(
+        dem, ground_arr, lc, core_cols=212, core_rows=196, skirt_rings=16
+    )
+    wc = len(w_lons)
+    wr = len(w_lats)
+    w_xs = ((w_lons - enu.lon0) * enu.m_per_lon).astype(np.float32)
+    w_zs = (-(w_lats - enu.lat0) * enu.m_per_lat).astype(np.float32)
+    WXX, WZZ = np.meshgrid(w_xs, w_zs)
+    wy = 4.15
+
+    cell_min = np.minimum(
+        np.minimum(w_heights[:-1, :-1], w_heights[:-1, 1:]),
+        np.minimum(w_heights[1:, :-1], w_heights[1:, 1:]),
+    )
+    active_cells = np.argwhere(cell_min < 5.75)
+    lc_quads = int(len(active_cells))
+    if lc_quads > 0:
+        w_pos = np.stack([WXX, np.full_like(WXX, wy), WZZ], axis=-1).reshape(-1, 3)
+        w_nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (wr * wc, 1))
+        w_uv = np.stack([WXX * 0.012, WZZ * 0.012], axis=-1).reshape(-1, 2)
+        rr = active_cells[:, 0].astype(np.uint32)
+        cc = active_cells[:, 1].astype(np.uint32)
+        v00 = rr * wc + cc
+        v10 = v00 + 1
+        v01 = v00 + wc
+        v11 = v01 + 1
+        w_idx = np.stack([v00, v01, v11, v00, v11, v10], axis=-1).reshape(-1).astype(np.uint32)
+        # Compact to referenced vertices only so water.glb stays ultra-lightweight!
+        used, inv = np.unique(w_idx, return_inverse=True)
+        water.add_mesh(w_pos[used], inv.astype(np.uint32), nor=w_nor[used], uv=w_uv[used])
+
+    print(f"  water polygons={poly_count}, continuous water cells={lc_quads}")
+    return write_glb(out_path, [water], scene_name="XiaoshanWater")
+
+
+def _add_ribbon(
+    mb: MeshBuilder,
+    line: list,
+    half_width: float,
+    y_offset: float,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    enu: LocalENU,
+    bounds: List[float],
+    lift_bridge: bool = False,
+    color=None,
+    uv_scale: float = 0.05,
+) -> None:
+    w, s, e, n = bounds
+    pts = []
+    for c in line:
+        lon, lat = float(c[0]), float(c[1])
+        if lon < w - 0.002 or lon > e + 0.002 or lat < s - 0.002 or lat > n + 0.002:
+            continue
+        lon_c = max(w, min(e, lon))
+        lat_c = max(s, min(n, lat))
+        x, z = enu.to_xz(lon_c, lat_c)
+        gy = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
+        y = max(gy + y_offset, 11.5 if lift_bridge else gy + y_offset)
+        if not pts or math.hypot(x - pts[-1][0], z - pts[-1][2]) >= 3.0:
+            pts.append((x, y, z))
+    if len(pts) < 2:
+        return
+
+    dist_acc = 0.0
+    for i in range(len(pts) - 1):
+        x0, y0, z0 = pts[i]
+        x1, y1, z1 = pts[i + 1]
+        dx, dz = x1 - x0, z1 - z0
+        seg = math.hypot(dx, dz)
+        if seg < 0.5:
+            continue
+        nx, nz = -dz / seg * half_width, dx / seg * half_width
+        p0L = (x0 - nx, y0, z0 - nz)
+        p0R = (x0 + nx, y0, z0 + nz)
+        p1R = (x1 + nx, y1, z1 + nz)
+        p1L = (x1 - nx, y1, z1 - nz)
+        u0 = dist_acc * uv_scale
+        u1 = (dist_acc + seg) * uv_scale
+        # Top-facing CCW quad (+Y normal in right-handed ENU where +X=East, +Z=South)
+        mb.add_quad(p0R, p1R, p1L, p0L, (1.0, u0), (1.0, u1), (0.0, u1), (0.0, u0), color=color)
+        dist_acc += seg
+
+
+# ---------------------------------------------------------------------------
+# Road Network Builder
+# ---------------------------------------------------------------------------
+
+ROAD_STYLES = {
+    "motorway": (10.5, 0.62, (1.0, 0.96, 0.90)),
+    "motorway_link": (6.2, 0.56, (0.98, 0.95, 0.88)),
+    "trunk": (9.2, 0.52, (0.98, 0.96, 0.92)),
+    "trunk_link": (5.5, 0.48, (0.95, 0.94, 0.90)),
+    "primary": (7.8, 0.42, (0.95, 0.97, 1.0)),
+    "primary_link": (4.8, 0.38, (0.92, 0.95, 0.98)),
+    "secondary": (5.8, 0.34, (0.90, 0.93, 0.96)),
+    "tertiary": (4.2, 0.28, (0.86, 0.89, 0.92)),
+}
+
+
+def build_roads_glb(
+    out_path: Path,
+    road_features: list,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    enu: LocalENU,
+    bounds: List[float],
+) -> Dict[str, int]:
+    highways = MeshBuilder(
+        "roads_arterial",
+        material_id="mat_road_asphalt_marked",
+        base_color=(1.0, 0.97, 0.92, 1.0),
+        double_sided=False,
+        use_vertex_color=True,
+    )
+    streets = MeshBuilder(
+        "roads_urban",
+        material_id="mat_road_asphalt_marked",
+        base_color=(0.90, 0.93, 0.97, 1.0),
+        double_sided=False,
+        use_vertex_color=True,
+    )
+
+    kept = 0
+    for feat in road_features:
+        props = feat.get("properties") or {}
+        hw = str(props.get("highway") or "")
+        if hw not in ROAD_STYLES:
+            continue
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        half_w, y_off, col = ROAD_STYLES[hw]
+        is_bridge = str(props.get("bridge") or "").lower() in ("yes", "viaduct", "true") or str(props.get("layer") or "0") in ("1", "2")
+        target = highways if hw in ("motorway", "motorway_link", "trunk", "trunk_link", "primary") else streets
+        for line in _iter_lines(geom):
+            if len(line) < 2:
+                continue
+            if not _bbox_overlaps(((c[0], c[1]) for c in line), bounds):
+                continue
+            _add_ribbon(
+                target,
+                line,
+                half_w,
+                y_off + (4.2 if is_bridge else 0.0),
+                dem,
+                ground_arr,
+                enu,
+                bounds,
+                lift_bridge=is_bridge,
+                color=col,
+            )
+            kept += 1
+
+    print(f"  road ribbons={kept}")
+    return write_glb(out_path, [highways, streets], scene_name="XiaoshanRoads")
+
+
+# ---------------------------------------------------------------------------
+# Buildings Builder: Low (LOD1) & Mid (LOD2 with Cutouts + Procedural Details)
+# ---------------------------------------------------------------------------
+
+def _parse_height(props: dict) -> Optional[float]:
+    raw = str(props.get("height") or "").strip().lower()
+    m = re.match(r"^([\d.]+)\s*(m|metres?|meters?|ft|feet)?$", raw)
+    if m:
+        v = float(m.group(1))
+        if v > 0:
+            return min(350.0, v * (0.3048 if m.group(2) and "f" in m.group(2) else 1.0))
+    lv = props.get("building:levels")
+    if lv is not None:
+        try:
+            lv_f = float(str(lv).strip())
+            if lv_f > 0:
+                btype = str(props.get("building") or "").lower()
+                floor_h = 3.8 if btype in ("commercial", "office", "retail", "hotel") else 3.2
+                return min(320.0, lv_f * floor_h)
+        except ValueError:
+            pass
+    return None
+
+
+def _det_hash01(key: str) -> float:
+    h = int.from_bytes(hashlib.blake2b(key.encode("utf-8"), digest_size=4).digest(), "little")
+    return (h % 10000) / 10000.0
+
+
+def _infer_building_height(
+    props: dict,
+    osm_id: str,
+    lon_c: float,
+    lat_c: float,
+    area_m2: float,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+) -> Tuple[float, str]:
+    explicit = _parse_height(props)
+    if explicit is not None:
+        return max(4.0, explicit), "osm"
+
+    # DSM local residual height (DSM - estimated bare earth)
+    dsm_y = dem.sample(lon_c, lat_c, 8.0)
+    gnd_y = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
+    dsm_delta = max(0.0, dsm_y - gnd_y)
+
+    btype = str(props.get("building") or "yes").lower()
+    r = _det_hash01(osm_id)
+
+    if dsm_delta >= 7.5:
+        # Blend DSM delta with clean floor quantization
+        est = min(145.0, round(dsm_delta / 3.2) * 3.2)
+        return max(7.0, est), "dsm"
+
+    # Typology + footprint-area realistic Xiaoshan urban prior
+    if btype in ("apartments", "residential"):
+        if area_m2 >= 750:
+            return round(32.0 + r * 42.0, 1), "typology"
+        return round(18.0 + r * 24.0, 1), "typology"
+    if btype in ("commercial", "office", "hotel"):
+        return round(24.0 + r * 54.0, 1), "typology"
+    if btype in ("retail", "mall", "supermarket"):
+        return round(14.0 + r * 14.0, 1), "typology"
+    if btype in ("school", "university", "hospital", "public", "civic"):
+        return round(16.0 + r * 16.0, 1), "typology"
+    if btype in ("industrial", "warehouse", "manufacture", "transportation", "train_station"):
+        return round(10.0 + r * 9.0, 1), "typology"
+    if btype in ("house", "detached", "villa", "greenhouse", "shed", "garage"):
+        return round(6.5 + r * 4.5, 1), "typology"
+
+    # Generic 'yes': correlate gently with footprint size and distance to urban core
+    if area_m2 >= 1600:
+        return round(22.0 + r * 32.0, 1), "typology"
+    if area_m2 >= 480:
+        return round(15.0 + r * 26.0, 1), "typology"
+    return round(9.5 + r * 14.5, 1), "typology"
+
+
+def _building_palette(btype: str, height_m: float, r: float) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+    """Return (facade_rgb, roof_rgb) for refined modern architectural rendering."""
+    if height_m >= 75.0:
+        # High-rise glass curtain tower
+        return (0.48 + 0.12 * r, 0.64 + 0.12 * r, 0.80 + 0.10 * r), (0.32, 0.39, 0.48)
+    if btype in ("commercial", "office", "hotel") or height_m >= 42.0:
+        return (0.56 + 0.12 * r, 0.66 + 0.10 * r, 0.76 + 0.08 * r), (0.36, 0.41, 0.48)
+    if btype in ("apartments", "residential"):
+        warm = 0.66 + 0.14 * r
+        return (warm, warm - 0.03, warm - 0.06), (0.42, 0.44, 0.48)
+    if btype in ("industrial", "warehouse", "transportation", "train_station"):
+        return (0.56, 0.60, 0.65), (0.38, 0.45, 0.54)
+    if btype in ("school", "university", "hospital"):
+        return (0.76, 0.68, 0.60), (0.48, 0.38, 0.34)
+    if btype in ("house", "detached", "villa"):
+        return (0.78, 0.74, 0.68), (0.46, 0.32, 0.28)
+    v = 0.62 + 0.14 * r
+    return (v, v + 0.02, v + 0.05), (0.40, 0.43, 0.47)
+
+
+def _scale_ring(pts: List[Tuple[float, float]], factor: float) -> List[Tuple[float, float]]:
+    cx = sum(p[0] for p in pts) / len(pts)
+    cz = sum(p[1] for p in pts) / len(pts)
+    return [(cx + (x - cx) * factor, cz + (z - cz) * factor) for (x, z) in pts]
+
+
+def _extrude_prism(
+    facade_mb: MeshBuilder,
+    roof_mb: MeshBuilder,
+    pts_xz: List[Tuple[float, float]],
+    tris: List[Tuple[int, int, int]],
+    y0: float,
+    y1: float,
+    facade_col: Optional[Tuple[float, float, float]] = None,
+    roof_col: Optional[Tuple[float, float, float]] = None,
+    u_meters: float = 16.0,
+    v_meters: float = 16.0,
+    add_parapet_m: float = 0.0,
+    parapet_mb: Optional[MeshBuilder] = None,
+) -> None:
+    """Extrude a polygon ring (CCW from +Y up) with exact physical-meter Trim-Sheet UVs
+    and optional 3D raised rooftop parapet wall (5th facade open-world detail!)."""
+    n = len(pts_xz)
+    u_acc = 0.0
+    h = max(0.5, y1 - y0)
+    v_span = h / max(0.5, v_meters)
+
+    for i in range(n):
+        j = (i + 1) % n
+        x0, z0 = pts_xz[i]
+        x1, z1 = pts_xz[j]
+        seg = math.hypot(x1 - x0, z1 - z0)
+        if seg < 0.2:
+            continue
+        u0 = u_acc / max(0.5, u_meters)
+        u1 = (u_acc + seg) / max(0.5, u_meters)
+        # Outward-facing CCW exterior wall quad (pts_xz is CCW from +Y up -> signed_a < 0)
+        # V=0 at top roofline, V=v_span at bottom so floor slabs align cleanly to roofline!
+        facade_mb.add_quad(
+            (x0, y0, z0),
+            (x1, y0, z1),
+            (x1, y1, z1),
+            (x0, y1, z0),
+            (u0, v_span),
+            (u1, v_span),
+            (u1, 0.0),
+            (u0, 0.0),
+            color=facade_col,
+        )
+        u_acc += seg
+
+    if add_parapet_m > 0.05 and n <= 16 and len(pts_xz) >= 3:
+        # Recessed roof deck + raised perimeter parapet rim (true 3D rooftop depth!)
+        pmb = parapet_mb or roof_mb
+        inner_pts = _scale_ring(pts_xz, 0.92)
+        y_top = y1 + add_parapet_m
+        for i in range(n):
+            j = (i + 1) % n
+            ox0, oz0 = pts_xz[i]
+            ox1, oz1 = pts_xz[j]
+            ix0, iz0 = inner_pts[i]
+            ix1, iz1 = inner_pts[j]
+            # Outer parapet extension (outward normal)
+            pmb.add_quad((ox0, y1, oz0), (ox1, y1, oz1), (ox1, y_top, oz1), (ox0, y_top, oz0), color=roof_col)
+            # Top parapet coping rim (+Y upward normal)
+            pmb.add_quad((ox0, y_top, oz0), (ox1, y_top, oz1), (ix1, y_top, iz1), (ix0, y_top, iz0), color=roof_col)
+            # Inner parapet drop down to roof membrane (inward normal toward roof courtyard)
+            pmb.add_quad((ix1, y1, iz1), (ix0, y1, iz0), (ix0, y_top, iz0), (ix1, y_top, iz1), color=roof_col)
+        verts = np.array([[x, y1, z] for (x, z) in inner_pts], dtype=np.float32)
+        nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (n, 1))
+        uv = np.array([[x / 6.0, z / 6.0] for (x, z) in inner_pts], dtype=np.float32)
+        roof_mb.add_mesh(verts, np.array(tris, dtype=np.uint32).reshape(-1), nor=nor, uv=uv, col=roof_col)
+    else:
+        verts = np.array([[x, y1, z] for (x, z) in pts_xz], dtype=np.float32)
+        nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (n, 1))
+        uv = np.array([[x / 6.0, z / 6.0] for (x, z) in pts_xz], dtype=np.float32)
+        roof_mb.add_mesh(verts, np.array(tris, dtype=np.uint32).reshape(-1), nor=nor, uv=uv, col=roof_col)
+
+
+def _add_hip_roof(
+    roof_mb: MeshBuilder,
+    pts_xz: List[Tuple[float, float]],
+    y_eave: float,
+    ridge_h: float,
+    roof_col: Tuple[float, float, float],
+) -> None:
+    cx = sum(p[0] for p in pts_xz) / len(pts_xz)
+    cz = sum(p[1] for p in pts_xz) / len(pts_xz)
+    apex = np.array([cx, y_eave + ridge_h, cz], dtype=np.float32)
+    n = len(pts_xz)
+    for i in range(n):
+        j = (i + 1) % n
+        v = np.array(
+            [
+                [pts_xz[i][0], y_eave, pts_xz[i][1]],
+                [pts_xz[j][0], y_eave, pts_xz[j][1]],
+                apex,
+            ],
+            dtype=np.float32,
+        )
+        e1 = v[1] - v[0]
+        e2 = v[2] - v[0]
+        nr = np.cross(e1, e2)
+        ln = float(np.linalg.norm(nr))
+        if ln < 1e-6:
+            continue
+        nr = (nr / ln).astype(np.float32)
+        nor = np.broadcast_to(nr, (3, 3)).copy()
+        col = np.broadcast_to(np.array(roof_col, dtype=np.float32), (3, 3)).copy()
+        roof_mb.add_mesh(v, np.array([0, 1, 2], dtype=np.uint32), nor=nor, col=col)
+
+
+def load_landmark_cutouts(landmarks_reg_path: Path, enu: LocalENU) -> Tuple[set, List[Tuple[float, float, float]]]:
+    replaced_ids: set = set()
+    circles: List[Tuple[float, float, float]] = []
+    if not landmarks_reg_path.exists():
+        return replaced_ids, circles
+    data = json.loads(landmarks_reg_path.read_text(encoding="utf-8"))
+    for lm in data.get("landmarks", []):
+        for oid in lm.get("replacesOsmIds", []):
+            replaced_ids.add(str(oid))
+        r = float(lm.get("cutoutRadiusM") or 0.0)
+        if r > 0:
+            x, z = enu.to_xz(float(lm["lon"]), float(lm["lat"]))
+            circles.append((x, z, r))
+    return replaced_ids, circles
+
+
+def build_buildings_lods(
+    low_path: Path,
+    mid_path: Path,
+    building_features: list,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    lc: Optional[RasterGrid],
+    enu: LocalENU,
+    bounds: List[float],
+    landmarks_reg_path: Path,
+    style_overrides_path: Optional[Path] = None,
+) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
+    replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu)
+    style_overrides: Dict[str, dict] = {}
+    if style_overrides_path and style_overrides_path.exists():
+        try:
+            style_overrides = json.loads(style_overrides_path.read_text(encoding="utf-8")).get("overrides") or {}
+        except Exception:
+            style_overrides = {}
+
+    # LOD1 (Low): Single merged massing mesh for maximum flight-sim FPS (diversified satellite-aligned vertex palette)
+    low_mb = MeshBuilder(
+        "buildings_lod1_massing",
+        base_color=(1.0, 1.0, 1.0, 1.0),
+        metallic=0.18,
+        roughness=0.66,
+        use_vertex_color=True,
+    )
+
+    # LOD2 (Mid): 11 diverse shared PBR architectural facades + street retail podium + 4 roof/canopy materials + CBD night crown LED!
+    mid_glass_sky = MeshBuilder("mat_glass_curtain_sky", material_id="mat_glass_curtain_sky")
+    mid_glass_teal = MeshBuilder("mat_glass_curtain_teal", material_id="mat_glass_curtain_teal")
+    mid_glass_gold = MeshBuilder("mat_glass_curtain_gold", material_id="mat_glass_curtain_gold")
+    mid_glass_charcoal = MeshBuilder("mat_glass_curtain_charcoal", material_id="mat_glass_curtain_charcoal")
+    mid_office_stone = MeshBuilder("mat_facade_office_stone", material_id="mat_facade_office_stone")
+    mid_res_balcony = MeshBuilder("mat_facade_residential_balcony", material_id="mat_facade_residential_balcony")
+    mid_res_modern = MeshBuilder("mat_facade_residential_modern", material_id="mat_facade_residential_modern")
+    mid_res_warm = MeshBuilder("mat_facade_residential_warm", material_id="mat_facade_residential_warm")
+    mid_brick_acad = MeshBuilder("mat_facade_brick_academic", material_id="mat_facade_brick_academic")
+    mid_ind_metal = MeshBuilder("mat_facade_industrial_metal", material_id="mat_facade_industrial_metal")
+    mid_jiangnan = MeshBuilder("mat_facade_jiangnan_whitewall", material_id="mat_facade_jiangnan_whitewall")
+    mid_retail_podium = MeshBuilder("mat_facade_retail_podium", material_id="mat_facade_retail_podium")
+    mid_roof_conc = MeshBuilder("mat_concrete_architectural", material_id="mat_concrete_architectural")
+    mid_roof_tile = MeshBuilder("mat_roof_clay_tile_jiangnan", material_id="mat_roof_clay_tile_jiangnan")
+    mid_roof_shell = MeshBuilder("mat_shell_ptfe_perforated", material_id="mat_shell_ptfe_perforated")
+    mid_roof_metal = MeshBuilder("mat_metal_anodized_silver", material_id="mat_metal_anodized_silver")
+    mid_crown_led = MeshBuilder(
+        "mat_led_accent_secondary",
+        base_color=(1.0, 0.90, 0.72, 1.0),
+        metallic=0.35,
+        roughness=0.22,
+        emissive=(0.95, 0.75, 0.42),
+    )
+
+    facade_lookup = {
+        "mat_glass_curtain_sky": (mid_glass_sky, 12.0, 16.0),
+        "mat_glass_curtain_teal": (mid_glass_teal, 12.0, 16.0),
+        "mat_glass_curtain_gold": (mid_glass_gold, 12.0, 16.0),
+        "mat_glass_curtain_charcoal": (mid_glass_charcoal, 14.0, 16.0),
+        "mat_facade_office_stone": (mid_office_stone, 16.0, 16.0),
+        "mat_facade_residential_balcony": (mid_res_balcony, 15.0, 12.8),
+        "mat_facade_residential_modern": (mid_res_modern, 16.0, 12.8),
+        "mat_facade_residential_warm": (mid_res_warm, 16.0, 12.8),
+        "mat_facade_brick_academic": (mid_brick_acad, 16.0, 14.4),
+        "mat_facade_industrial_metal": (mid_ind_metal, 20.0, 10.0),
+        "mat_facade_jiangnan_whitewall": (mid_jiangnan, 10.0, 7.2),
+    }
+
+    count_low = 0
+    count_mid = 0
+    cutout_skipped = 0
+    src_counts = {"osm": 0, "dsm": 0, "typology": 0}
+    archetype_stats: Dict[str, int] = {}
+    max_h = 0.0
+
+    for feat in building_features:
+        props = feat.get("properties") or {}
+        if props.get("location") == "underground" or props.get("building") == "underground":
+            continue
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        raw_id = str(props.get("osm_id") or props.get("id") or props.get("@id") or feat.get("id") or "")
+        osm_id = raw_id.split("/")[-1]
+        btype = str(props.get("building") or "yes").lower()
+        bname = str(props.get("name") or "").strip()
+
+        for poly in _iter_polygons(geom):
+            outer = poly[0]
+            if len(outer) < 4:
+                continue
+            lon_c = sum(float(c[0]) for c in outer[:-1]) / max(1, len(outer) - 1)
+            lat_c = sum(float(c[1]) for c in outer[:-1]) / max(1, len(outer) - 1)
+            if not (bounds[0] <= lon_c <= bounds[2] and bounds[1] <= lat_c <= bounds[3]):
+                continue
+
+            pts_xz = _clean_ring(outer, enu, min_dist=0.9)
+            if len(pts_xz) < 3:
+                continue
+            # Simplify extremely dense rings to keep budgets crisp
+            if len(pts_xz) > 28:
+                step = max(1, len(pts_xz) // 24)
+                pts_xz = pts_xz[::step]
+            signed_a = _ring_signed_area_xz(pts_xz)
+            area_m2 = abs(signed_a)
+            if area_m2 < 18.0:
+                continue
+            # Ensure negative signed area (CCW viewed from +Y)
+            if signed_a > 0:
+                pts_xz.reverse()
+
+            tris = triangulate_polygon_xz(pts_xz)
+            if not tris:
+                continue
+
+            cx = sum(p[0] for p in pts_xz) / len(pts_xz)
+            cz = sum(p[1] for p in pts_xz) / len(pts_xz)
+
+            gnd_y = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
+            height_m, h_src = _infer_building_height(props, osm_id, lon_c, lat_c, area_m2, dem, ground_arr)
+            # Large civic arenas / train stations without explicit OSM height tag get realistic span height
+            if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
+                height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
+            src_counts[h_src] += 1
+            max_h = max(max_h, height_m)
+
+            r = _det_hash01(osm_id + f":{len(pts_xz)}")
+            lc_class = lc.sample_nearest(lon_c, lat_c, 50) if lc is not None else 50
+            in_cbd_core = lat_c >= 30.220 and lon_c <= 120.258
+            in_xianghu_scenic = lat_c <= 30.168 and lon_c <= 120.246
+
+            # Check scouted reference override (`building/references/style-overrides.json`) + satellite landcover cues!
+            ov = style_overrides.get(osm_id)
+            if ov and ov.get("facadeMaterial") in facade_lookup:
+                archetype = ov.get("archetype", "modern_curtain_tower")
+                f_mb, u_m, v_m = facade_lookup[ov["facadeMaterial"]]
+                # Diversify within residential & CBD overrides so neighboring towers aren't identical clones!
+                if archetype == "residential_balcony_tower":
+                    if r < 0.52:
+                        f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
+                    elif r < 0.80:
+                        f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
+                    else:
+                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
+                elif archetype == "modern_curtain_tower":
+                    if r < 0.34:
+                        f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
+                    elif r < 0.62:
+                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                    elif r < 0.82:
+                        f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
+                    else:
+                        f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
+            else:
+                # Spatial + Satellite WorldCover + Height/Area Typology Classification
+                if (in_xianghu_scenic or lc_class in (10, 80)) and height_m <= 15.5 and area_m2 <= 950:
+                    archetype = "jiangnan_heritage"
+                    f_mb, u_m, v_m = mid_jiangnan, 10.0, 7.2
+                elif area_m2 >= 2600 and height_m <= 18.5 and not in_cbd_core:
+                    archetype = "industrial_depot"
+                    f_mb, u_m, v_m = mid_ind_metal, 20.0, 10.0
+                elif height_m >= 72.0 or (in_cbd_core and height_m >= 44.0):
+                    archetype = "financial_gold_tower" if (0.52 <= r < 0.76) else ("tech_headquarters" if r >= 0.76 else "modern_curtain_tower")
+                    if r < 0.28:
+                        f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
+                    elif r < 0.52:
+                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                    elif r < 0.76:
+                        f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
+                    else:
+                        f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
+                elif height_m >= 30.0:
+                    archetype = "residential_balcony_tower" if r >= 0.35 else "commercial_office"
+                    if r < 0.20:
+                        f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
+                    elif r < 0.35:
+                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                    elif r < 0.66:
+                        f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
+                    elif r < 0.85:
+                        f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
+                    else:
+                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
+                else:
+                    if r < 0.18:
+                        archetype = "academic_campus"
+                        f_mb, u_m, v_m = mid_brick_acad, 16.0, 14.4
+                    elif r < 0.46:
+                        archetype = "commercial_office"
+                        f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
+                    elif r < 0.74:
+                        archetype = "residential_balcony_tower"
+                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
+                    else:
+                        archetype = "jiangnan_heritage" if height_m <= 12.5 else "residential_balcony_tower"
+                        f_mb, u_m, v_m = (mid_jiangnan, 10.0, 7.2) if height_m <= 12.5 else (mid_res_modern, 16.0, 12.8)
+
+            # Satellite-coherent LOD1 vertex colors matching the assigned archetype
+            if archetype == "financial_gold_tower":
+                f_col, r_col = (0.72, 0.60, 0.42), (0.46, 0.39, 0.28)
+            elif archetype == "tech_headquarters":
+                f_col, r_col = (0.28, 0.33, 0.40), (0.22, 0.25, 0.30)
+            elif archetype == "academic_campus":
+                f_col, r_col = (0.64, 0.39, 0.33), (0.44, 0.36, 0.34)
+            elif archetype == "industrial_depot":
+                f_col, r_col = (0.58, 0.64, 0.70), (0.62, 0.67, 0.73)
+            elif archetype == "jiangnan_heritage":
+                f_col, r_col = (0.86, 0.85, 0.82), (0.22, 0.25, 0.30)
+            elif archetype == "civic_arena_hub":
+                f_col, r_col = (0.66, 0.76, 0.84), (0.86, 0.89, 0.92)
+            else:
+                f_col, r_col = _building_palette(btype, height_m, r)
+
+            y0 = gnd_y - 2.6  # Ground skirt clamping prevents hillside floating
+            y1 = gnd_y + height_m
+
+            # Always include in LOD1 massing (for wide-area flight sim)
+            _extrude_prism(low_mb, low_mb, pts_xz, tris, y0, y1, f_col, r_col, u_meters=12.0, v_meters=12.0)
+            count_low += 1
+
+            # Check LoD3 landmark cutout for LOD2 (`mid.glb`): match explicit OSM ID, centroid, OR any polygon vertex inside cutout radius!
+            is_cutout = (
+                osm_id in replaced_ids
+                or raw_id in replaced_ids
+                or any(
+                    math.hypot(cx - lx, cz - lz) <= lr
+                    or any(math.hypot(px - lx, pz - lz) <= lr * 0.92 for (px, pz) in pts_xz)
+                    for (lx, lz, lr) in cutout_circles
+                )
+            )
+            if is_cutout:
+                cutout_skipped += 1
+                continue
+
+            archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+
+            # Build 7 Distinct 3D Architectural Morphologies in LOD2 (`mid.glb`)!
+            min_x = min(p[0] for p in pts_xz)
+            max_x = max(p[0] for p in pts_xz)
+            min_z = min(p[1] for p in pts_xz)
+            max_z = max(p[1] for p in pts_xz)
+            fill_ratio = area_m2 / max(1.0, (max_x - min_x) * (max_z - min_z))
+            is_compact = fill_ratio >= 0.50
+
+            if archetype == "civic_arena_hub" and area_m2 >= 900:
+                # 1. Major Arena / Museum / High-Speed Rail Hub ("化蝶" etc.): full-perimeter glazed concourse + flush PTFE roof fascia + LED crown!
+                _extrude_prism(f_mb, mid_roof_shell, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
+                if len(pts_xz) <= 48:
+                    canopy_outer = _scale_ring(pts_xz, 1.015 if not is_compact else 1.03)
+                    _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_outer, tris, y1 - 0.8, y1 + 2.6, u_meters=8.0, v_meters=8.0)
+                    _extrude_prism(mid_crown_led, mid_roof_shell, pts_xz, tris, y1 + 2.4, y1 + 3.1, u_meters=8.0, v_meters=2.0)
+                    if is_compact and len(pts_xz) <= 22:
+                        canopy_dome = _scale_ring(pts_xz, 0.68)
+                        _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_dome, tris, y1 + 2.4, y1 + 5.6, u_meters=8.0, v_meters=8.0)
+            elif archetype == "industrial_depot":
+                # 2. Smart Manufacturing / Metro Depot: corrugated metal hall + standing-seam silver pitched roof!
+                _extrude_prism(mid_ind_metal, mid_roof_metal, pts_xz, tris, y0, y1, u_meters=20.0, v_meters=10.0)
+                if len(pts_xz) <= 14:
+                    _add_hip_roof(mid_roof_metal, pts_xz, y1, ridge_h=min(3.2, max(1.4, math.sqrt(area_m2) * 0.04)), roof_col=(1.0, 1.0, 1.0))
+            elif archetype == "jiangnan_heritage" and len(pts_xz) <= 14:
+                # 3. Jiangnan Whitewashed-Wall & Dark Clay-Tile Pitched Roof ('粉墙黛瓦') with overhanging eaves!
+                _extrude_prism(mid_jiangnan, mid_roof_tile, pts_xz, tris, y0, y1, u_meters=10.0, v_meters=7.2)
+                eave_pts = _scale_ring(pts_xz, 1.06)
+                _add_hip_roof(mid_roof_tile, eave_pts, y1 - 0.15, ridge_h=min(3.6, max(1.9, height_m * 0.24)), roof_col=(1.0, 1.0, 1.0))
+            elif archetype == "commercial_mall" and area_m2 >= 600 and len(pts_xz) <= 20:
+                # 4. Urban Shopping Mall: 2-story retail storefront arcade + stone/curtain upper levels + skylight atrium!
+                pod_y = min(y1 - 2.0, gnd_y + 9.8)
+                if pod_y > gnd_y + 4.0:
+                    _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, pod_y, u_meters=16.0, v_meters=5.2)
+                    upper_pts = _scale_ring(pts_xz, 0.94)
+                    _extrude_prism(f_mb, mid_roof_conc, upper_pts, tris, pod_y - 0.2, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc)
+                else:
+                    _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=16.0, v_meters=5.2, add_parapet_m=1.0, parapet_mb=mid_roof_conc)
+                skylight_pts = _scale_ring(pts_xz, 0.48)
+                _extrude_prism(mid_roof_shell, mid_roof_shell, skylight_pts, tris, y1 - 0.1, y1 + 3.2, u_meters=8.0, v_meters=8.0)
+            elif height_m >= 82.0 and len(pts_xz) <= 18 and area_m2 >= 240.0:
+                # 5. Super-Tall & Landmark CBD Skyscraper: retail podium + main shaft + silver refuge band + setback crown + glowing night LED halo!
+                y_pod = gnd_y + 10.2
+                _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
+                shaft_pts = _scale_ring(pts_xz, 0.87)
+                y_mid_band = gnd_y + height_m * 0.62
+                _extrude_prism(f_mb, mid_roof_conc, shaft_pts, tris, y_pod - 0.3, y_mid_band, u_meters=u_m, v_meters=v_m)
+                # Horizontal metallic refuge floor belt
+                belt_pts = _scale_ring(pts_xz, 0.885)
+                _extrude_prism(mid_roof_metal, mid_roof_metal, belt_pts, tris, y_mid_band - 0.2, y_mid_band + 2.2, u_meters=4.0, v_meters=4.0)
+                # Upper tapered tier (varied crown style by deterministic hash r)
+                upper_scale = 0.78 if r < 0.5 else 0.84
+                upper_pts = _scale_ring(pts_xz, upper_scale)
+                _extrude_prism(
+                    f_mb, mid_roof_conc, upper_pts, tris, y_mid_band + 2.0, y1,
+                    u_meters=u_m, v_meters=v_m, add_parapet_m=1.4, parapet_mb=mid_roof_metal,
+                )
+                # Illuminated nighttime skyline crown band + penthouse spire block
+                led_pts = _scale_ring(pts_xz, upper_scale * 1.012)
+                _extrude_prism(mid_crown_led, mid_roof_metal, led_pts, tris, y1 + 0.2, y1 + 1.5, u_meters=6.0, v_meters=2.0)
+                spire_pts = _scale_ring(pts_xz, 0.42)
+                _extrude_prism(f_mb, mid_roof_metal, spire_pts, tris, y1 + 0.1, y1 + min(8.5, height_m * 0.065), u_meters=u_m, v_meters=v_m)
+            elif height_m >= 26.0 and len(pts_xz) <= 16 and area_m2 >= 200.0:
+                # 6. Mid/High-Rise Residential Balcony Tower or Office Block: ground lobby/retail + articulated shaft + parapet + elevator bulkhead!
+                podium_h = 8.8 if archetype not in ("residential_balcony_tower", "academic_campus") else 4.8
+                y_pod = gnd_y + podium_h
+                base_mb = mid_retail_podium if archetype != "academic_campus" else mid_office_stone
+                _extrude_prism(base_mb, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
+
+                shaft_scale = 0.90 if archetype != "residential_balcony_tower" else 0.96
+                tower_pts = _scale_ring(pts_xz, shaft_scale)
+                _extrude_prism(
+                    f_mb, mid_roof_conc, tower_pts, tris, y_pod - 0.25, y1,
+                    u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc,
+                )
+                crown_pts = _scale_ring(pts_xz, 0.38 if archetype == "residential_balcony_tower" else 0.48)
+                _extrude_prism(mid_roof_conc, mid_roof_conc, crown_pts, tris, y1 - 0.1, y1 + min(4.2, height_m * 0.065), u_meters=6.0, v_meters=6.0)
+            elif archetype == "academic_campus" and len(pts_xz) <= 16:
+                # 7. Academic / Hospital Courtyard Building: terracotta brick + stone cornice rim
+                _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=0.95, parapet_mb=mid_office_stone)
+            else:
+                _extrude_prism(
+                    f_mb, mid_roof_conc, pts_xz, tris, y0, y1,
+                    u_meters=u_m, v_meters=v_m, add_parapet_m=0.85, parapet_mb=mid_roof_conc,
+                )
+
+            count_mid += 1
+
+    low_stats = write_glb(low_path, [low_mb], scene_name="XiaoshanBuildingsLow")
+    mid_builders = [
+        b
+        for b in (
+            mid_glass_sky,
+            mid_glass_teal,
+            mid_glass_gold,
+            mid_glass_charcoal,
+            mid_office_stone,
+            mid_res_balcony,
+            mid_res_modern,
+            mid_res_warm,
+            mid_brick_acad,
+            mid_ind_metal,
+            mid_jiangnan,
+            mid_retail_podium,
+            mid_roof_conc,
+            mid_roof_tile,
+            mid_roof_shell,
+            mid_roof_metal,
+            mid_crown_led,
+        )
+        if b.vertex_count > 0
+    ]
+    mid_stats = write_glb(mid_path, mid_builders, scene_name="XiaoshanBuildingsMid")
+    summary = {
+        "buildingsLow": count_low,
+        "buildingsMid": count_mid,
+        "landmarkCutouts": cutout_skipped,
+        "heightSources": src_counts,
+        "archetypes": archetype_stats,
+        "maxHeightM": round(max_h, 1),
+    }
+    return low_stats, mid_stats, summary
+
+
+def build_ambient_paths_json(
+    out_path: Path,
+    road_features: list,
+    dem: RasterGrid,
+    ground_arr: np.ndarray,
+    enu: LocalENU,
+    bounds: List[float],
+) -> None:
+    """Export compact arterial traffic splines, boulevard/waterfront tree instances, and Qiantang River
+    shipping channel waypoints so the WebGPU runtime renders 2,000+ dynamic objects in ~6 GPU Instanced draws!"""
+    w, s, e, n = bounds
+    traffic_roads = []
+    tree_spots = []
+
+    for feat in road_features:
+        props = feat.get("properties") or {}
+        hw = str(props.get("highway") or "")
+        if hw not in ("trunk", "primary", "secondary"):
+            continue
+        is_bridge = str(props.get("bridge") or "").lower() in ("yes", "viaduct", "true") or str(props.get("layer") or "0") in ("1", "2")
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        for line in _iter_lines(geom):
+            pts = []
+            for c in line:
+                lon, lat = float(c[0]), float(c[1])
+                if not (w + 0.002 <= lon <= e - 0.002 and s + 0.002 <= lat <= n - 0.002):
+                    continue
+                gy = _ground_at_lonlat(dem, ground_arr, lon, lat)
+                if gy < 4.9 and not is_bridge:
+                    continue
+                x, z = enu.to_xz(lon, lat)
+                y = (gy + 0.55) if not is_bridge else max(gy + 4.8, 12.0)
+                if not pts or math.hypot(x - pts[-1][0], z - pts[-1][2]) >= 22.0:
+                    pts.append([round(x, 1), round(y, 2), round(z, 1)])
+            if len(pts) >= 4:
+                seg_len = sum(math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][2] - pts[k][2]) for k in range(len(pts) - 1))
+                if seg_len >= 220.0:
+                    traffic_roads.append({"hw": hw, "len": round(seg_len, 1), "pts": pts})
+                    # Plant boulevard trees along non-bridge avenues on dry ground
+                    if not is_bridge and len(tree_spots) < 1650:
+                        for k in range(len(pts) - 1):
+                            x0, y0, z0 = pts[k]
+                            x1, y1, z1 = pts[k + 1]
+                            dx, dz = x1 - x0, z1 - z0
+                            sl = math.hypot(dx, dz)
+                            if sl < 18.0:
+                                continue
+                            nx, nz = -dz / sl * 10.8, dx / sl * 10.8
+                            steps = max(1, int(sl // 28.0))
+                            for st in range(steps):
+                                if len(tree_spots) >= 1650:
+                                    break
+                                t = (st + 0.5) / steps
+                                mx = x0 + dx * t
+                                my = y0 + (y1 - y0) * t - 0.45
+                                mz = z0 + dz * t
+                                for side in (-1.0, 1.0):
+                                    tx, tz = mx + side * nx, mz + side * nz
+                                    tree_spots.append([round(tx, 1), round(my, 2), round(tz, 1), round(0.85 + ((len(tree_spots) * 37) % 35) * 0.01, 2)])
+
+    # Sort & keep top 85 longest arterial corridors + add the Qiantang Cross-River Cable-Stayed Bridge deck highway!
+    traffic_roads.sort(key=lambda item: item["len"], reverse=True)
+    traffic_roads = traffic_roads[:85]
+    bx, bz = enu.to_xz(120.20920, 30.22680)
+    yaw_r = math.radians(64.0)
+    sy, cy = math.sin(yaw_r), math.cos(yaw_r)
+    bridge_pts = [
+        [round(bx + z_loc * sy, 1), 25.0, round(bz + z_loc * cy, 1)]
+        for z_loc in np.linspace(-820.0, 820.0, 15)
+    ]
+    traffic_roads.insert(0, {"hw": "bridge", "len": 1640.0, "pts": bridge_pts})
+
+    # Add lush Olympic Waterfront Promenade & Xianghu Lakeshore Park trees
+    for lat_p in np.linspace(30.224, 30.242, 36):
+        lon_bank = 120.2140 + (lat_p - 30.2340) * 0.675 + 0.0086
+        gy = _ground_at_lonlat(dem, ground_arr, min(e - 0.001, lon_bank), min(n - 0.001, lat_p))
+        if gy >= 5.0:
+            tx, tz = enu.to_xz(lon_bank, lat_p)
+            tree_spots.append([round(tx, 1), round(gy, 2), round(tz, 1), 1.15])
+
+    # 14 km Qiantang River Deep-Water Cruise Navigation Channel (passes directly through the 490m main bridge span!)
+    river_cruise_pts = []
+    for lat_r in np.linspace(30.205, 30.272, 34):
+        lon_r = 120.2140 + (lat_r - 30.2340) * 0.675 + 0.0018 * math.sin((lat_r - 30.220) * 48.0)
+        rx, rz = enu.to_xz(lon_r, lat_r)
+        river_cruise_pts.append([round(rx, 1), 4.15, round(rz, 1)])
+
+    payload = {
+        "roads": [{"pts": r["pts"]} for r in traffic_roads],
+        "trees": tree_spots[:1750],
+        "riverPath": river_cruise_pts,
+    }
+    out_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    print(f"  ✓ ambient-paths.json roads={len(payload['roads'])}, trees={len(payload['trees'])}, riverPts={len(river_cruise_pts)}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Compile open geo sources into a TheWorld 3D region block.")
+    parser.add_argument("--region-dir", required=True, help="Output region directory (e.g. asia/china/zhejiang/hangzhou/xiaoshan)")
+    parser.add_argument("--osm-zip", required=True, help="Path to OSM zip archive containing building/water/road/channel GeoJSONs")
+    parser.add_argument("--dem-json", required=True, help="Path to DEM raster JSON")
+    parser.add_argument("--landcover-json", required=False, default="", help="Path to ESA WorldCover raster JSON")
+    args = parser.parse_args()
+
+    region_dir = Path(args.region_dir)
+    (region_dir / "terrain").mkdir(parents=True, exist_ok=True)
+    (region_dir / "water").mkdir(parents=True, exist_ok=True)
+    (region_dir / "roads").mkdir(parents=True, exist_ok=True)
+    (region_dir / "buildings").mkdir(parents=True, exist_ok=True)
+    (region_dir / "landmarks").mkdir(parents=True, exist_ok=True)
+
+    print("Loading DEM & Landcover rasters…")
+    dem_raw = json.loads(Path(args.dem_json).read_text(encoding="utf-8"))
+    dem = RasterGrid(dem_raw)
+    lc = RasterGrid(json.loads(Path(args.landcover_json).read_text(encoding="utf-8"))) if args.landcover_json else None
+
+    bounds = list(dem.bounds)  # [west, south, east, north]
+    origin_lon = round((bounds[0] + bounds[2]) * 0.5, 6)
+    origin_lat = round((bounds[1] + bounds[3]) * 0.5, 6)
+    enu = LocalENU(origin_lon, origin_lat, 0.0)
+
+    print("Computing bare-earth ground surface…")
+    ground_arr = compute_bare_ground(dem, lc)
+
+    print("Building 3D terrain (low & mid)…")
+    t_low = build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66)
+    t_mid = build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=212, rows=196)
+    print(f"  ✓ terrain-low.glb {t_low['triangles']:6d} tris  {t_low['bytes']/1024:7.1f} KB")
+    print(f"  ✓ terrain-mid.glb {t_mid['triangles']:6d} tris  {t_mid['bytes']/1024:7.1f} KB")
+
+    print("Reading OSM layers from archive…")
+    with zipfile.ZipFile(args.osm_zip) as zf:
+        names = zf.namelist()
+
+        def read_layer(suffix: str) -> list:
+            hit = next((n for n in names if n.endswith(suffix)), None)
+            if not hit:
+                return []
+            return json.loads(zf.read(hit)).get("features", [])
+
+        buildings_f = read_layer("/building.geojson")
+        water_f = read_layer("/water.geojson")
+        roads_f = read_layer("/road.geojson")
+        channels_f = read_layer("/channel.geojson")
+
+    print("Building 3D water & roads…")
+    w_stats = build_water_glb(
+        region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json"
+    )
+    r_stats = build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds)
+    build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds)
+    print(f"  ✓ water.glb       {w_stats['triangles']:6d} tris  {w_stats['bytes']/1024:7.1f} KB")
+    print(f"  ✓ roads.glb       {r_stats['triangles']:6d} tris  {r_stats['bytes']/1024:7.1f} KB")
+
+    print("Building 3D buildings (low LoD1 & mid LoD2)…")
+    b_low, b_mid, b_summary = build_buildings_lods(
+        region_dir / "buildings/low.glb",
+        region_dir / "buildings/mid.glb",
+        buildings_f,
+        dem,
+        ground_arr,
+        lc,
+        enu,
+        bounds,
+        region_dir / "landmarks/registry.json",
+        region_dir / "building/references/style-overrides.json",
+    )
+    print(f"  ✓ buildings/low.glb {b_low['triangles']:6d} tris  {b_low['bytes']/1024:7.1f} KB ({b_summary['buildingsLow']} buildings)")
+    print(f"  ✓ buildings/mid.glb {b_mid['triangles']:6d} tris  {b_mid['bytes']/1024:7.1f} KB ({b_summary['buildingsMid']} buildings, {b_summary['landmarkCutouts']} cutouts, archetypes={b_summary['archetypes']})")
+
+    lm_reg_path = region_dir / "landmarks/registry.json"
+    lm_count = 0
+    if lm_reg_path.exists():
+        lm_count = len(json.loads(lm_reg_path.read_text(encoding="utf-8")).get("landmarks", []))
+
+    build_hash = hashlib.sha256(
+        f"{t_mid['bytes']}:{w_stats['bytes']}:{r_stats['bytes']}:{b_mid['bytes']}:{b_mid['triangles']}:{lm_count}".encode("utf-8")
+    ).hexdigest()[:10]
+
+    manifest = {
+        "schemaVersion": "theworld.region/v1",
+        "buildId": f"v5-{build_hash}",
+        "id": "asia/china/zhejiang/hangzhou/xiaoshan",
+        "adcode": "330109",
+        "name": "杭州市萧山区（核心城区 · 钱江世纪城 · 湘湖）",
+        "nameEn": "Xiaoshan District, Hangzhou (Core · Qianjiang Century City · Xianghu)",
+        "description": "无缝 28km 钱塘江与湘湖三维山水基底、2,277 条 PBR 沥青路网、2,096 栋实景风貌城市建筑及 7 座考证级 LoD3 地标精模。",
+        "coordinateSystem": {
+            "frame": "ENU-Y-UP",
+            "units": "meters",
+            "crs": "EPSG:4326",
+            "verticalDatum": "EGM2008 orthometric",
+        },
+        "origin": {
+            "lon": origin_lon,
+            "lat": origin_lat,
+            "altM": 0.0,
+        },
+        "bounds": bounds,
+        "layers": {
+            "terrain": {
+                "low": "terrain/terrain-low.glb",
+                "mid": "terrain/terrain-mid.glb",
+            },
+            "water": "water/water.glb",
+            "roads": "roads/roads.glb",
+            "ambientPaths": "roads/ambient-paths.json",
+            "buildings": {
+                "low": "buildings/low.glb",
+                "mid": "buildings/mid.glb",
+            },
+            "landmarks": "landmarks/registry.json",
+            "buildingProvenance": "building/index.json",
+        },
+        "spawnPoints": {
+            "overview": {
+                "name": "钱江两岸天际线总览",
+                "lon": 120.2285,
+                "lat": 30.2305,
+                "altM": 520.0,
+                "headingDeg": 125,
+                "pitchDeg": -22,
+            },
+            "walk": {
+                "name": "奔竞大道 · 摩天峡谷街头漫步",
+                "lon": 120.2304,
+                "lat": 30.2283,
+                "altM": 6.2,
+                "headingDeg": 48,
+                "pitchDeg": 4,
+            },
+            "cruise": {
+                "name": "黄金水道 · 江轮甲板观景巡航",
+                "lon": 120.2155,
+                "lat": 30.2362,
+                "altM": 13.5,
+                "headingDeg": 140,
+                "pitchDeg": 3,
+            },
+            "drone": {
+                "name": "双塔月洞门 & 跨江斜拉索塔低空穿越",
+                "lon": 120.2225,
+                "lat": 30.2315,
+                "altM": 115.0,
+                "headingDeg": 55,
+                "pitchDeg": -10,
+            },
+            "drive": {
+                "name": "市心中路 · 城市干道超跑巡航",
+                "lon": 120.2598,
+                "lat": 30.1830,
+                "altM": 7.0,
+                "headingDeg": 0,
+                "pitchDeg": -4,
+            },
+            "rafting": {
+                "name": "大江快艇劈波竞速",
+                "lon": 120.2142,
+                "lat": 30.2342,
+                "altM": 4.8,
+                "headingDeg": 26,
+                "pitchDeg": -5,
+            },
+            "xianghu": {
+                "name": "湘湖跨湖桥古建山水",
+                "lon": 120.2212,
+                "lat": 30.1474,
+                "altM": 28.0,
+                "headingDeg": 40,
+                "pitchDeg": -14,
+            },
+        },
+        "stats": {
+            "buildingsCount": b_summary["buildingsLow"],
+            "buildingsMidCount": b_summary["buildingsMid"],
+            "landmarkCutouts": b_summary["landmarkCutouts"],
+            "landmarksCount": lm_count,
+            "heightSources": b_summary["heightSources"],
+            "buildingArchetypes": b_summary["archetypes"],
+            "maxBuildingHeightM": b_summary["maxHeightM"],
+            "elevationRangeM": [dem_raw["stats"]["minM"], dem_raw["stats"]["maxM"]],
+            "bytes": {
+                "terrainLow": t_low["bytes"],
+                "terrainMid": t_mid["bytes"],
+                "water": w_stats["bytes"],
+                "roads": r_stats["bytes"],
+                "buildingsLow": b_low["bytes"],
+                "buildingsMid": b_mid["bytes"],
+            },
+            "triangles": {
+                "terrainLow": t_low["triangles"],
+                "terrainMid": t_mid["triangles"],
+                "water": w_stats["triangles"],
+                "roads": r_stats["triangles"],
+                "buildingsLow": b_low["triangles"],
+                "buildingsMid": b_mid["triangles"],
+            },
+        },
+        "license": "ODbL-1.0 + CC-BY-4.0 (assets) / MIT (pipeline & SDK)",
+        "attribution": [
+            {
+                "name": "OpenStreetMap contributors",
+                "license": "ODbL-1.0",
+                "url": "https://www.openstreetmap.org/copyright",
+                "notes": "Building footprints, roads, water bodies, and waterways (WGS84).",
+            },
+            {
+                "name": "Copernicus DEM GLO-30 (ESA / DLR / Airbus)",
+                "license": "COP-DEM-GLO-30-F (Full, Free & Open)",
+                "url": "https://doi.org/10.5270/ESA-c5d3d65",
+                "notes": "30m elevation grid (EGM2008 orthometric height).",
+            },
+            {
+                "name": "ESA WorldCover 2021 v200",
+                "license": "CC-BY-4.0",
+                "url": "https://doi.org/10.5281/zenodo.7254221",
+                "notes": "10m global landcover classification used for biome terrain shading.",
+            },
+            {
+                "name": "TheWorld Contributors (LoD3 Procedural Landmarks)",
+                "license": "CC-BY-4.0",
+                "url": "https://github.com/theworld-3d/theworld",
+                "notes": "Hangzhou Gate, Olympic Big Lotus, Xiaoshan Civic Center, Qiantang Bridge, Xianghu Water Hub.",
+            },
+        ],
+    }
+
+    manifest_path = region_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    total_mb = sum(manifest["stats"]["bytes"].values()) / (1024 * 1024)
+    print(f"✓ Built region manifest: {manifest_path} (base layers total {total_mb:.2f} MB)")
+
+
+if __name__ == "__main__":
+    main()

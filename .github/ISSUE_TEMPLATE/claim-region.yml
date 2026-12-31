@@ -1,0 +1,46 @@
+name: 认领行政区块 (Claim Administrative Region)
+description: 声明你或你的 AI Agent 将构建某个行政区划的 3D 地表与建筑模型，避免重复建设
+title: "[Region] <国家/城市/区县名称> (<region-id>)"
+labels: ["region-claim", "good first issue"]
+body:
+  - type: input
+    id: region_id
+    attributes:
+      label: 行政区块路径 (Region ID)
+      description: 按 <continent>/<country>/<province>/<city>/<district> 格式填写
+      placeholder: asia/china/zhejiang/hangzhou/xihu
+    validations:
+      required: true
+  - type: input
+    id: adcode
+    attributes:
+      label: 行政区划代码 (可选，中国大陆建议填 GB/T 2260 6位码)
+      placeholder: "330106"
+  - type: dropdown
+    id: mount_mode
+    attributes:
+      label: 预计挂载方式
+      options:
+        - 内联直接提交至主仓 (≤ 25 MB)
+        - 独立仓库 + Git Submodule 挂载
+        - 独立 GitHub Pages / CDN 联邦 baseUrl
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 计划交付的资产层
+      options:
+        - label: 3D 地表 (terrain-low.glb & terrain-mid.glb)
+          required: true
+        - label: 水系网格 (water.glb) & 路网 (roads.glb)
+        - label: 低模 LoD1 (buildings/low.glb) & 中模 LoD2 (buildings/mid.glb)
+          required: true
+        - label: 高精地标 LoD3 (landmarks/*.glb + registry.json)
+  - type: textarea
+    id: sources
+    attributes:
+      label: 合规数据源说明（仅限 ODbL / CC BY 4.0 / CC0）
+      placeholder: 例如 OpenStreetMap + Copernicus DEM GLO-30 + ESA WorldCover 2021
+    validations:
+      required: true

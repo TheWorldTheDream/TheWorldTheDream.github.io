@@ -1,0 +1,39 @@
+name: 认领高精地标模型 (Claim LoD3 Hero Landmark)
+description: 为已有行政区块制作或升级一座标志性建筑、桥梁、塔楼或体育馆的 LoD3 精模
+title: "[Landmark] <地标名称> @ <region-id>"
+labels: ["landmark-lod3", "help wanted"]
+body:
+  - type: input
+    id: region_id
+    attributes:
+      label: 所属行政区块 (Region ID)
+      placeholder: asia/china/zhejiang/hangzhou/xiaoshan
+    validations:
+      required: true
+  - type: input
+    id: landmark_name
+    attributes:
+      label: 地标名称与真实 WGS84 坐标
+      placeholder: 杭州国际博览中心 (120.2374, 30.2328)
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: 预计建模工具 / 方式
+      options:
+        - Blender / Blender Python (bpy)
+        - Sculta 参数化实体建模
+        - Python 程序化 glTF 脚本
+        - 开源 CC0 / CC-BY 精模校准重拓扑
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 规范确认
+      options:
+        - label: 米制单位 (1 unit = 1m)、Y-up ENU、底部含 2-3m 防悬空地基裙脚
+          required: true
+        - label: 体积 ≤ 5 MB、三角面 ≤ 80,000、开源可商用许可 (CC0 / CC-BY-4.0 / MIT)
+          required: true

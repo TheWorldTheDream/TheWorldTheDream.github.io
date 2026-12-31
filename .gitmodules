@@ -1,0 +1,4 @@
+[submodule "asia/china/zhejiang/hangzhou"]
+	path = asia/china/zhejiang/hangzhou
+	url = https://github.com/TheWorldTheDream/asia-china-zhejiang-hangzhou.git
+	branch = main

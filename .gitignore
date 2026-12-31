@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+node_modules/
+raw-sources/
+.cache/
+*.osm.pbf
+*.tif
+*.tiff
+*.zip
+__pycache__/
+*.pyc
+.playwright-mcp/

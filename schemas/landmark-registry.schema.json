@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://theworld.dev/schemas/landmark-registry.schema.json",
+  "title": "TheWorld High-Detail Landmark Registry (LoD3)",
+  "type": "object",
+  "required": ["schemaVersion", "regionId", "landmarks"],
+  "properties": {
+    "schemaVersion": { "type": "string", "const": "theworld.landmarks/v1" },
+    "regionId": { "type": "string" },
+    "landmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "file", "lon", "lat", "baseAltM", "license", "author"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "category": { "type": "string" },
+          "file": { "type": "string" },
+          "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "baseAltM": { "type": "number" },
+          "yawDeg": { "type": "number" },
+          "scale": { "type": "number", "minimum": 0.01 },
+          "cutoutRadiusM": { "type": "number", "minimum": 0 },
+          "replacesOsmIds": {
+            "type": "array",
+            "items": { "type": ["string", "integer"] }
+          },
+          "heightM": { "type": "number" },
+          "description": { "type": "string" },
+          "author": { "type": "string" },
+          "generator": { "type": "string" },
+          "license": { "type": "string", "enum": ["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0"] }
+        }
+      }
+    }
+  }
+}
