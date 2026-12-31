@@ -53,6 +53,14 @@ const CITY_REPRESENTATIVE_TARGETS = {
       { regionId: 'asia/china/chongqing/chongqing/yuzhong', landmarkId: 'hongyadong' },
     ],
   },
+  'san-francisco': {
+    cityName: '旧金山市',
+    cityNameEn: 'San Francisco',
+    picks: [
+      { regionId: 'north-america/united-states/california/san-francisco/golden-gate-south', landmarkId: 'golden-gate-bridge' },
+      { regionId: 'north-america/united-states/california/san-francisco/salesforce-transbay', landmarkId: 'salesforce-tower' },
+    ],
+  },
 };
 
 function shouldUseRawSubmodules() {
@@ -577,7 +585,7 @@ function renderLandmarkChipsAndGallery(region) {
 
   if (landmarkBar && region) {
     landmarkBar.replaceChildren();
-    for (const lm of list.slice(0, 48)) {
+    for (const lm of list) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'landmark-chip';

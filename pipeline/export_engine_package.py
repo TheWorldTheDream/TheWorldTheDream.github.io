@@ -305,10 +305,10 @@ def main() -> None:
         parser.error("--zip requires --region-dir")
     else:
         from sync_building_provenance import REPO_ROOT, find_region_dirs
-        for region in find_region_dirs(REPO_ROOT):
+        regions = list(find_region_dirs(REPO_ROOT))
+        for region in regions:
             export_region(region)
-        for city_dir in (REPO_ROOT / "asia/china/shanghai/shanghai",
-                         REPO_ROOT / "asia/china/chongqing/chongqing"):
+        for city_dir in sorted({region.parent for region in regions}):
             if not (city_dir / "metro.json").exists():
                 continue
             from export_shanghai_metro import export_metro

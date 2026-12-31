@@ -280,8 +280,8 @@ function validateRegion(regionDir) {
             }
             if (!legacy) {
               const audit = dossier.architecturalAudit || {};
-              if (!audit.photoReferences?.length && !audit.referenceSources?.length) {
-                errors.push(`Landmark ${lm.id} provenance must include actual architectural or photo reference sources`);
+              if (!audit.photoReferences?.length) {
+                errors.push(`Landmark ${lm.id} provenance must include actual photo reference sources`);
               }
             }
           }

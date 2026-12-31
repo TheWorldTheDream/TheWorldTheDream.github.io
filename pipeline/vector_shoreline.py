@@ -51,7 +51,7 @@ def _match_edges(cells, xs, zs):
 
 
 def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match_lod_edges=False,
-                site_grades=()):
+                site_grades=(), preserve_ground_banks=False):
     def project(coords):
         return (coords - [enu.lon0, enu.lat0]) * [enu.m_per_lon, -enu.m_per_lat]
 
@@ -114,16 +114,23 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
         boundary_edges = edges[first[counts == 1]]
         boundary_underside = water_levels(xz[boundary_edges].reshape(-1, 2)).reshape(-1, 2) - 2
         normals = None
-        if callable(level):
+        if preserve_ground_banks:
+            # Some real coastal terrain sits below the synthetic water-bed
+            # depth. Lower each skirt bottom to keep its winding and retain
+            # measured top heights, including the shared tile boundaries.
+            boundary_underside = np.minimum(boundary_underside, land[boundary_edges, 1] - .05)
+        elif callable(level):
             # A mountain pond's water estimate can sit above the neighbouring
             # DSM. Keep a positive bank height to avoid folded vertical quads.
             bank = land[boundary_edges, 1]
             land[boundary_edges, 1] = np.maximum(bank, boundary_underside + 2.05)
+        if preserve_ground_banks or callable(level):
             # A thin shoreline sliver may face >90 degrees from its averaged
             # vertex normal. Give only these vertices the upward hemisphere
             # common to all adjacent, consistently wound terrain triangles.
-            normals = compute_vertex_normals(land, idx.ravel())
-            a, b, c = land[idx].transpose(1, 0, 2)
+            normal_land = land.astype(np.float32) if preserve_ground_banks else land
+            normals = compute_vertex_normals(normal_land, idx.ravel())
+            a, b, c = normal_land[idx].transpose(1, 0, 2)
             normals[idx[np.einsum("ij,ikj->ik", np.cross(b - a, c - a), normals[idx]) <= 0]] = (0, 1, 0)
         terrain_mb.add_mesh(land, idx.ravel(), nor=normals, uv=xz / 30, col=color)
         for (i, j), underside in zip(boundary_edges, boundary_underside):

@@ -89,10 +89,22 @@ function detectMountType(regionDir) {
   return "inline";
 }
 
+// Locally ignored city trees can contain builds that are still being assembled.
+// The root catalog publishes mounted or inline city assets only.
+function isIgnoredCity(cityPath) {
+  try {
+    execFileSync("git", ["check-ignore", "--quiet", cityPath], { cwd: ROOT, stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function scanReadyRegions(submodulesMap) {
   const found = [];
   function walk(dir, depth) {
     if (depth > 6) return;
+    if (depth === 4 && isIgnoredCity(path.relative(ROOT, dir))) return;
     const manifestPath = path.join(dir, "manifest.json");
     if (existsSync(manifestPath)) {
       const m = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -251,6 +263,7 @@ function main() {
   ];
   const metros = new Map((existing.metros || []).filter(m => m.baseUrl).map(m => [m.id, m]));
   for (const city of cityDefinitions) {
+    if (isIgnoredCity(city.id)) continue;
     const metroPath = path.join(ROOT, city.id, "metro.json");
     const rawBaseUrl = resolveRawBaseUrl(city.id, submodules);
     if (!existsSync(metroPath)) continue;
@@ -277,7 +290,11 @@ function main() {
 
   // Match the full parent path. A city slug alone need not be globally unique.
   for (const city of cityDefinitions) {
-    const districts = regions.filter((r) => path.posix.dirname(r.id) === city.id);
+    if (isIgnoredCity(city.id)) continue;
+    // A city index must not pin its own submodule commit because that commit
+    // includes the index itself. The root catalog keeps the pinned CDN URL.
+    const districts = regions.filter((r) => path.posix.dirname(r.id) === city.id)
+      .map(({ rawBaseUrl, ...district }) => district);
     if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
     const file = path.join(ROOT, city.id, "index.json");
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};

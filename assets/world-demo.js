@@ -112,6 +112,7 @@ function getOverview(region) {
 
 export async function mountWorldDemo(container, options = {}) {
   const regionId = options.regionId || XIAOSHAN;
+  const isSanFrancisco = regionId.startsWith('north-america/united-states/california/san-francisco');
   const initialLod = options.lod || 'high';
   const rawMode = options.mode || 'map';
   const initialMode = rawMode === 'rafting' ? 'cruise' : rawMode;
@@ -208,6 +209,24 @@ export async function mountWorldDemo(container, options = {}) {
   const nightSkyDome = new THREE.Mesh(new THREE.SphereGeometry(22000, 24, 16), nightSkyMat);
   nightSkyDome.frustumCulled = false;
   scene.add(nightSkyDome);
+
+  // A clear coastal sky keeps the waterfront and International Orange steel
+  // legible in architectural inspection views. Other cities retain SkyMesh.
+  const coastalSkyTop = uniform(new THREE.Color(0x3f83c5));
+  const coastalSkyHorizon = uniform(new THREE.Color(0xc3dbef));
+  const coastalSkyMat = new THREE.NodeMaterial();
+  coastalSkyMat.side = THREE.BackSide;
+  coastalSkyMat.depthWrite = false;
+  coastalSkyMat.fog = false;
+  coastalSkyMat.toneMapped = false;
+  coastalSkyMat.colorNode = Fn(() => {
+    const dir = normalize(positionWorld.sub(cameraPosition));
+    const elevation = clamp(dir.y, 0, 1);
+    return vec4(mix(coastalSkyHorizon, coastalSkyTop, pow(elevation, 0.42)), 1);
+  })();
+  const coastalSkyDome = new THREE.Mesh(new THREE.SphereGeometry(22000, 24, 16), coastalSkyMat);
+  coastalSkyDome.frustumCulled = false;
+  scene.add(coastalSkyDome);
 
   // 4. Physical Directional Sun/Moon Shadow Rig + Skylight Hemisphere Fill
   const hemiLight = new THREE.HemisphereLight(0xd8ecff, 0x1d2633, 0.88);
@@ -332,11 +351,16 @@ export async function mountWorldDemo(container, options = {}) {
 
   function applyAtmosphere(theme) {
     currentTheme = theme;
+    coastalSkyDome.visible = isSanFrancisco && theme !== 'night';
+    if (isSanFrancisco) {
+      coastalSkyTop.value.setHex(theme === 'dusk' ? 0x3d6fa4 : 0x397fc4);
+      coastalSkyHorizon.value.setHex(theme === 'dusk' ? 0xf1c9a6 : 0xbfdcf0);
+    }
     if (theme === 'night') {
       skyMesh.visible = false;
       nightSkyDome.visible = true;
       setSunAnglesDeg(30, -130);
-      scene.fog = new THREE.FogExp2(0x050e1d, 0.000058);
+      scene.fog = new THREE.FogExp2(0x050e1d, isSanFrancisco ? 0.000022 : 0.000058);
       hemiLight.color.setHex(0x558fd8);
       hemiLight.groundColor.setHex(0x09111e);
       hemiLight.intensity = 0.62;
@@ -369,15 +393,15 @@ export async function mountWorldDemo(container, options = {}) {
       region?.setSunLighting?.(sunDirection, 0x9acaff);
     } else if (theme === 'dusk') {
       // Sculptural 3/4 Golden-Hour Side-Lighting (eliminates blinding head-on Mie backlight glare!)
-      skyMesh.visible = true;
+      skyMesh.visible = !isSanFrancisco;
       nightSkyDome.visible = false;
-      skyMesh.turbidity.value = 2.85;
-      skyMesh.rayleigh.value = 1.92;
-      skyMesh.mieCoefficient.value = 0.0022;
-      skyMesh.mieDirectionalG.value = 0.72;
-      setSunAnglesDeg(16.5, -126);
+      skyMesh.turbidity.value = isSanFrancisco ? 1.7 : 2.85;
+      skyMesh.rayleigh.value = isSanFrancisco ? 2.2 : 1.92;
+      skyMesh.mieCoefficient.value = isSanFrancisco ? 0.0007 : 0.0022;
+      skyMesh.mieDirectionalG.value = isSanFrancisco ? 0.60 : 0.72;
+      setSunAnglesDeg(isSanFrancisco ? 26 : 16.5, isSanFrancisco ? 118 : -126);
 
-      scene.fog = new THREE.FogExp2(0x1b2f4b, 0.000045);
+      scene.fog = new THREE.FogExp2(0x1b2f4b, isSanFrancisco ? 0.000014 : 0.000045);
       hemiLight.color.setHex(0x88bcff);
       hemiLight.groundColor.setHex(0x1a2333);
       hemiLight.intensity = 0.88;
@@ -385,7 +409,7 @@ export async function mountWorldDemo(container, options = {}) {
       sunLight.intensity = 3.15;
       fillLight.color.setHex(0x5296ef);
       fillLight.intensity = 0.62;
-      renderer.toneMappingExposure = 0.97;
+      renderer.toneMappingExposure = isSanFrancisco ? 0.92 : 0.97;
 
       aoStrengthU.value = 0.90;
       bloomPass.strength.value = 0.24;
@@ -410,15 +434,15 @@ export async function mountWorldDemo(container, options = {}) {
       region?.setSunLighting?.(sunDirection, 0xffc688);
     } else {
       // Crisp Physically-Based Architectural Daylight
-      skyMesh.visible = true;
+      skyMesh.visible = !isSanFrancisco;
       nightSkyDome.visible = false;
-      skyMesh.turbidity.value = 2.2;
-      skyMesh.rayleigh.value = 1.28;
-      skyMesh.mieCoefficient.value = 0.0032;
-      skyMesh.mieDirectionalG.value = 0.76;
-      setSunAnglesDeg(36, 134);
+      skyMesh.turbidity.value = isSanFrancisco ? 1.6 : 2.2;
+      skyMesh.rayleigh.value = isSanFrancisco ? 2.1 : 1.28;
+      skyMesh.mieCoefficient.value = isSanFrancisco ? 0.0006 : 0.0032;
+      skyMesh.mieDirectionalG.value = isSanFrancisco ? 0.63 : 0.76;
+      setSunAnglesDeg(isSanFrancisco ? 48 : 36, isSanFrancisco ? 100 : 134);
 
-      scene.fog = new THREE.FogExp2(0xa6c6e2, 0.000038);
+      scene.fog = new THREE.FogExp2(0xa6c6e2, isSanFrancisco ? 0.000012 : 0.000038);
       hemiLight.color.setHex(0xe2f2ff);
       hemiLight.groundColor.setHex(0x2c343e);
       hemiLight.intensity = 0.92;
@@ -426,7 +450,7 @@ export async function mountWorldDemo(container, options = {}) {
       sunLight.intensity = 3.30;
       fillLight.color.setHex(0x7cb9ff);
       fillLight.intensity = 0.46;
-      renderer.toneMappingExposure = 0.96;
+      renderer.toneMappingExposure = isSanFrancisco ? 0.91 : 0.96;
 
       aoStrengthU.value = 0.95;
       bloomPass.strength.value = 0.14;
@@ -516,6 +540,17 @@ export async function mountWorldDemo(container, options = {}) {
   renderer.domElement.addEventListener(
     'wheel',
     (e) => {
+      if (currentMode === 'drone') {
+        e.preventDefault();
+        if (autoTour) {
+          autoTour = false;
+          hooks.onAutoTourChange?.(false);
+        }
+        sampleDroneGround();
+        const deltaAlt = clampNum(-e.deltaY * 0.14, -28, 28);
+        player.pos.y = clampNum(player.pos.y + deltaAlt, Math.max(3.0, player.groundY + 2.5), 1150);
+        return;
+      }
       if (currentMode !== 'map') return;
       e.preventDefault();
       orbit.goalTarget = null;
@@ -535,6 +570,9 @@ export async function mountWorldDemo(container, options = {}) {
         'KeyA',
         'KeyS',
         'KeyD',
+        'KeyQ',
+        'KeyE',
+        'KeyC',
         'ArrowUp',
         'ArrowDown',
         'ArrowLeft',
@@ -542,11 +580,15 @@ export async function mountWorldDemo(container, options = {}) {
         'Space',
         'ShiftLeft',
         'ShiftRight',
+        'ControlLeft',
+        'ControlRight',
+        'PageUp',
+        'PageDown',
       ].includes(k)
     ) {
       keys.add(k);
       if (currentMode !== 'map') {
-        if (k === 'Space') e.preventDefault();
+        if (k === 'Space' || k === 'PageUp' || k === 'PageDown') e.preventDefault();
         if (currentMode === 'walk' && k === 'Space' && Math.abs(player.pos.y - player.groundY) < 0.12) {
           player.vy = 6.2;
         }
@@ -577,6 +619,20 @@ export async function mountWorldDemo(container, options = {}) {
     player.yaw = -THREE.MathUtils.degToRad(point.headingDeg ?? 0);
     player.pitch = THREE.MathUtils.degToRad(point.pitchDeg ?? 0);
     player.speed = 0;
+    if (Array.isArray(point.path) && point.path.length > 1 &&
+        point.path.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) {
+      const points = point.path.map(([lon, lat, alt]) => new THREE.Vector3().copy(region.wgs84ToLocal(lon, lat, alt)));
+      const distances = [0];
+      for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + points[i - 1].distanceTo(points[i]));
+      const length = distances.at(-1);
+      if (length > 0) {
+        const speed = Math.min({ walk: 2.1, cruise: 11.5, drone: 40, drive: 8 }[mode], length / 20);
+        tourLeg = { points, distances, speed, length, duration: length / speed };
+        player.pos.copy(points[0]);
+        player.groundY = player.pos.y;
+        return;
+      }
+    }
     if (!Number.isFinite(point.endLon) || !Number.isFinite(point.endLat)) return;
 
     const end = region.wgs84ToLocal(point.endLon, point.endLat, point.endAltM ?? point.altM);
@@ -759,8 +815,19 @@ export async function mountWorldDemo(container, options = {}) {
 
     if (!tourPreset) {
       if (!tourLeg) return;
-      const { start, end, speed, duration } = tourLeg;
-      player.pos.lerpVectors(start, end, (tourTime / duration) % 1);
+      const { start, end, speed, duration, points, distances, length } = tourLeg;
+      if (points) {
+        const distance = (tourTime * speed) % length;
+        let segment = distances.findIndex((d, i) => i > 0 && d > distance);
+        if (segment < 1) segment = points.length - 1;
+        const a = points[segment - 1], b = points[segment];
+        const span = distances[segment] - distances[segment - 1];
+        player.pos.lerpVectors(a, b, span > 0 ? (distance - distances[segment - 1]) / span : 0);
+        const yaw = Math.atan2(a.x - b.x, a.z - b.z);
+        player.yaw += Math.atan2(Math.sin(yaw - player.yaw), Math.cos(yaw - player.yaw)) * Math.min(1, dt * 7);
+      } else {
+        player.pos.lerpVectors(start, end, (tourTime / duration) % 1);
+      }
       player.speed = speed;
       player.groundY = player.pos.y;
       if (currentMode === 'cruise') player.pos.y += Math.sin(tourTime * 1.4) * 0.12;
@@ -793,7 +860,11 @@ export async function mountWorldDemo(container, options = {}) {
       const dx = pB.x - pA.x;
       const dz = pB.z - pA.z;
       player.yaw = Math.atan2(-dx, -dz);
-      player.pos.set(nx, altA + Math.sin(tourTime * 1.4) * 0.12, nz);
+      player.pos.x = nx;
+      player.pos.z = nz;
+      player.groundY = altA;
+      followWaterSurface();
+      player.pos.y = player.groundY + Math.sin(tourTime * 1.4) * 0.12;
       player.speed = 12.5;
     } else if (currentMode === 'drone') {
       const { center: [clon, clat], rx, rz, altBase, altAmp } = tourPreset.drone;
@@ -836,21 +907,55 @@ export async function mountWorldDemo(container, options = {}) {
 
   // A manual detour can leave the altitude profile of the scripted route.
   // Sample every few metres, keeping elevated crossings above the player out of range.
-  const groundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 5);
+  const groundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 12);
   groundProbe.layers.enable(1);
+  const droneGroundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 1400);
+  droneGroundProbe.layers.enable(1);
+
+  function getRegionSurfaces(includeWater = false) {
+    if (!region) return [];
+    const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+    return tiles
+      .flatMap(({ layers }) =>
+        includeWater
+          ? [layers?.water, layers?.roads, layers?.terrainMid, layers?.terrainLow]
+          : [layers?.roads, layers?.terrainMid, layers?.terrainLow],
+      )
+      .filter((layer) => layer?.visible);
+  }
+
   function followGround() {
-    if (region.id === XIAOSHAN) return;
     const { x, z } = player.pos;
     const origin = groundProbe.ray.origin;
     if (Math.hypot(x - origin.x, z - origin.z) < 2) return;
-    origin.set(x, player.groundY + 2, z);
-    const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
-    const surfaces = tiles.flatMap(({ layers }) => [layers.roads, layers.terrainMid, layers.terrainLow])
-      .filter((layer) => layer?.visible);
-    const hit = groundProbe.intersectObjects(surfaces)[0];
+    origin.set(x, player.groundY + 4, z);
+    const surfaces = getRegionSurfaces(false);
+    const hit = groundProbe.intersectObjects(surfaces, true)[0];
     if (!hit) return;
     player.groundY = hit.point.y + 0.03;
     if (!player.vy) player.pos.y = player.groundY;
+  }
+
+  function sampleDroneGround() {
+    const { x, y, z } = player.pos;
+    const origin = droneGroundProbe.ray.origin;
+    if (Math.hypot(x - origin.x, z - origin.z) < 4) return;
+    origin.set(x, Math.max(y + 40, 450), z);
+    const surfaces = getRegionSurfaces(true);
+    const hit = droneGroundProbe.intersectObjects(surfaces, true)[0];
+    if (hit) player.groundY = hit.point.y;
+  }
+
+  function followWaterSurface() {
+    if (!region) return;
+    const { x, z } = player.pos;
+    const origin = droneGroundProbe.ray.origin;
+    if (Math.hypot(x - origin.x, z - origin.z) < 6) return;
+    origin.set(x, player.groundY + 35, z);
+    const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+    const waters = tiles.map(({ layers }) => layers?.water).filter((layer) => layer?.visible);
+    const hit = waters.length ? droneGroundProbe.intersectObjects(waters, true)[0] : null;
+    if (hit) player.groundY = hit.point.y;
   }
 
   function updateManualPlayer(dt) {
@@ -888,17 +993,38 @@ export async function mountWorldDemo(container, options = {}) {
     if (keys.has('KeyS') || keys.has('ArrowDown')) move -= 1;
 
     player.speed = lerp(player.speed, move * accel, Math.min(1, dt * 4.2));
-    player.pos.addScaledVector(forward, player.speed * dt);
 
     if (currentMode === 'drone') {
-      if (keys.has('Space')) player.pos.y += 58 * dt;
-      if (sprinting) player.pos.y -= 58 * dt;
-      player.pos.y = clampNum(player.pos.y, 14, 950);
-    } else if (currentMode === 'drive') {
-      if (keys.has('KeyQ')) player.pos.addScaledVector(right, -25 * dt);
-      followGround();
-    } else if (currentMode === 'cruise') {
-      player.pos.y = player.groundY + Math.sin(performance.now() * 0.0016) * 0.12;
+      // 3D pitch-coupled forward flight (looking down + W dives naturally) + full vertical climb/descent keys!
+      const cp = Math.cos(player.pitch);
+      const sp = Math.sin(player.pitch);
+      const forward3D = new THREE.Vector3(-Math.sin(player.yaw) * cp, sp, -Math.cos(player.yaw) * cp);
+      player.pos.addScaledVector(forward3D, player.speed * dt);
+
+      const climbing = keys.has('Space') || keys.has('KeyE') || keys.has('PageUp');
+      const descending =
+        sprinting ||
+        keys.has('KeyQ') ||
+        keys.has('KeyC') ||
+        keys.has('ControlLeft') ||
+        keys.has('ControlRight') ||
+        keys.has('PageDown');
+      if (climbing) player.pos.y += 64 * dt;
+      if (descending) player.pos.y -= 64 * dt;
+
+      sampleDroneGround();
+      const minSafeAlt = Math.max(3.0, player.groundY + 2.5);
+      player.pos.y = clampNum(player.pos.y, minSafeAlt, 1150);
+    } else {
+      player.pos.addScaledVector(forward, player.speed * dt);
+      if (currentMode === 'drive') {
+        if (keys.has('KeyQ')) player.pos.addScaledVector(right, -25 * dt);
+        if (keys.has('KeyE')) player.pos.addScaledVector(right, 25 * dt);
+        followGround();
+      } else if (currentMode === 'cruise') {
+        followWaterSurface();
+        player.pos.y = player.groundY + Math.sin(performance.now() * 0.0016) * 0.12;
+      }
     }
   }
 
@@ -954,17 +1080,17 @@ export async function mountWorldDemo(container, options = {}) {
           .addScaledVector(right, 0.58)
           .add(new THREE.Vector3(0, 2.05, 0));
       } else if (currentMode === 'cruise') {
-        // Gentle luxury liner pitch/roll on river swell + 3rd-Deck Forward Observation Promenade Camera!
-        cruiseShipRig.rotation.z = Math.sin(now * 0.0011) * 0.012;
-        cruiseShipRig.rotation.x = Math.cos(now * 0.0014) * 0.008;
+        // Gentle luxury liner pitch/roll on river swell + Elevated Bow Panoramic Lookout Tower Camera!
+        cruiseShipRig.rotation.z = Math.sin(now * 0.0011) * 0.010;
+        cruiseShipRig.rotation.x = Math.cos(now * 0.0014) * 0.006;
         if (cruiseShipRig.userData.radar) {
           cruiseShipRig.userData.radar.rotation.y += dt * 2.4;
         }
-        // Stand on Deck 3 Open-Air Foredeck (y = +9.4m, 11m forward toward the sculpted bow railing!)
+        // Perched right at the forward edge of the Elevated Bow Panoramic Lookout Pulpit (y = +16.4m, 23.8m forward to bow tip -> zero deck occlusion!)
         camera.position
           .copy(player.pos)
-          .addScaledVector(back, -11.0)
-          .add(new THREE.Vector3(0, 9.4, 0));
+          .addScaledVector(back, -23.8)
+          .add(new THREE.Vector3(0, 16.4, 0));
       } else if (currentMode === 'drone') {
         droneRig.userData.rotors?.forEach((r) => {
           r.rotation.y += dt * 34;
@@ -1304,20 +1430,42 @@ function buildLuxuryRiverCruiseLiner() {
       g.add(railSeg);
     }
   }
-  // Sightseeing teak lounge benches on the foredeck
-  for (const bx of [-2.8, 2.8]) {
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.48, 1.1), teakDeck);
-    bench.position.set(bx, 8.98, -16.2);
-    g.add(bench);
-  }
-  // Forward jackstaff mast + navigation beacons + rotating radar scanner
-  const bowMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.6, 8), steelRail);
-  bowMast.position.set(0, 10.4, -26.2);
+  // Elevated Forward Bow Panoramic Lookout Tower & Sky-Pulpit (y = 8.8m -> 14.8m, camera perched unobstructed at y = 16.4m, z = -23.8m!)
+  const lookoutGlass = new THREE.MeshPhysicalMaterial({
+    color: 0xbae6fd,
+    roughness: 0.08,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.42,
+    clearcoat: 1.0,
+  });
+  const towerPillarL = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 6.0, 10), hullWhite);
+  towerPillarL.position.set(-2.3, 11.7, -18.8);
+  const towerPillarR = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 6.0, 10), hullWhite);
+  towerPillarR.position.set(2.3, 11.7, -18.8);
+  const bridgePod = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.2, 6.2), warmCabin);
+  bridgePod.position.set(0, 12.1, -17.4);
+  const skyPulpitDeck = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.8, 3.3, 0.34, 18, 1, false, 0, Math.PI * 2),
+    teakDeck,
+  );
+  skyPulpitDeck.position.set(0, 14.75, -21.2);
+  const skyGlassRail = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.82, 3.82, 0.92, 18, 1, true, Math.PI * 0.55, Math.PI * 0.90),
+    lookoutGlass,
+  );
+  skyGlassRail.rotation.y = Math.PI;
+  skyGlassRail.position.set(0, 15.38, -21.2);
+  g.add(towerPillarL, towerPillarR, bridgePod, skyPulpitDeck, skyGlassRail);
+
+  // Navigation mast & rotating radar scanner placed AFT of the bow lookout tower so forward/riverbank views have 0% occlusion!
+  const bowMast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 3.8, 8), steelRail);
+  bowMast.position.set(0, 16.6, -15.2);
   const bowBeacon = new THREE.Mesh(
     new THREE.SphereGeometry(0.16, 8, 8),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
   );
-  bowBeacon.position.set(0, 12.25, -26.2);
+  bowBeacon.position.set(0, 18.55, -15.2);
   const radarTower = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 8), hullWhite);
   radarTower.position.set(0, 10.3, -3.5);
   const radarBar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.18, 0.28), steelRail);

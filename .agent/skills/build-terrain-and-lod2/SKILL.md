@@ -12,6 +12,7 @@ description: Zero-LLM-token deterministic pipeline to compile open geospatial da
 Check `docs/DATA_SOURCES.md` before downloading data:
 - **Footprints, Roads, Water**: OpenStreetMap (ODbL) or Overture Maps GeoParquet (`CC BY 4.0` / `ODbL`).
 - **Elevation**: Copernicus DEM GLO-30 (`COP-DEM-GLO-30-F`, EGM2008 orthometric meters).
+- **Higher-resolution bare-earth and height sources**: Public-domain USGS 3DEP, other explicitly commercially reusable official DEM/DTM/LiDAR products (e.g. Geoscience Australia CC BY 4.0 datasets), and official PDDL / CC0 / CC BY 4.0 / ODbL building-footprint datasets. Record dataset-level licenses, vertical datum, collection date, source hashes, and any DTM-versus-DSM limits.
 - **Landcover (optional tinting)**: ESA WorldCover 2021 (`CC BY 4.0`).
 - **FORBIDDEN**: Never ingest `CC BY-NC` datasets (e.g., `GBA.Height` / `GBA.LoD1`), Google 3D Tiles, or unaligned GCJ-02/BD-09 coordinates.
 

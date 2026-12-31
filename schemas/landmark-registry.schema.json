@@ -17,6 +17,9 @@
           "name": { "type": "string" },
           "nameEn": { "type": "string" },
           "category": { "type": "string" },
+          "countsTowardBuildingCoverage": { "type": "boolean" },
+          "tallBuildingRank": { "type": "integer", "minimum": 1 },
+          "towerPartId": { "type": "string" },
           "file": { "type": "string" },
           "lon": { "type": "number", "minimum": -180, "maximum": 180 },
           "lat": { "type": "number", "minimum": -90, "maximum": 90 },
@@ -24,6 +27,13 @@
           "yawDeg": { "type": "number" },
           "scale": { "type": "number", "minimum": 0.01 },
           "cutoutRadiusM": { "type": "number", "minimum": 0 },
+          "extentRadiusM": { "type": "number", "minimum": 0 },
+          "focusLon": { "type": "number", "minimum": -180, "maximum": 180 },
+          "focusLat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "focusAltM": { "type": "number" },
+          "focusDistanceM": { "type": "number", "exclusiveMinimum": 0 },
+          "focusYawDeg": { "type": "number" },
+          "focusPitchDeg": { "type": "number" },
           "replacesOsmIds": {
             "type": "array",
             "items": { "type": ["string", "integer"] }

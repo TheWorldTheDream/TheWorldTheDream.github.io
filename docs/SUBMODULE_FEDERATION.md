@@ -68,6 +68,8 @@ GitHub Pages 对单个站点的发布体积有 1 GB 软上限。当全网总数�
    ```
 3. `sdk/theworld-three.mjs` 看到 `baseUrl` 后，自动以该外部根地址解析 `manifest.json` 及其内部所有 `.glb` 路径。GitHub Pages 默认返回 `Access-Control-Allow-Origin: *`，Three.js 跨站加载开箱即用。
 
+对于同时含多个区块和连续瓦片的城市，可将整座城市作为主仓的 Git Submodule 挂载，并在城市子仓启用独立 Pages。主目录 `regions` 和 `metros` 记录由子模块提交版本解析出的 `rawBaseUrl`，也支持通过 `baseUrl` 指定独立 Pages 地址。主仓 Actions 校验全部已挂载资产，主站只发布门户及共享材质，城市数据从指定地址流式加载，保留 SHA-256 校验及版本钉住。
+
 ---
 
 ## 4. 贡献者本地浅拉取（避免拉取全球几十 GB 数据）

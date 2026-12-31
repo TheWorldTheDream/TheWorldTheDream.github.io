@@ -816,6 +816,17 @@ def build_roads_glb(
         use_vertex_color=True,
     )
 
+    surface_profiles = (region_cfg or {}).get("roadSurfaceProfiles", {})
+    brick_builder = None
+    unmarked_builder = None
+    if any(p.get("type") == "sf-lombard-brick" and p.get("source")
+           for p in surface_profiles.values()):
+        from sf_lombard_road import make_brick_builder, add_surface as add_brick_surface
+        brick_builder = make_brick_builder()
+    if any(p.get("type") == "sf-lombard-concrete" and p.get("source") for p in surface_profiles.values()):
+        unmarked_builder = MeshBuilder("sf_lombard_unmarked_paving",
+                                       base_color=(.24,.23,.21,1), metallic=.015, roughness=.86)
+
     kept = 0
     for feat in road_features:
         props = feat.get("properties") or {}
@@ -838,6 +849,16 @@ def build_roads_glb(
                 continue
             if not _bbox_overlaps(((c[0], c[1]) for c in line), bounds):
                 continue
+            surface = surface_profiles.get(str(props.get("osm_id")))
+            if (brick_builder is not None and surface and surface.get("type") == "sf-lombard-brick"
+                    and add_brick_surface(brick_builder, line, enu, surface)):
+                kept += 1
+                continue
+            if unmarked_builder is not None and surface and surface.get("type") == "sf-lombard-concrete":
+                _add_ribbon(unmarked_builder, line, max(1.0,min(3.0,float(surface["widthM"])/2)),
+                            .065, dem, ground_arr, enu, bounds, color=(.24,.23,.21))
+                kept += 1
+                continue
             _add_ribbon(
                 target,
                 line,
@@ -855,7 +876,12 @@ def build_roads_glb(
             kept += 1
 
     print(f"  road ribbons={kept}")
-    return write_glb(out_path, [highways, streets], scene_name="Roads")
+    builders = [highways, streets]
+    if unmarked_builder is not None and unmarked_builder.vertex_count:
+        builders.append(unmarked_builder)
+    if brick_builder is not None and brick_builder.vertex_count:
+        builders.append(brick_builder)
+    return write_glb(out_path, builders, scene_name="Roads")
 
 
 # ---------------------------------------------------------------------------
@@ -1218,26 +1244,28 @@ def build_buildings_lods(
 
     for feat in building_features:
         props = feat.get("properties") or {}
+        raw_id = str(props.get("osm_id") or props.get("id") or props.get("@id") or feat.get("id") or "")
+        osm_id = raw_id.split("/")[-1]
+        ov = style_overrides.get(osm_id)
+        above_ground = bool(ov and ov.get("includeAboveGround") and ov.get("reference"))
         if props.get("location") == "underground" or props.get("building") == "underground":
             continue
         if (
-            str(props.get("layer") or "0").strip().startswith("-")
-            or str(props.get("level") or "0").strip().startswith("-")
+            (str(props.get("layer") or "0").strip().startswith("-") and not above_ground)
+            or (str(props.get("level") or "0").strip().startswith("-") and not above_ground)
             or str(props.get("tunnel") or "").strip().lower() in ("yes", "true")
         ):
             continue
         geom = feat.get("geometry")
         if not geom:
             continue
-        raw_id = str(props.get("osm_id") or props.get("id") or props.get("@id") or feat.get("id") or "")
-        osm_id = raw_id.split("/")[-1]
         btype = str(props.get("building") or "yes").lower()
         bname = str(props.get("name") or "").strip()
         # Filter out underground subway station concourses & tiny metro exit staircase boxes tagged without `location=underground`
-        if btype == "train_station" and _parse_height(props) is None:
+        if btype == "train_station" and _parse_height(props) is None and not above_ground:
             if not any(k in bname for k in ("东站", "南站", "西站", "北站", "火车", "杭州站", "城站", "高铁", "上海")):
                 continue
-        if btype == "transportation" and _parse_height(props) is None:
+        if btype == "transportation" and _parse_height(props) is None and not above_ground:
             if len(bname) <= 4 or "垂梯" in bname or "地铁" in bname or re.match(r"^[A-Z]\d?[a-z]?$", bname):
                 continue
 
@@ -1276,7 +1304,6 @@ def build_buildings_lods(
 
             gnd_y = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
             height_m, h_src = _infer_building_height(props, osm_id, lon_c, lat_c, area_m2, dem, ground_arr)
-            ov = style_overrides.get(osm_id)
             # Independently documented height measurements can supplement OSM.
             if ov and ov.get("heightSource") and isinstance(ov.get("heightM"), (int, float)):
                 documented_height = ov["heightM"]
@@ -1998,6 +2025,8 @@ def main() -> None:
             manifest["maxShipOffsetM"] = config["maxShipOffsetM"]
         if "roadDecks" in config:
             manifest["roadDecks"] = config["roadDecks"]
+        if "roadSurfaceProfiles" in config:
+            manifest["roadSurfaceProfiles"] = config["roadSurfaceProfiles"]
         if args.ground_json and w_stats["bytes"] == 0:
             # An inland block may have no mapped surface water.
             manifest["layers"].pop("water", None)

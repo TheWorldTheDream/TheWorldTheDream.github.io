@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const readJson = filename => JSON.parse(readFileSync(filename, 'utf8'));
@@ -35,17 +35,58 @@ export function validateMetro(cityDir, inspectGlb) {
     }
   }
   let registeredLandmarks = 0;
+  let registeredBuildingLandmarks = 0;
+  const tallLandmarks = new Map();
   for (const id of city.districts) {
     if (path.posix.dirname(id) !== city.id) fail('District outside metropolitan city');
     const slug = path.posix.basename(id);
     const district = readJson(path.join(cityDir, slug, 'manifest.json'));
     registeredLandmarks += district.stats.landmarksCount;
+    registeredBuildingLandmarks += district.stats.landmarkBuildingsCount ?? district.stats.landmarksCount;
+    const registry = readJson(path.join(cityDir, slug, district.layers.landmarks));
+    for (const landmark of registry.landmarks || []) {
+      if (landmark.tallBuildingRank === undefined) continue;
+      if (!Number.isSafeInteger(landmark.tallBuildingRank) || tallLandmarks.has(landmark.tallBuildingRank)) {
+        fail('Invalid or duplicate tall building rank ' + landmark.tallBuildingRank);
+      }
+      tallLandmarks.set(landmark.tallBuildingRank, { ...landmark, district: slug });
+    }
     const override = city.districtLayers?.[id] || city.districtLayers?.[slug];
     for (const uri of Object.values(override?.buildings || {})) {
       if (uri) assets.add(path.posix.normalize(path.posix.join(slug, uri)));
     }
   }
   if (new Set(city.districts).size !== city.districts.length || registeredLandmarks !== city.stats.landmarksCount) fail('Inconsistent metropolitan district/landmark count');
+  if (city.stats.landmarkBuildingsCount !== undefined && registeredBuildingLandmarks !== city.stats.landmarkBuildingsCount) {
+    fail('Inconsistent metropolitan building landmark count');
+  }
+  const inventoryPath = path.join(cityDir, city.tallBuildingInventory || 'tall-building-inventory.json');
+  if (existsSync(inventoryPath)) {
+    const inventory = readJson(inventoryPath);
+    const towers = inventory.buildings || [];
+    const ranks = new Set(towers.map(t => t.rank));
+    if (inventory.thresholdM !== 100 || inventory.count !== towers.length || ranks.size !== towers.length ||
+        towers.some(t => !Number.isSafeInteger(t.rank) || !Number.isFinite(t.heightM) || t.heightM < 100 || !t.heightUrl || !t.sourceIds?.length)) {
+      fail('Invalid 100m building inventory');
+    }
+    const normalizedId = id => String(id).split('/').pop();
+    const unmodeled = [];
+    for (const tower of towers) {
+      const lm = tallLandmarks.get(tower.rank);
+      const replaced = new Set((lm?.replacesOsmIds || []).map(normalizedId));
+      if (!lm || lm.district !== tower.district || lm.countsTowardBuildingCoverage === false ||
+          !Number.isFinite(lm.heightM) || lm.heightM < 98 ||
+          !tower.sourceIds.some(id => replaced.has(normalizedId(id))) ||
+          (tower.towerPartId && !replaced.has(normalizedId(tower.towerPartId)) && normalizedId(lm.towerPartId) !== normalizedId(tower.towerPartId))) {
+        unmodeled.push(tower.name);
+      }
+    }
+    if ([...tallLandmarks.keys()].some(rank => !ranks.has(rank))) fail('Registered tall building rank absent from source inventory');
+    if (unmodeled.length) fail(`${unmodeled.length}/${towers.length} confirmed 100m+ buildings lack distinct valid LoD3: ${unmodeled.slice(0, 12).join(', ')}`);
+    console.log(`    ✓ Tall building inventory: ${towers.length}/${towers.length} confirmed 100m+ buildings have distinct LoD3 models`);
+  } else if (city.tallBuildingInventory) {
+    fail('Missing declared 100m+ building inventory: ' + city.tallBuildingInventory);
+  }
   if (tiles.reduce((n, t) => n + t.stats.buildingsCount, 0) !== city.stats.buildingsCount ||
       tiles.reduce((n, t) => n + t.stats.contextBuildingsCount, 0) !== city.stats.contextBuildingsCount ||
       city.stats.contextBuildingsCount + city.stats.districtFootprints !== city.stats.buildingsCount) fail('Inconsistent metropolitan building counts');

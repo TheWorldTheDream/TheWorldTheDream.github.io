@@ -51,8 +51,10 @@ Follow the **`build-terrain-and-lod2`** skill (`.agent/skills/build-terrain-and-
 - `roads/roads.glb`
 - `buildings/low.glb` (LOD1) and `buildings/mid.glb` (LOD2)
 
-### 4. Register Hero Landmarks (Optional / Incremental)
-Follow **`craft-landmark-lod3`** (`.agent/skills/craft-landmark-lod3/SKILL.md`) to add 1–5 iconic landmarks in `landmarks/` and reference them in `landmarks/registry.json`.
+### 4. Register Hero Landmarks (5% Release Gate)
+Follow **`craft-landmark-lod3`** (`.agent/skills/craft-landmark-lod3/SKILL.md`) to build at least `ceil(buildingsCount * 0.05)` distinct, photo-verified landmarks in `landmarks/` and register them in `landmarks/registry.json`. Calculate the target from the complete deduplicated footprint inventory before modeling. Preserve all valid footprints and report the city's context-layer coverage separately. New regions must meet the target before publication.
+
+In addition, identify every confirmed independent building of at least 100 m architectural height across the city. Record the real height source and footprint/part in the city `tall-building-inventory.json`; assign its unique `tallBuildingRank` in the landmark registry. Each tower must receive its own photo-verified detailed model even when the region has already exceeded its 5% quota. Distinguish shared podiums and actual separate towers; model signature bridges separately with real engineering geometry and close-up photo verification.
 
 ### 5. Sync Catalog & Run Automated QA
 ```bash

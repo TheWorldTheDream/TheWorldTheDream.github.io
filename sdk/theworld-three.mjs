@@ -123,7 +123,7 @@ function markFacadeHeights(THREE, geometry) {
 
 // Keep one draw per context tile. Reuse two existing district textures for
 // taller walls, keeping the original per-building vertex tint.
-function metroContextFacade(THREE, districts, pinned) {
+function metroContextFacade(THREE, districts, pinned, contextStyle) {
   const materials = new Map();
   for (const district of districts) {
     district.layers.buildingsMid?.traverse(({ material }) => {
@@ -143,8 +143,11 @@ function metroContextFacade(THREE, districts, pinned) {
   // is 2–6 m. The normal mask excludes roofs and sloped structures.
   const uv = TSL.uv();
   const eave = pinned ? TSL.attribute('facadeHeight', 'float') : TSL.positionLocal.y.add(uv.y.mul(12));
+  const coastalRows = contextStyle === 'san-francisco';
   const wall = TSL.abs(TSL.normalLocal.y).lessThan(0.001)
-    .select(TSL.smoothstep(pinned ? 14 : 24, pinned ? 24 : 34, eave), TSL.float(0));
+    .select(coastalRows
+      ? TSL.smoothstep(3.5, 14, eave).mul(0.52).add(TSL.smoothstep(24, 50, eave).mul(0.28))
+      : TSL.smoothstep(pinned ? 14 : 24, pinned ? 24 : 34, eave), TSL.float(0));
   const tower = TSL.smoothstep(50, 72, eave);
   const sample = (channel) => TSL.mix(
     TSL.texture(flats[channel], uv.mul(TSL.vec2(12 / 16, 12 / 12.8))).rgb,
@@ -154,7 +157,7 @@ function metroContextFacade(THREE, districts, pinned) {
   const mat = new THREE.MeshStandardNodeMaterial({
     name: 'metro-context-facades', vertexColors: true, roughness: 0.65, metalness: 0.14,
   });
-  mat.colorNode = TSL.mix(TSL.vec3(0.62), sample('map'), wall);
+  mat.colorNode = TSL.mix(TSL.vec3(coastalRows ? 0.96 : 0.62), sample('map'), wall);
   mat.emissiveNode = sample('emissiveMap').mul(wall).mul(0.62)
     .mul(TSL.uniform(flats.emissive)).mul(TSL.reference('emissiveIntensity', 'float', flats));
   return mat;
@@ -426,6 +429,7 @@ export class TheWorldClient {
         side: srcMat.side,
         transparent: srcMat.transparent,
         opacity: srcMat.opacity,
+        vertexColors: srcMat.vertexColors,
       });
       boostTextureQuality(phys);
       return phys;
@@ -1396,10 +1400,13 @@ export class TheWorldClient {
     metroGroup.name = options.clusterId || 'theworld:metro-cluster';
 
     const waterLevelM = city?.waterLevelM ?? 4.15;
+    const coastalContext = city?.contextStyle === 'san-francisco' || city?.id === 'north-america/united-states/california/san-francisco';
+    const reflectionScale = coastalContext ? 0.58 : 0.34;
     const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
     const sharedWaterRig = this.useNodeShaders
       ? createReflectiveWaterRig(THREE, this.waterNormal, {
-          resolutionScale: 0.34, waterLevelM, glintGain: city?.lighting?.waterGlintGain ?? 1,
+          resolutionScale: reflectionScale, waterLevelM,
+          glintGain: coastalContext ? Math.min(0.32, city?.lighting?.waterGlintGain ?? 1) : city?.lighting?.waterGlintGain ?? 1,
         })
       : null;
     if (sharedWaterRig) {
@@ -1441,11 +1448,13 @@ export class TheWorldClient {
     let contextFacade;
     const syncContextFacade = (lod) => {
       if (!this.useNodeShaders || !city) return;
-      if (lod !== 'low') contextFacade ??= metroContextFacade(THREE, subRegions, pinnedMaterials);
+      if (lod !== 'low') contextFacade ??= metroContextFacade(THREE, subRegions, pinnedMaterials, city.contextStyle);
       if (!contextFacade) return;
       for (const tile of contextTiles) {
         tile.layers.buildingsMid?.traverse((child) => {
           if (!child.isMesh) return;
+          // Textured, physically modeled high rises retain their own PBR slots.
+          if (child.material?.map && !child.userData.massingMaterial) return;
           if (pinnedMaterials && !markFacadeHeights(THREE, child.geometry)) return;
           child.userData.massingMaterial ??= child.material;
           child.material = lod === 'low' ? child.userData.massingMaterial : contextFacade;
@@ -1610,7 +1619,7 @@ export class TheWorldClient {
       },
       setReflectorEnabled(enabled) {
         if (sharedWaterRig?.mirror?.reflector) {
-          sharedWaterRig.mirror.reflector.resolutionScale = enabled ? 0.34 : city?.streaming ? 0.22 : 0.10;
+          sharedWaterRig.mirror.reflector.resolutionScale = enabled ? reflectionScale : city?.streaming ? 0.22 : 0.10;
         }
       },
       countVisibleStats() {

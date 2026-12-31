@@ -108,12 +108,17 @@ def native_export(city, city_dir=DEFAULT_CITY):
             **placement(anchor, source),
         })
         for lm in read(folder / layers["landmarks"])["landmarks"]:
-            landmarks.append({
+            landmark = {
                 "id": lm["id"], "districtId": region, "file": uri(folder / lm["file"]),
                 "name": lm["name"], "nameEn": lm.get("nameEn", lm["name"]),
                 "wgs84": {"lon": lm["lon"], "lat": lm["lat"], "baseAltM": lm.get("baseAltM", 0)},
                 **placement(anchor, source, lm),
-            })
+            }
+            if city.get("tallBuildingInventory"):
+                for key in ("category", "countsTowardBuildingCoverage", "tallBuildingRank", "towerPartId", "sharedPodiumId"):
+                    if key in lm:
+                        landmark[key] = lm[key]
+            landmarks.append(landmark)
     if len(landmarks) != city["stats"]["landmarksCount"]:
         raise ValueError("Landmark registry totals changed. Rebuild metro.json first.")
     native = {
@@ -151,6 +156,12 @@ def native_export(city, city_dir=DEFAULT_CITY):
         )
     if "riverProfiles" in city:
         native["riverProfiles"] = uri(city_dir / city["riverProfiles"])
+    if "tallBuildingInventory" in city:
+        native["tallBuildingInventory"] = uri(city_dir / city["tallBuildingInventory"])
+        inventory = read(city_dir / city["tallBuildingInventory"])
+        ranks = [lm["tallBuildingRank"] for lm in landmarks if "tallBuildingRank" in lm]
+        if len(ranks) != inventory["count"] or set(ranks) != {t["rank"] for t in inventory["buildings"]}:
+            raise ValueError("Native export does not include each independently verified tall building")
     # Preserve the original flat-water descriptor exactly. For a river with
     # a gradient expose the actual absolute surface heights of every GLB.
     wet = []
@@ -285,6 +296,10 @@ def check_signatures(city_dir, native):
         profile = out / native["riverProfiles"]
         if hashlib.sha256(profile.read_bytes()).hexdigest() != ledger["riverProfilesSHA256"]:
             raise ValueError(f"River profile signature mismatch: {profile}")
+    if "tallBuildingInventory" in native:
+        inventory = out / native["tallBuildingInventory"]
+        if hashlib.sha256(inventory.read_bytes()).hexdigest() != ledger["tallBuildingInventory"]["sha256"]:
+            raise ValueError(f"Tall building inventory signature mismatch: {inventory}")
     city_records = ledger["artifacts"]
     records = {(city_dir / uri).resolve(): obj for uri, obj in city_records.items()}
     for district in native["districtLayers"]:

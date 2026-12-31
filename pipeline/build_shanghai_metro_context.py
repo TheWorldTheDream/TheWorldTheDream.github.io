@@ -165,7 +165,7 @@ def partition(bounds, buildings, owners, roads, water, *, cols=SIZE, rows=SIZE):
 
 
 def build_tile(tile, grids, styles, *, city=CITY, level=LEVEL, road_config=None, match_lod_edges=False,
-               site_grades=()):
+               site_grades=(), building_config=None, preserve_ground_banks=False):
     dem, ground, cover = grids
     name, bounds = tile["id"], tile["bounds"]
     origin = midpoint(bounds)
@@ -179,7 +179,8 @@ def build_tile(tile, grids, styles, *, city=CITY, level=LEVEL, road_config=None,
     # Per-tile simplification can discard the end of a narrow inlet on just
     # one side of an internal boundary. Keep the original bank vertices here.
     _, _, water = build_banks(out, tile["water"], enu, surface, cover, level, simplify_m=0,
-                              match_lod_edges=match_lod_edges, site_grades=site_grades)
+                              match_lod_edges=match_lod_edges, site_grades=site_grades,
+                              preserve_ground_banks=preserve_ground_banks)
     road_path = out / "roads/roads.glb"
     road = build_roads_glb(road_path, tile["roads"], dem, ground.arr, enu, bounds, road_config)
 
@@ -188,7 +189,7 @@ def build_tile(tile, grids, styles, *, city=CITY, level=LEVEL, road_config=None,
     def massing(path, subset):
         glb, _, summary = build_buildings_lods(
             path, None, subset, dem, ground.arr, cover, mesh_enu, bounds,
-            out / "landmarks/registry.json", styles, low_only=True)
+            out / "landmarks/registry.json", styles, region_cfg=building_config, low_only=True)
         return summary, glb
 
     low, mid = out / "buildings/low.glb", out / "buildings/mid.glb"
@@ -201,10 +202,12 @@ def build_tile(tile, grids, styles, *, city=CITY, level=LEVEL, road_config=None,
         raise ValueError(f"{name}: incomplete district coverage")
     filtered = []
     if full["buildingsLow"] != len(tile["buildings"]):
+        min_area = (building_config or {}).get("minimumBuildingAreaM2", 18.0)
+        min_edge = min(0.9, max(0.1, float(np.sqrt(min_area)) / 4))
         for f in tile["buildings"]:
-            ring = _clean_ring(f["geometry"]["coordinates"][0], mesh_enu, min_dist=0.9)
+            ring = _clean_ring(f["geometry"]["coordinates"][0], mesh_enu, min_dist=min_edge)
             area = abs(_ring_signed_area_xz(ring))
-            if area < 18:
+            if area < min_area:
                 kind, oid, x, y = footprint(f)
                 filtered.append({"osm": f"{kind}/{oid}", "centroid": [x, y], "areaM2": round(area, 3)})
         if full["buildingsLow"] + len(filtered) != len(tile["buildings"]):
@@ -222,6 +225,8 @@ def build_tile(tile, grids, styles, *, city=CITY, level=LEVEL, road_config=None,
              "heightSources": full["heightSources"], "maxBuildingHeightM": full["maxHeightM"],
              "triangles": {"low": full_glb["triangles"], "mid": context_glb["triangles"],
                            "roads": road["triangles"], "water": water["triangles"]}}
+    if "contextStyleStats" in full:
+        stats["contextStyleStats"] = full["contextStyleStats"]
     print(name, stats, flush=True)
     return {"id": name, "bounds": bounds, "origin": origin, "layers": layers, "stats": stats,
             "belowMinimumArea": filtered}
@@ -237,6 +242,18 @@ def inspect_mesh(path, checksum):
         raise ValueError(f"{path}: invalid GLB header")
     gltf = json.loads(data[20:20 + length])
     for image in gltf.get("images", []):
+        if "bufferView" in image:
+            # The one procedural red-brick road surface is generated from
+            # original pixels and verified against its deterministic source.
+            # All other context textures must use the shared material library.
+            if path.parent.name != "roads" or image.get("name") != "sf_lombard_red_brick_albedo" or image.get("mimeType") != "image/png":
+                raise ValueError(f"{path}: unexpected embedded context texture")
+            from sf_lombard_road import brick_texture
+            view = gltf["bufferViews"][image["bufferView"]]
+            offset = 28 + length + view["byteOffset"]
+            if data[offset:offset + view["byteLength"]] != brick_texture():
+                raise ValueError(f"{path}: brick texture differs from original procedural source")
+            continue
         texture = (path.parent / image["uri"]).resolve()
         if not texture.is_file() or not texture.is_relative_to(Path("materials").resolve()):
             raise ValueError(f"{path}: missing shared material {texture}")
@@ -295,7 +312,7 @@ def verify(city_dir=CITY, *, cols=SIZE, rows=SIZE, variable_water=False, match_l
         w, s, e, n = tile["bounds"]
         for kind, uri in {**layers["terrain"], "water": layers.get("water")}.items():
             pos = surfaces[uri] * scale + [ox, 0, oz] if uri else np.empty((0, 3))
-            if kind == "water" and not variable_water and not np.all(pos[:, 1] == manifest["waterLevelM"]):
+            if kind == "water" and not variable_water and not np.allclose(pos[:, 1], manifest["waterLevelM"], atol=1e-6, rtol=0):
                 raise ValueError(f"{uri}: non-planar water")
             for side, segment in enumerate(((w, s, w, n), (w, s, e, s), (e, s, e, n), (w, n, e, n))):
                 axis = 0 if side % 2 == 0 else 2

@@ -10,3 +10,7 @@
 	path = asia/china/chongqing/chongqing
 	url = https://github.com/TheWorldTheDream/asia-china-chongqing-chongqing.git
 	branch = main
+[submodule "north-america/united-states/california/san-francisco"]
+	path = north-america/united-states/california/san-francisco
+	url = https://github.com/TheWorldTheDream/north-america-united-states-california-san-francisco.git
+	branch = main
