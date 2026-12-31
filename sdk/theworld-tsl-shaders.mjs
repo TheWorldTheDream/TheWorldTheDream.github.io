@@ -139,15 +139,33 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     return bodyCol.mul(float(1.0).sub(fresnel));
   })();
 
-  // Air-water surface Fresnel mirror radiance + direct solar/lunar glints (already lit in reflected pass!)
+  const refWaterY = float(options.waterLevelM ?? 4.15);
+
+  // Air-water surface Fresnel mirror radiance + multi-altitude 3D sky/horizon reflection + solar/lunar glints
   mat.emissiveNode = Fn(() => {
+    const reflDir = reflect(viewDir.negate(), waveN);
     const reflSun = reflect(sunDirUniform.negate(), waveN);
     const specTight = pow(max(dot(viewDir, reflSun), 0.0), 240.0).mul(3.2);
     const specBroad = pow(max(dot(viewDir, reflSun), 0.0), 36.0).mul(0.26);
     const sunGlitter = sunColorUniform.mul(specTight.add(specBroad)).mul(options.glintGain ?? 1);
 
-    // Boost reflected city lights at night for shimmering riverfront neon trails
-    const reflRgb = mirror.rgb.mul(float(0.96).add(nightGlowUniform.mul(0.45)));
+    // Planar reflector is exact near its reference stage; sloped upstream/downstream reaches & elevated lakes/reservoirs
+    // smoothly blend into true 3D normal-reflected sky/horizon/city-glow radiance (zero horizontal plane clipping!).
+    const elevDiff = abs(positionWorld.y.sub(refWaterY));
+    const planarWeight = float(1.0).sub(smoothstep(float(0.85), float(2.6), elevDiff));
+
+    const skyElev = clamp(reflDir.y, 0.0, 1.0);
+    const horizonBand = pow(float(1.0).sub(skyElev), 3.4);
+    const daySkyZenith = mix(vec3(0.16, 0.36, 0.64), vec3(0.03, 0.08, 0.17), nightGlowUniform);
+    const daySkyHorizon = mix(
+      sunColorUniform.mul(0.62).add(vec3(0.18, 0.28, 0.38)),
+      vec3(0.12, 0.26, 0.44).add(vec3(0.18, 0.13, 0.07).mul(horizonBand)),
+      nightGlowUniform,
+    );
+    const envReflRgb = mix(daySkyHorizon, daySkyZenith, pow(skyElev, 0.55));
+
+    const planarRgb = mirror.rgb.mul(float(0.96).add(nightGlowUniform.mul(0.45)));
+    const reflRgb = mix(envReflRgb, planarRgb, planarWeight);
     return reflRgb.mul(fresnel).add(sunGlitter);
   })();
 
@@ -181,8 +199,9 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
   const altY = positionWorld.y;
   const vCol = vertexColor();
 
-  // Detect lush vegetation hills vs urban built-up blocks from vertex biome color & slope
+  // Detect lush vegetation hills & actual riverbank/lakefront shoreline from biome vertex color (no flat sea-level threshold!)
   const greenExcess = clamp(vCol.g.sub(vCol.b).mul(7.5), 0.0, 1.0);
+  const blueShoreMask = clamp(vCol.b.sub(vCol.r).sub(0.065).mul(9.5), 0.0, 1.0);
   const hillMask = clamp(smoothstep(float(15.0), float(38.0), altY).add(greenExcess.mul(0.75)), 0.0, 1.0);
   const urbanMask = float(1.0).sub(hillMask);
   const slopeSteep = clamp(float(1.0).sub(normalWorld.y).mul(3.2), 0.0, 1.0);
@@ -214,16 +233,14 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
 
     const combined = mix(urbanNatural, hillDetailed, hillMask);
 
-    // Wet shoreline darkening relative to the local river stage.
-    const wetShore = float(1.0).sub(smoothstep(float(waterLevelM - 0.25), float(waterLevelM + 1.25), altY));
-    return combined.mul(float(1.0).sub(wetShore.mul(0.38)));
+    // Wet shoreline darkening strictly along mapped river/lake banks at any altitude (never darkens dry low plains!)
+    return combined.mul(float(1.0).sub(blueShoreMask.mul(0.36)));
   })();
 
   // Wet banks & smooth plazas reflect subtle skylight; park lawns & forests stay matte
   mat.roughnessNode = Fn(() => {
-    const wetShore = float(1.0).sub(smoothstep(float(waterLevelM - 0.25), float(waterLevelM + 1.25), altY));
     const baseRough = mix(float(0.82).sub(detailNoise.mul(0.10)), float(0.94), hillMask);
-    return clamp(baseRough.sub(wetShore.mul(0.48)).add(fineGrain.sub(0.5).mul(0.06)), 0.18, 0.98);
+    return clamp(baseRough.sub(blueShoreMask.mul(0.46)).add(fineGrain.sub(0.5).mul(0.06)), 0.18, 0.98);
   })();
 
   // Subtle organic warm street-level ambient bounce at night in dense urban zones

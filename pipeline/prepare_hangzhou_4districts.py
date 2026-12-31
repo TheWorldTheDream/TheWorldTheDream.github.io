@@ -32,7 +32,7 @@ HZ_DETAIL_DIR = Path("/Users/zhuzhe/Downloads/cn-drive-lab/maps/hangzhou/detail"
 AXIO_XIAOSHAN_DIR = Path("/Users/zhuzhe/Workspace/AXIO/public/maps/xiaoshan")
 OUT_ROOT = REPO_ROOT / "raw-sources" / "hangzhou"
 
-WIDE_BOUNDS = [119.92, 30.00, 120.46, 30.44]  # [west, south, east, north]
+WIDE_BOUNDS = [119.92, 29.88, 120.66, 30.44]  # [west, south, east, north] covering full Hangzhou & Xiaoshan Airport/Estuary
 RAD = math.pi / 180.0
 
 
@@ -409,22 +409,29 @@ def extract_candidates(building_features: list, bounds: List[float]) -> dict:
 DISTRICT_SPECS = {
     "xiaoshan": {
         "code": "330109",
-        "bounds": [120.200, 30.130, 120.320, 30.240],
-        "extra_water": ["330102", "330108"],
+        "bounds": [120.135, 29.950, 120.595, 30.285],
+        "extra_water": ["330102", "330108", "330114"],
         "config": {
             "id": "asia/china/zhejiang/hangzhou/xiaoshan",
             "adcode": "330109",
-            "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
-            "nameEn": "Xiaoshan District, Hangzhou (Qianjiang Century City · Olympic Center · Xianghu)",
-            "description": "钱塘江南岸亚运核心区与湘湖跨湖桥山水文化带，涵盖杭州之门、大小莲花、国博中心、化蝶体育馆、中国水利博物馆、杭州南站等 ≥1% 高比例考证级 LoD3 地标精模群。",
-            "cbdBoxes": [[120.205, 30.215, 120.262, 30.240], [120.248, 30.174, 120.278, 30.200]],
-            "scenicBoxes": [[120.200, 30.130, 120.246, 30.168]],
+            "name": "杭州市萧山区（钱江世纪城 · 萧山国际机场 · 亚运村 · 湘湖 · 全域）",
+            "nameEn": "Xiaoshan District, Hangzhou (Century City · Xiaoshan Int'l Airport · Asian Games Village · Xianghu)",
+            "description": "钱塘江南岸萧山全域三维数字孪生：完整覆盖钱江世纪城、亚运村、杭州萧山国际机场（T1–T4 航站楼、塔台与双跑道）、杭州大会展中心、瓜沥、新街、临浦浦阳江与湘湖山水文化带，LoD3 地标精修率 >30%。",
+            "cbdBoxes": [
+                [120.205, 30.215, 120.268, 30.265],
+                [120.248, 30.174, 120.285, 30.205],
+                [120.402, 30.220, 120.456, 30.278]
+            ],
+            "scenicBoxes": [
+                [120.185, 30.118, 120.248, 30.168],
+                [120.155, 29.960, 120.290, 30.085]
+            ],
             "bridges": [{"lon": 120.20920, "lat": 30.22680, "yawDeg": 64.0, "halfSpanM": 820.0, "deckY": 25.0}],
             "riverCruise": [[round(120.2140 + (lat - 30.2340) * 0.675 + 0.0018 * math.sin((lat - 30.220) * 48.0), 5), round(lat, 5)] for lat in np.linspace(30.205, 30.268, 32)],
             "spawnPoints": {
-                "overview": {"name": "钱江世纪城奥体天际线总览", "lon": 120.2285, "lat": 30.2305, "altM": 520.0, "headingDeg": 125, "pitchDeg": -22},
+                "overview": {"name": "钱江世纪城奥体与萧山全域天际线总览", "lon": 120.2285, "lat": 30.2305, "altM": 520.0, "headingDeg": 125, "pitchDeg": -22},
                 "walk": {"name": "奔竞大道 · 摩天峡谷街头漫步", "lon": 120.2304, "lat": 30.2283, "altM": 6.2, "headingDeg": 48, "pitchDeg": 4},
-                "cruise": {"name": "钱塘江黄金水道 · 游轮甲板观景", "lon": 120.2155, "lat": 30.2362, "altM": 13.5, "headingDeg": 140, "pitchDeg": 3},
+                "cruise": {"name": "钱塘江黄金水道 · 船头瞭望台观景", "lon": 120.2155, "lat": 30.2362, "altM": 16.2, "headingDeg": 140, "pitchDeg": 3},
                 "drone": {"name": "杭州之门双塔悬链穹顶低空穿越", "lon": 120.2225, "lat": 30.2315, "altM": 115.0, "headingDeg": 55, "pitchDeg": -10},
                 "drive": {"name": "市心中路 · 城市中轴超跑巡航", "lon": 120.2598, "lat": 30.1830, "altM": 7.0, "headingDeg": 0, "pitchDeg": -4},
             },
@@ -577,29 +584,83 @@ def main() -> None:
         b = spec["bounds"]
         print(f"\nPreparing {slug} ({spec['code']}) bounds={b}…")
 
+        b_feats = ndjson_to_osm_zip(spec["code"], slug, b, ddir / "osm.zip", spec["extra_water"])
         if slug == "xiaoshan" and (AXIO_XIAOSHAN_DIR / "xiaoshan-osm-20261201.zip").exists():
-            shutil.copy2(AXIO_XIAOSHAN_DIR / "xiaoshan-osm-20261201.zip", ddir / "osm.zip")
-            shutil.copy2(AXIO_XIAOSHAN_DIR / "terrain" / "dem.json", ddir / "dem.json")
-            shutil.copy2(AXIO_XIAOSHAN_DIR / "terrain" / "landcover.json", ddir / "landcover.json")
-            with zipfile.ZipFile(ddir / "osm.zip") as zf:
-                hit = next(n for n in zf.namelist() if n.endswith("/building.geojson"))
-                b_feats = json.loads(zf.read(hit))["features"]
-        else:
-            b_feats = ndjson_to_osm_zip(spec["code"], slug, b, ddir / "osm.zip", spec["extra_water"])
-            dw = int(round((b[2] - b[0]) * 3600))
-            dh = int(round((b[3] - b[1]) * 3600))
-            d_dem = sample_terrarium_grid(b, dw, dh, zoom=13)
-            # Crop matching 1-arcsecond window directly from wide_lc for 100% seamless shoreline continuity!
-            x0 = int(round((b[0] - WIDE_BOUNDS[0]) / (WIDE_BOUNDS[2] - WIDE_BOUNDS[0]) * wide_w))
-            y0 = int(round((WIDE_BOUNDS[3] - b[3]) / (WIDE_BOUNDS[3] - WIDE_BOUNDS[1]) * wide_h))
-            d_lc = wide_lc[y0 : y0 + dh, x0 : x0 + dw]
-            if d_lc.shape != (dh, dw):
-                d_lc = np.asarray(
-                    Image.fromarray(d_lc).resize((dw, dh), resample=Image.NEAREST),
-                    dtype=np.uint8,
+            # Merge core AXIO Xiaoshan OSM IDs + full-district 330109 OSM layers + ZSHC dual runways & parallel taxiways!
+            merged_layers: Dict[str, List[dict]] = {}
+            with zipfile.ZipFile(ddir / "osm.zip") as zf_full:
+                for lyr in ("building", "road", "water", "channel"):
+                    hit = next((n for n in zf_full.namelist() if n.endswith(f"/{lyr}.geojson")), None)
+                    merged_layers[lyr] = json.loads(zf_full.read(hit))["features"] if hit else []
+            with zipfile.ZipFile(AXIO_XIAOSHAN_DIR / "xiaoshan-osm-20261201.zip") as zf_core:
+                for lyr in ("building", "road", "water", "channel"):
+                    hit = next((n for n in zf_core.namelist() if n.endswith(f"/{lyr}.geojson")), None)
+                    if not hit:
+                        continue
+                    seen_ids = {
+                        str((f.get("properties") or {}).get("osm_id") or f.get("id") or "").split("/")[-1]
+                        for f in merged_layers[lyr]
+                    }
+                    for f in json.loads(zf_core.read(hit)).get("features", []):
+                        fid = str((f.get("properties") or {}).get("osm_id") or f.get("id") or "").split("/")[-1]
+                        if fid and fid not in seen_ids:
+                            seen_ids.add(fid)
+                            merged_layers[lyr].append(f)
+
+            # Inject Hangzhou Xiaoshan International Airport (ZSHC/HGH) North 06/24 (3,400m) & South 07/25 (3,600m) Runways + Taxiways
+            zshc_airfield = [
+                ("zshc-rwy-06-24", "runway", "杭州萧山国际机场北跑道 06/24", [[120.4135, 30.2418], [120.4442, 30.2566]]),
+                ("zshc-rwy-07-25", "runway", "杭州萧山国际机场南跑道 07/25", [[120.4192, 30.2202], [120.4518, 30.2358]]),
+                ("zshc-twy-north-a", "taxiway", "北平行滑行道 A", [[120.4143, 30.2400], [120.4450, 30.2548]]),
+                ("zshc-twy-north-b", "taxiway", "北站坪滑行道 B", [[120.4162, 30.2383], [120.4425, 30.2510]]),
+                ("zshc-twy-south-e", "taxiway", "南平行滑行道 E", [[120.4184, 30.2220], [120.4510, 30.2376]]),
+                ("zshc-twy-south-f", "taxiway", "南站坪滑行道 F", [[120.4178, 30.2238], [120.4472, 30.2380]]),
+                ("zshc-twy-west-cross", "taxiway", "西联络滑行道 W", [[120.4168, 30.2392], [120.4196, 30.2232]]),
+                ("zshc-twy-east-cross", "taxiway", "东联络滑行道 E", [[120.4368, 30.2484], [120.4398, 30.2324]]),
+            ]
+            for aid, akind, aname, coords in zshc_airfield:
+                merged_layers["road"].append(
+                    {
+                        "type": "Feature",
+                        "id": f"aeroway:{aid}",
+                        "properties": {"kind": "road", "aeroway": akind, "name": aname, "osm_id": aid},
+                        "geometry": {"type": "LineString", "coordinates": coords},
+                    }
                 )
-            save_raster_json(ddir / "dem.json", f"{slug}-dem", b, d_dem, is_dem=True)
-            save_raster_json(ddir / "landcover.json", f"{slug}-landcover", b, d_lc, is_dem=False)
+            with zipfile.ZipFile(ddir / "osm.zip", "w", compression=zipfile.ZIP_DEFLATED) as zf_out:
+                for lyr, feats in merged_layers.items():
+                    zf_out.writestr(
+                        f"{slug}/{lyr}.geojson",
+                        json.dumps(
+                            {
+                                "type": "FeatureCollection",
+                                "name": f"{slug}-{lyr}",
+                                "attribution": "© OpenStreetMap contributors",
+                                "license": "ODbL-1.0",
+                                "features": feats,
+                            },
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        ),
+                    )
+            b_feats = merged_layers["building"]
+
+        # Keep DEM/landcover grid dimensions bounded (<= 960x800) so JSON I/O stays fast while retaining crisp 1-1.5 arcsec accuracy
+        dw = min(960, int(round((b[2] - b[0]) * 3600)))
+        dh = min(800, int(round((b[3] - b[1]) * 3600)))
+        d_dem = sample_terrarium_grid(b, dw, dh, zoom=13)
+        x0 = max(0, int(round((b[0] - WIDE_BOUNDS[0]) / (WIDE_BOUNDS[2] - WIDE_BOUNDS[0]) * wide_w)))
+        x1 = min(wide_w, int(round((b[2] - WIDE_BOUNDS[0]) / (WIDE_BOUNDS[2] - WIDE_BOUNDS[0]) * wide_w)))
+        y0 = max(0, int(round((WIDE_BOUNDS[3] - b[3]) / (WIDE_BOUNDS[3] - WIDE_BOUNDS[1]) * wide_h)))
+        y1 = min(wide_h, int(round((WIDE_BOUNDS[3] - b[1]) / (WIDE_BOUNDS[3] - WIDE_BOUNDS[1]) * wide_h)))
+        d_lc_crop = wide_lc[y0:y1, x0:x1]
+        d_lc = (
+            d_lc_crop
+            if d_lc_crop.shape == (dh, dw)
+            else np.asarray(Image.fromarray(d_lc_crop).resize((dw, dh), resample=Image.NEAREST), dtype=np.uint8)
+        )
+        save_raster_json(ddir / "dem.json", f"{slug}-dem", b, d_dem, is_dem=True)
+        save_raster_json(ddir / "landcover.json", f"{slug}-landcover", b, d_lc, is_dem=False)
 
         (ddir / "region-config.json").write_text(
             json.dumps(spec["config"], ensure_ascii=False, indent=2) + "\n",

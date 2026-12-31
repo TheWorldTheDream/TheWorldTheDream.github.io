@@ -100,16 +100,48 @@ def _box_blur(grid: np.ndarray, passes: int = 2) -> np.ndarray:
     return out
 
 
-def compute_bare_ground(dem: RasterGrid, lc: Optional[RasterGrid]) -> np.ndarray:
-    """Estimate smooth bare-earth ground surface from DSM by damping urban rooftop spikes
-    while preserving Xianghu hills and true topographic relief."""
+def compute_water_elevation_field(dem: RasterGrid, lc: Optional[RasterGrid] = None) -> np.ndarray:
+    """Compute a smooth, non-horizontal 2D hydraulic water-surface elevation field (meters)
+    following downstream river gradients and true basin altitudes of lakes/reservoirs/canals."""
     raw = dem.arr.copy()
     valid = (raw != dem.nodata) & np.isfinite(raw)
     med = float(np.median(raw[valid])) if np.any(valid) else 6.0
     raw = np.where(valid, raw, med)
 
+    smooth = _box_blur(raw, passes=4)
+    p = np.pad(smooth, 3, mode="edge")
+    stack = [
+        p[dy : dy + dem.h, dx : dx + dem.w]
+        for dy in (0, 3, 6)
+        for dx in (0, 3, 6)
+    ]
+    low_env = np.percentile(np.stack(stack, axis=0), 18, axis=0).astype(np.float32)
+
+    seed = np.maximum(1.80, low_env - 0.65).astype(np.float32)
+    if lc is not None and lc.arr.shape == raw.shape:
+        is_w = lc.arr == 80
+        water_stage = _box_blur(seed, passes=20)
+        water_stage = np.where(is_w, _box_blur(water_stage, passes=6), water_stage)
+        return water_stage.astype(np.float32)
+    return _box_blur(seed, passes=18).astype(np.float32)
+
+
+def compute_bare_ground(
+    dem: RasterGrid,
+    lc: Optional[RasterGrid],
+    water_elev_arr: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """Estimate smooth bare-earth ground surface from DSM by damping urban rooftop spikes
+    while preserving natural plains, coastal polders, river gradients, and mountain relief."""
+    raw = dem.arr.copy()
+    valid = (raw != dem.nodata) & np.isfinite(raw)
+    med = float(np.median(raw[valid])) if np.any(valid) else 6.0
+    raw = np.where(valid, raw, med)
+
+    if water_elev_arr is None:
+        water_elev_arr = compute_water_elevation_field(dem, lc)
+
     smooth = _box_blur(raw, passes=3)
-    # Local lower envelope approximates true bare ground under high-rise clusters
     p = np.pad(smooth, 2, mode="edge")
     stack = [
         p[dy : dy + dem.h, dx : dx + dem.w]
@@ -118,19 +150,18 @@ def compute_bare_ground(dem: RasterGrid, lc: Optional[RasterGrid]) -> np.ndarray
     ]
     low_env = np.percentile(np.stack(stack, axis=0), 22, axis=0).astype(np.float32)
 
-    # On urban built-up flatlands (landcover == 50 and low_env < 22m), prefer bare-earth envelope
     if lc is not None and lc.arr.shape == raw.shape:
-        is_urban = (lc.arr == 50) & (low_env < 26.0)
-        ground = np.where(is_urban, np.minimum(smooth, low_env + 1.5), smooth)
-        # Carve 3D terrain basins ONLY for wide open water bodies (Qiantang River & Xianghu Lake, 4-pass blur > 0.34).
-        # Narrow 1-pixel urban canals stay flush (>= 5.65m) and render via smooth vector ribbons — zero jagged trenches!
+        is_urban = (lc.arr == 50) & (low_env < 30.0)
+        ground = np.where(is_urban, np.minimum(smooth, low_env + 1.4), smooth)
         w_raw = (lc.arr == 80).astype(np.float32)
-        is_open_water = _box_blur(w_raw, passes=4) > 0.34
-        ground_land = np.maximum(np.where(is_open_water, 5.85, ground), 5.85)
-        w_smooth = _box_blur(is_open_water.astype(np.float32), passes=9)
-        ground = ground_land * (1.0 - w_smooth) + 0.95 * w_smooth
+        is_open_water = _box_blur(w_raw, passes=3) > 0.32
+        min_dry_bank = water_elev_arr + 0.72
+        ground_land = np.maximum(np.where(is_open_water, min_dry_bank, ground), min_dry_bank)
+        w_smooth = _box_blur(is_open_water.astype(np.float32), passes=7)
+        bed_elev = water_elev_arr - 2.35
+        ground = ground_land * (1.0 - w_smooth) + bed_elev * w_smooth
     else:
-        ground = np.where(low_env < 26.0, np.minimum(smooth, low_env + 1.5), smooth)
+        ground = np.where(low_env < 28.0, np.minimum(smooth, low_env + 1.4), smooth)
 
     return _box_blur(ground, passes=1)
 
@@ -151,19 +182,20 @@ def _load_wide_context(wide_ctx_path: Optional[Path]) -> Optional[dict]:
     w_lc = z["lc"].astype(np.uint8)
     w_grid = RasterGrid({"bounds": w_bounds, "width": w_dem.shape[1], "height": w_dem.shape[0], "nodata": -9999, "values": w_dem.ravel()})
     l_grid = RasterGrid({"bounds": w_bounds, "width": w_lc.shape[1], "height": w_lc.shape[0], "nodata": 0, "values": w_lc.ravel()})
-    w_ground = compute_bare_ground(w_grid, l_grid)
-    # Keep only major >500m waterways (Qiantang River & West Lake) in coarse 1km outer horizon skirt rings (zero fishpond staircase artifacts!)
-    is_wide_water = _box_blur((w_lc == 80).astype(np.float32), passes=14) > 0.48
-    w_smooth = _box_blur(is_wide_water.astype(np.float32), passes=9)
-    w_dry = np.maximum(w_ground, 6.45)
-    w_ground = (w_dry * (1.0 - w_smooth) + 0.90 * w_smooth).astype(np.float32)
+    w_water_elev = compute_water_elevation_field(w_grid, l_grid)
+    w_ground = compute_bare_ground(w_grid, l_grid, w_water_elev)
+    is_wide_water = _box_blur((w_lc == 80).astype(np.float32), passes=10) > 0.44
+    w_smooth = _box_blur(is_wide_water.astype(np.float32), passes=7)
+    w_dry = np.maximum(w_ground, w_water_elev + 0.85)
+    w_ground = (w_dry * (1.0 - w_smooth) + (w_water_elev - 2.35) * w_smooth).astype(np.float32)
     _WIDE_CTX_CACHE = {
         "bounds": w_bounds,
         "w": w_dem.shape[1],
         "h": w_dem.shape[0],
         "ground": w_ground,
+        "water_elev": w_water_elev,
         "tree": _box_blur((w_lc == 10).astype(np.float32), passes=3),
-        "water": _box_blur((_box_blur((w_lc == 80).astype(np.float32), passes=4) > 0.34).astype(np.float32), passes=3),
+        "water": _box_blur((_box_blur((w_lc == 80).astype(np.float32), passes=3) > 0.32).astype(np.float32), passes=2),
         "urban": _box_blur((w_lc == 50).astype(np.float32), passes=3),
         "crop": _box_blur(((w_lc == 30) | (w_lc == 40)).astype(np.float32), passes=3),
     }
@@ -178,14 +210,15 @@ def _eval_extended_terrain_grid(
     core_rows: int,
     skirt_rings: int = 14,
     wide_ctx_path: Optional[Path] = None,
+    water_elev_arr: Optional[np.ndarray] = None,
 ):
-    """Evaluate a seamless 28km x 28km terrain & biome field: high-resolution DEM/WorldCover core
-    fused smoothly into real wide-area Hangzhou mountains, West Lake, and Qiantang River S-bend."""
+    """Evaluate a seamless wide-area terrain, hydraulic water stage & biome field."""
+    if water_elev_arr is None:
+        water_elev_arr = compute_water_elevation_field(dem, lc)
     w, s, e, n = dem.bounds
     core_lons = np.linspace(w, e, core_cols, dtype=np.float64)
     core_lats = np.linspace(n, s, core_rows, dtype=np.float64)
 
-    # Smoothly expanding horizon skirt rings out to ~8.5km beyond DEM borders (eliminates all map-edge missing tiles!)
     ring_steps_lon = np.cumsum(np.linspace(0.0014, 0.0115, skirt_rings))
     ring_steps_lat = np.cumsum(np.linspace(0.0012, 0.0102, skirt_rings))
     west_skirt = (w - ring_steps_lon)[::-1]
@@ -215,13 +248,19 @@ def _eval_extended_terrain_grid(
     h11 = ground_arr[iy + 1, ix + 1]
     h_dem = (1 - fy) * ((1 - fx) * h00 + fx * h10) + fy * ((1 - fx) * h01 + fx * h11)
 
+    we00 = water_elev_arr[iy, ix]
+    we10 = water_elev_arr[iy, ix + 1]
+    we01 = water_elev_arr[iy + 1, ix]
+    we11 = water_elev_arr[iy + 1, ix + 1]
+    we_dem = (1 - fy) * ((1 - fx) * we00 + fx * we10) + fy * ((1 - fx) * we01 + fx * we11)
+
     tree_w = np.zeros((rows, cols), dtype=np.float32)
     water_w = np.zeros((rows, cols), dtype=np.float32)
     urban_w = np.zeros((rows, cols), dtype=np.float32)
     crop_w = np.zeros((rows, cols), dtype=np.float32)
     if lc is not None and lc.arr.shape == ground_arr.shape:
         t_src = _box_blur((lc.arr == 10).astype(np.float32), passes=3)
-        w_src = _box_blur((_box_blur((lc.arr == 80).astype(np.float32), passes=4) > 0.34).astype(np.float32), passes=3)
+        w_src = _box_blur((_box_blur((lc.arr == 80).astype(np.float32), passes=3) > 0.32).astype(np.float32), passes=2)
         u_src = _box_blur((lc.arr == 50).astype(np.float32), passes=3)
         c_src = _box_blur(((lc.arr == 30) | (lc.arr == 40)).astype(np.float32), passes=3)
         tree_w = t_src[iy, ix]
@@ -229,7 +268,6 @@ def _eval_extended_terrain_grid(
         urban_w = u_src[iy, ix]
         crop_w = c_src[iy, ix]
 
-    # Smooth feathering factor (1.0 inside DEM core, 0.0 outside)
     m_lon = 0.0024
     m_lat = 0.0022
     ax0 = np.clip((LON - (w - m_lon)) / (2.0 * m_lon), 0.0, 1.0)
@@ -251,20 +289,24 @@ def _eval_extended_terrain_grid(
         wfx = (wgx - wix).astype(np.float32)
         wfy = (wgy - wiy).astype(np.float32)
         wg = wctx["ground"]
+        wwe = wctx["water_elev"]
         h_out = (
             (1 - wfy) * ((1 - wfx) * wg[wiy, wix] + wfx * wg[wiy, wix + 1])
             + wfy * ((1 - wfx) * wg[wiy + 1, wix] + wfx * wg[wiy + 1, wix + 1])
         )
-        # Gentle 0.15m priority offset only on dry land (>5.5m) so core district meshes sit above neighbor skirts without flooding banks!
-        skirt_offset = np.where(h_out > 5.5, 0.15, 0.0).astype(np.float32)
+        we_out = (
+            (1 - wfy) * ((1 - wfx) * wwe[wiy, wix] + wfx * wwe[wiy, wix + 1])
+            + wfy * ((1 - wfx) * wwe[wiy + 1, wix] + wfx * wwe[wiy + 1, wix + 1])
+        )
+        skirt_offset = np.where(h_out > we_out + 0.65, 0.15, 0.0).astype(np.float32)
         heights = (h_dem * alpha_in + (h_out - skirt_offset) * (1.0 - alpha_in)).astype(np.float32)
+        water_elev_ext = (we_dem * alpha_in + we_out * (1.0 - alpha_in)).astype(np.float32)
         water_w = water_w * alpha_in + wctx["water"][wiy, wix] * (1.0 - alpha_in)
         urban_w = urban_w * alpha_in + wctx["urban"][wiy, wix] * (1.0 - alpha_in)
         tree_w = tree_w * alpha_in + wctx["tree"][wiy, wix] * (1.0 - alpha_in)
         crop_w = crop_w * alpha_in + wctx["crop"][wiy, wix] * (1.0 - alpha_in)
-        return lons, lats, heights, tree_w, water_w, urban_w, crop_w
+        return lons, lats, heights, water_elev_ext, tree_w, water_w, urban_w, crop_w
 
-    # Fallback analytic SW->NE Qiantang River corridor when no wide-context file is available
     lon_riv = 120.2140 + (LAT - 30.2340) * 0.675 + 0.0018 * np.sin((LAT - 30.220) * 48.0)
     riv_dist_norm = np.abs(LON - lon_riv) / 0.0081
     riv_active = np.clip((LAT - 30.175) / 0.022, 0.0, 1.0)
@@ -276,15 +318,15 @@ def _eval_extended_terrain_grid(
         * np.clip((LAT - 30.215) / 0.045, 0.0, 1.0)
         * (32.0 + 26.0 * np.sin(LON * 190.0) * np.cos(LAT * 210.0))
     ).astype(np.float32)
-    h_land_out = np.maximum(h_dem, 5.95) * 0.65 + 6.15 * 0.35 + np.maximum(0.0, nw_hill)
-    h_out = h_land_out * (1.0 - riv_t) + 1.20 * riv_t
+    h_land_out = np.maximum(h_dem, we_dem + 1.2) * 0.65 + (we_dem + 1.5) * 0.35 + np.maximum(0.0, nw_hill)
+    h_out = h_land_out * (1.0 - riv_t) + (we_dem - 2.2) * riv_t
 
     heights = (h_dem * alpha_in + h_out * (1.0 - alpha_in)).astype(np.float32)
     water_w = water_w * alpha_in + riv_t * (1.0 - alpha_in)
     urban_w = urban_w * alpha_in + (1.0 - riv_t) * 0.55 * (1.0 - alpha_in)
     tree_w = tree_w * alpha_in + np.clip(nw_hill / 28.0, 0.15, 0.85) * (1.0 - riv_t) * (1.0 - alpha_in)
 
-    return lons, lats, heights, tree_w, water_w, urban_w, crop_w
+    return lons, lats, heights, we_dem.astype(np.float32), tree_w, water_w, urban_w, crop_w
 
 
 def build_terrain_glb(
@@ -295,11 +337,12 @@ def build_terrain_glb(
     enu: LocalENU,
     cols: int,
     rows: int,
+    water_elev_arr: Optional[np.ndarray] = None,
 ) -> Dict[str, int]:
-    """Generate smooth, horizon-complete 28km x 28km 3D terrain mesh with zero missing edge tiles."""
+    """Generate smooth, horizon-complete 3D terrain mesh with zero missing edge tiles."""
     skirt = 10 if cols < 100 else 16
-    lons, lats, heights, tree_w, water_w, urban_w, crop_w = _eval_extended_terrain_grid(
-        dem, ground_arr, lc, cols, rows, skirt_rings=skirt
+    lons, lats, heights, _, tree_w, water_w, urban_w, crop_w = _eval_extended_terrain_grid(
+        dem, ground_arr, lc, cols, rows, skirt_rings=skirt, water_elev_arr=water_elev_arr
     )
     cols_ext = len(lons)
     rows_ext = len(lats)
@@ -525,7 +568,10 @@ def build_water_glb(
     enu: LocalENU,
     bounds: List[float],
     landmarks_reg_path: Optional[Path] = None,
+    water_elev_arr: Optional[np.ndarray] = None,
 ) -> Dict[str, int]:
+    if water_elev_arr is None:
+        water_elev_arr = compute_water_elevation_field(dem, lc)
     water = MeshBuilder(
         "water_surface",
         base_color=(0.07, 0.34, 0.52, 0.94),
@@ -554,63 +600,136 @@ def build_water_glb(
                 (max(w, min(e, float(c[0]))), max(s, min(n, float(c[1]))))
                 for c in outer
             ]
-            # Large open water basins (Qiantang River, West Lake, Baimahu, Xianghu) are already covered by our smooth continuous sheet
             if len(clipped) > 180 and abs(max(c[0] for c in clipped) - min(c[0] for c in clipped)) > 0.018:
                 continue
-            pts_xz = _clean_ring(clipped, enu, min_dist=4.0)
+            pts_xz = _clean_ring(clipped, enu, min_dist=5.0)
             if len(pts_xz) < 3:
                 continue
-            if abs(_ring_signed_area_xz(pts_xz)) < 60.0:
+            if abs(_ring_signed_area_xz(pts_xz)) < 90.0:
                 continue
-            # Skip small OSM water fragments overlapping sculpted LoD3 landmark plazas (they already have bespoke 3D reflecting pools!)
             if any(
                 any(math.hypot(px - lx, pz - lz) <= lr * 1.12 for (px, pz) in pts_xz)
                 for (lx, lz, lr) in cutout_circles
             ):
                 continue
-            sample_h = [
-                _ground_at_lonlat(dem, ground_arr, c[0], c[1])
-                for c in clipped[:: max(1, len(clipped) // 10)]
-            ]
-            # Keep all planar-reflected water strictly coplanar at y = 4.15m (skip elevated hillside ponds that would float above the 4.15m mirror plane!)
-            if float(np.percentile(sample_h, 25)) > 4.65:
-                continue
-            if len(pts_xz) > 220:
-                step = max(1, len(pts_xz) // 200)
+            if len(pts_xz) > 140:
+                step = max(1, len(pts_xz) // 120)
                 pts_xz = pts_xz[::step]
             tris = triangulate_polygon_xz(pts_xz)
             if not tris:
                 continue
 
-            water_y = 4.15
-            verts = np.array([[x, water_y, z] for (x, z) in pts_xz], dtype=np.float32)
+            span_m = max(
+                max(p[0] for p in pts_xz) - min(p[0] for p in pts_xz),
+                max(p[1] for p in pts_xz) - min(p[1] for p in pts_xz),
+            )
+            if span_m < 650.0:
+                sample_we = [
+                    max(
+                        _ground_at_lonlat(dem, water_elev_arr, enu.lon0 + x / enu.m_per_lon, enu.lat0 - z / enu.m_per_lat),
+                        _ground_at_lonlat(dem, ground_arr, enu.lon0 + x / enu.m_per_lon, enu.lat0 - z / enu.m_per_lat) + 0.14,
+                    )
+                    for (x, z) in pts_xz[:: max(1, len(pts_xz) // 12)]
+                ]
+                basin_y = float(np.percentile(sample_we, 25))
+                verts = np.array([[x, basin_y, z] for (x, z) in pts_xz], dtype=np.float32)
+            else:
+                v_list = []
+                for (x, z) in pts_xz:
+                    vlon = enu.lon0 + x / enu.m_per_lon
+                    vlat = enu.lat0 - z / enu.m_per_lat
+                    wy_v = max(
+                        _ground_at_lonlat(dem, water_elev_arr, vlon, vlat),
+                        _ground_at_lonlat(dem, ground_arr, vlon, vlat) + 0.14,
+                    )
+                    v_list.append([x, wy_v, z])
+                verts = np.array(v_list, dtype=np.float32)
+
             nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (len(pts_xz), 1))
             uv = np.array([[x * 0.012, z * 0.012] for (x, z) in pts_xz], dtype=np.float32)
             idx = np.array(tris, dtype=np.uint32).reshape(-1)
             water.add_mesh(verts, idx, nor=nor, uv=uv)
             poly_count += 1
 
-    # Seamless 28km x 28km Continuous Open-Water Sheet (y = 4.15m) matching the extended terrain grid:
-    # Extends slightly underneath the smooth 3D sloped riverbank (heights < 4.78m) so the depth buffer clips
-    # a 100% smooth sub-pixel shoreline curve — ZERO jagged raster staircase tiles and ZERO floating canal carpets!
-    w_lons, w_lats, w_heights, _, _, _, _ = _eval_extended_terrain_grid(
-        dem, ground_arr, lc, core_cols=212, core_rows=196, skirt_rings=16
+    chan_count = 0
+    for feat in channel_features:
+        props = feat.get("properties") or {}
+        if _is_tunnel_way(props):
+            continue
+        ww_type = str(props.get("waterway") or "canal").lower()
+        if ww_type not in ("river", "canal"):
+            continue
+        half_w = 7.5 if ww_type == "river" else 4.5
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        for line in _iter_lines(geom):
+            if len(line) < 2 or not _bbox_overlaps(((c[0], c[1]) for c in line), bounds):
+                continue
+            pts_c = []
+            for a, b in zip(line[:-1], line[1:]):
+                x0, z0 = enu.to_xz(float(a[0]), float(a[1]))
+                x1, z1 = enu.to_xz(float(b[0]), float(b[1]))
+                steps = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / 56.0))
+                for k in range(steps):
+                    t = k / steps
+                    pts_c.append((float(a[0]) + t * (float(b[0]) - float(a[0])), float(a[1]) + t * (float(b[1]) - float(a[1]))))
+            pts_c.append((float(line[-1][0]), float(line[-1][1])))
+            ribbon_xyz = []
+            for lon_p, lat_p in pts_c:
+                if not (w <= lon_p <= e and s <= lat_p <= n):
+                    continue
+                if lc is not None and lc.sample_nearest(lon_p, lat_p, 0) == 80:
+                    if len(ribbon_xyz) >= 2 and chan_count < 480:
+                        for qi in range(len(ribbon_xyz) - 1):
+                            ax, ay, az = ribbon_xyz[qi]
+                            bx, by, bz = ribbon_xyz[qi + 1]
+                            seg = math.hypot(bx - ax, bz - az)
+                            if seg >= 2.0:
+                                nx, nz = -(bz - az) / seg * half_w, (bx - ax) / seg * half_w
+                                water.add_quad((ax + nx, ay, az + nz), (bx + nx, by, bz + nz), (bx - nx, by, bz - nz), (ax - nx, ay, az - nz), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0))
+                        chan_count += 1
+                    ribbon_xyz = []
+                    continue
+                px, pz = enu.to_xz(lon_p, lat_p)
+                gy = _ground_at_lonlat(dem, ground_arr, lon_p, lat_p)
+                wy_c = max(_ground_at_lonlat(dem, water_elev_arr, lon_p, lat_p), gy + 0.14)
+                if not ribbon_xyz or math.hypot(px - ribbon_xyz[-1][0], pz - ribbon_xyz[-1][2]) >= 8.0:
+                    ribbon_xyz.append((px, wy_c, pz))
+            if len(ribbon_xyz) >= 2 and chan_count < 480:
+                for qi in range(len(ribbon_xyz) - 1):
+                    ax, ay, az = ribbon_xyz[qi]
+                    bx, by, bz = ribbon_xyz[qi + 1]
+                    seg = math.hypot(bx - ax, bz - az)
+                    if seg >= 2.0:
+                        nx, nz = -(bz - az) / seg * half_w, (bx - ax) / seg * half_w
+                        water.add_quad((ax + nx, ay, az + nz), (bx + nx, by, bz + nz), (bx - nx, by, bz - nz), (ax - nx, ay, az - nz), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0))
+                chan_count += 1
+
+    # Continuous Hydraulic-Gradient Open-Water Surface strictly over mapped permanent water (NEVER floods dry plains!)
+    w_lons, w_lats, w_heights, w_stage, _, w_mask, _, _ = _eval_extended_terrain_grid(
+        dem, ground_arr, lc, core_cols=176, core_rows=162, skirt_rings=14, water_elev_arr=water_elev_arr
     )
     wc = len(w_lons)
     wr = len(w_lats)
     w_xs = ((w_lons - enu.lon0) * enu.m_per_lon).astype(np.float32)
     w_zs = (-(w_lats - enu.lat0) * enu.m_per_lat).astype(np.float32)
     WXX, WZZ = np.meshgrid(w_xs, w_zs)
-    wy = 4.15
 
-    cell_min = np.minimum(
-        np.minimum(w_heights[:-1, :-1], w_heights[:-1, 1:]),
-        np.minimum(w_heights[1:, :-1], w_heights[1:, 1:]),
+    cell_water_max = np.maximum(
+        np.maximum(w_mask[:-1, :-1], w_mask[:-1, 1:]),
+        np.maximum(w_mask[1:, :-1], w_mask[1:, 1:]),
     )
-    active_cells = np.argwhere(cell_min < 5.75)
+    cell_carved = (
+        (w_heights[:-1, :-1] < w_stage[:-1, :-1] + 0.58)
+        | (w_heights[:-1, 1:] < w_stage[:-1, 1:] + 0.58)
+        | (w_heights[1:, :-1] < w_stage[1:, :-1] + 0.58)
+        | (w_heights[1:, 1:] < w_stage[1:, 1:] + 0.58)
+    )
+    active_cells = np.argwhere((cell_water_max > 0.20) & cell_carved)
     lc_quads = int(len(active_cells))
     if lc_quads > 0:
-        w_pos = np.stack([WXX, np.full_like(WXX, wy), WZZ], axis=-1).reshape(-1, 3)
+        w_pos = np.stack([WXX, w_stage.astype(np.float32), WZZ], axis=-1).reshape(-1, 3)
         w_nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (wr * wc, 1))
         w_uv = np.stack([WXX * 0.012, WZZ * 0.012], axis=-1).reshape(-1, 2)
         rr = active_cells[:, 0].astype(np.uint32)
@@ -620,12 +739,11 @@ def build_water_glb(
         v01 = v00 + wc
         v11 = v01 + 1
         w_idx = np.stack([v00, v01, v11, v00, v11, v10], axis=-1).reshape(-1).astype(np.uint32)
-        # Compact to referenced vertices only so water.glb stays ultra-lightweight!
         used, inv = np.unique(w_idx, return_inverse=True)
         water.add_mesh(w_pos[used], inv.astype(np.uint32), nor=w_nor[used], uv=w_uv[used])
 
-    print(f"  water polygons={poly_count}, continuous water cells={lc_quads}")
-    return write_glb(out_path, [water], scene_name="XiaoshanWater")
+    print(f"  water polygons={poly_count}, channels={chan_count}, sloped open-water cells={lc_quads}")
+    return write_glb(out_path, [water], scene_name="TopographicWater")
 
 
 def _sample_road_points(
@@ -638,6 +756,8 @@ def _sample_road_points(
     lift_bridge: bool = False,
     deck_height: Optional[float | dict] = None,
     water_level: float = 0.0,
+    subdiv_m: float = 34.0,
+    min_spacing_m: float = 3.0,
 ) -> list:
     w, s, e, n = bounds
     pts = []
@@ -648,18 +768,16 @@ def _sample_road_points(
         ))
         if len(deck_profile) < 2 or not np.all(np.isfinite(deck_profile)) or np.any(np.diff(deck_profile[:, 0]) <= 0):
             raise ValueError("Bridge deck profile requires at least two finite, distinct latitude samples")
-    if dem.has_sample_bounds:
-        samples = []
-        for a, b in zip(line[:-1], line[1:]):
-            x0, z0 = enu.to_xz(*a[:2])
-            x1, z1 = enu.to_xz(*b[:2])
-            steps = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / 14.0))
-            for k in range(steps):
-                t = k / steps
-                samples.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
-        samples.append(line[-1])
-    else:
-        samples = line
+    step_target = 14.0 if dem.has_sample_bounds else subdiv_m
+    samples = []
+    for a, b in zip(line[:-1], line[1:]):
+        x0, z0 = enu.to_xz(float(a[0]), float(a[1]))
+        x1, z1 = enu.to_xz(float(b[0]), float(b[1]))
+        steps = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / step_target))
+        for k in range(steps):
+            t = k / steps
+            samples.append((float(a[0]) + t * (float(b[0]) - float(a[0])), float(a[1]) + t * (float(b[1]) - float(a[1]))))
+    samples.append(line[-1])
     for c in samples:
         lon, lat = float(c[0]), float(c[1])
         if lon < w - 0.002 or lon > e + 0.002 or lat < s - 0.002 or lat > n + 0.002:
@@ -683,7 +801,7 @@ def _sample_road_points(
             y = start[2] + (end[2] - start[2]) * fraction
         elif deck_height is not None:
             y = deck_height
-        if not pts or math.hypot(x - pts[-1][0], z - pts[-1][2]) >= 3.0:
+        if not pts or math.hypot(x - pts[-1][0], z - pts[-1][2]) >= min_spacing_m:
             pts.append((x, y, z))
     if len(pts) < 2:
         return []
@@ -713,41 +831,84 @@ def _add_ribbon(
     uv_scale: float = 0.05,
     deck_height: Optional[float | dict] = None,
     water_level: float = 0.0,
+    water_elev_arr: Optional[np.ndarray] = None,
+    subdiv_m: float = 34.0,
+    min_spacing_m: float = 3.0,
 ) -> None:
-    pts = _sample_road_points(line, y_offset, dem, ground_arr, enu, bounds, lift_bridge, deck_height, water_level)
+    pts = _sample_road_points(
+        line, y_offset, dem, ground_arr, enu, bounds, lift_bridge, deck_height, water_level,
+        subdiv_m=subdiv_m, min_spacing_m=min_spacing_m,
+    )
     if len(pts) < 2:
         return
 
-    dist_acc = 0.0
+    # Emit shared-vertex continuous ribbon strips (50% fewer vertices than per-segment quads!)
+    runs: List[List[Tuple[float, float, float]]] = []
+    cur_run: List[Tuple[float, float, float]] = [pts[0]]
     for i in range(len(pts) - 1):
         x0, y0, z0 = pts[i]
         x1, y1, z1 = pts[i + 1]
-        dx, dz = x1 - x0, z1 - z0
-        seg = math.hypot(dx, dz)
+        seg = math.hypot(x1 - x0, z1 - z0)
         if seg < 0.5:
             continue
+        skip_seg = False
         if not dem.has_sample_bounds and not lift_bridge:
             m_lon = enu.lon0 + ((x0 + x1) * 0.5) / enu.m_per_lon
             m_lat = enu.lat0 - ((z0 + z1) * 0.5) / enu.m_per_lat
-            if _ground_at_lonlat(dem, ground_arr, m_lon, m_lat) < 4.85 or seg > 240.0:
-                continue
-        nx, nz = -dz / seg * half_width, dx / seg * half_width
-        p0L = (x0 - nx, y0, z0 - nz)
-        p0R = (x0 + nx, y0, z0 + nz)
-        p1R = (x1 + nx, y1, z1 + nz)
-        p1L = (x1 - nx, y1, z1 - nz)
-        u0 = dist_acc * uv_scale
-        u1 = (dist_acc + seg) * uv_scale
-        # Top-facing CCW quad (+Y normal in right-handed ENU where +X=East, +Z=South)
-        mb.add_quad(p0R, p1R, p1L, p0L, (1.0, u0), (1.0, u1), (0.0, u1), (0.0, u0), color=color)
-        dist_acc += seg
+            gy_mid = _ground_at_lonlat(dem, ground_arr, m_lon, m_lat)
+            wy_mid = _ground_at_lonlat(dem, water_elev_arr, m_lon, m_lat) if water_elev_arr is not None else 4.15
+            if gy_mid < wy_mid + 0.12 or seg > 450.0:
+                skip_seg = True
+        if skip_seg:
+            if len(cur_run) >= 2:
+                runs.append(cur_run)
+            cur_run = [pts[i + 1]]
+        else:
+            cur_run.append(pts[i + 1])
+    if len(cur_run) >= 2:
+        runs.append(cur_run)
+
+    c_rgb = (1.0, 1.0, 1.0) if color is None else color[:3]
+    for run in runs:
+        m_pts = len(run)
+        v_arr = np.empty((m_pts * 2, 3), dtype=np.float32)
+        uv_arr = np.empty((m_pts * 2, 2), dtype=np.float32)
+        dist_acc = 0.0
+        for k in range(m_pts):
+            xk, yk, zk = run[k]
+            if k == 0:
+                dx, dz = run[1][0] - xk, run[1][2] - zk
+            elif k == m_pts - 1:
+                dx, dz = xk - run[k - 1][0], zk - run[k - 1][2]
+            else:
+                dx, dz = run[k + 1][0] - run[k - 1][0], run[k + 1][2] - run[k - 1][2]
+            dl = max(1e-4, math.hypot(dx, dz))
+            nx, nz = -dz / dl * half_width, dx / dl * half_width
+            if k > 0:
+                dist_acc += math.hypot(xk - run[k - 1][0], zk - run[k - 1][2])
+            v_arr[2 * k] = (xk + nx, yk, zk + nz)      # Right
+            v_arr[2 * k + 1] = (xk - nx, yk, zk - nz)  # Left
+            uv_v = dist_acc * uv_scale
+            uv_arr[2 * k] = (1.0, uv_v)
+            uv_arr[2 * k + 1] = (0.0, uv_v)
+        k_idx = np.arange(m_pts - 1, dtype=np.uint32)
+        r0 = 2 * k_idx
+        l0 = r0 + 1
+        r1 = r0 + 2
+        l1 = r0 + 3
+        tri_idx = np.stack([r0, r1, l1, r0, l1, l0], axis=-1).reshape(-1)
+        nor_arr = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (m_pts * 2, 1))
+        col_arr = np.tile(np.array([c_rgb], dtype=np.float32), (m_pts * 2, 1)) if mb.use_vertex_color else None
+        mb.add_mesh(v_arr, tri_idx, nor=nor_arr, uv=uv_arr, col=col_arr)
 
 
 # ---------------------------------------------------------------------------
-# Road Network Builder
+# Road & Airfield Runway Network Builder
 # ---------------------------------------------------------------------------
 
 ROAD_STYLES = {
+    "runway": (25.0, 0.36, (0.96, 0.98, 1.0)),
+    "taxiway": (11.5, 0.30, (0.88, 0.91, 0.95)),
     "motorway": (10.5, 0.62, (1.0, 0.96, 0.90)),
     "motorway_link": (6.2, 0.56, (0.98, 0.95, 0.88)),
     "trunk": (9.2, 0.52, (0.98, 0.96, 0.92)),
@@ -800,6 +961,7 @@ def build_roads_glb(
     enu: LocalENU,
     bounds: List[float],
     region_cfg: Optional[dict] = None,
+    water_elev_arr: Optional[np.ndarray] = None,
 ) -> Dict[str, int]:
     highways = MeshBuilder(
         "roads_arterial",
@@ -827,23 +989,39 @@ def build_roads_glb(
         unmarked_builder = MeshBuilder("sf_lombard_unmarked_paving",
                                        base_color=(.24,.23,.21,1), metallic=.015, roughness=.86)
 
+    span_lon_km = (bounds[2] - bounds[0]) * 96.0
+    is_wide_district = span_lon_km > 22.0
+    subdiv_m = 82.0 if is_wide_district else 34.0
+    cbd_boxes = (region_cfg or {}).get("cbdBoxes") or []
+
     kept = 0
     for feat in road_features:
         props = feat.get("properties") or {}
-        hw = str(props.get("highway") or "")
+        hw = str(props.get("highway") or props.get("aeroway") or "")
         if hw not in ROAD_STYLES or _is_tunnel_way(props):
             continue
+        if is_wide_district and hw in ("service", "living_street", "unclassified", "residential"):
+            if hw in ("service", "living_street"):
+                continue
+            if not props.get("name"):
+                geom_chk = feat.get("geometry") or {}
+                c0 = next(iter(_iter_lines(geom_chk)), None)
+                if c0:
+                    lo0, la0 = float(c0[0][0]), float(c0[0][1])
+                    if not any(bx[0] <= lo0 <= bx[2] and bx[1] <= la0 <= bx[3] for bx in cbd_boxes):
+                        continue
         geom = feat.get("geometry")
         if not geom:
             continue
         half_w, y_off, col = ROAD_STYLES[hw]
         is_bridge = _bridge_way(props, dem.has_sample_bounds)
         deck_height = _road_deck(props, region_cfg)
-        if str(props.get("lanes", "")).isdigit():
-            half_w = min(12.0, max(1.9, 1.65 * int(props["lanes"]) + 0.3))
-        elif props.get("oneway") == "yes":
-            half_w *= 0.72
-        target = highways if hw in ("motorway", "motorway_link", "trunk", "trunk_link", "primary") else streets
+        if hw not in ("runway", "taxiway"):
+            if str(props.get("lanes", "")).isdigit():
+                half_w = min(12.0, max(1.9, 1.65 * int(props["lanes"]) + 0.3))
+            elif props.get("oneway") == "yes":
+                half_w *= 0.72
+        target = highways if hw in ("runway", "taxiway", "motorway", "motorway_link", "trunk", "trunk_link", "primary") else streets
         for line in _iter_lines(geom):
             if len(line) < 2:
                 continue
@@ -859,6 +1037,7 @@ def build_roads_glb(
                             .065, dem, ground_arr, enu, bounds, color=(.24,.23,.21))
                 kept += 1
                 continue
+            min_sp = (26.0 if hw in ("residential", "unclassified", "tertiary", "tertiary_link") else 16.0) if is_wide_district else 3.5
             _add_ribbon(
                 target,
                 line,
@@ -872,6 +1051,9 @@ def build_roads_glb(
                 color=col,
                 deck_height=deck_height,
                 water_level=(region_cfg or {}).get("waterLevelM", 0.0),
+                water_elev_arr=water_elev_arr,
+                subdiv_m=subdiv_m,
+                min_spacing_m=min_sp,
             )
             kept += 1
 
@@ -1170,7 +1352,8 @@ def build_buildings_lods(
     if not math.isfinite(min_building_area) or min_building_area <= 0:
         raise ValueError("minimumBuildingAreaM2 must be positive and finite")
     min_edge = min(0.9, max(0.1, math.sqrt(min_building_area) / 4))
-    sf_context = low_only and (region_cfg or {}).get("cityContext") == "san-francisco"
+    city_context = (region_cfg or {}).get("cityContext") if low_only else None
+    regional_context = city_context in {"san-francisco", "sydney"}
     context_stats: Dict[str, int] = {}
     style_overrides: Dict[str, dict] = {}
     if style_overrides_path and style_overrides_path.exists():
@@ -1178,6 +1361,15 @@ def build_buildings_lods(
             style_overrides = json.loads(style_overrides_path.read_text(encoding="utf-8")).get("overrides") or {}
         except Exception:
             style_overrides = {}
+
+    context_refined_only = bool((region_cfg or {}).get("contextRefinedOnly"))
+    highrise_builders = None
+    refined_highrises = []
+    if not low_only and any(ov.get("highRiseRefinement") for ov in style_overrides.values()):
+        from highrise_refinement import make_builders, add_tower
+        highrise_builders = make_builders()
+    context_mb = MeshBuilder("buildings_lod1_massing", base_color=(1, 1, 1, 1),
+                             metallic=.18, roughness=.66, use_vertex_color=True) if context_refined_only else None
 
     sf_builders = None
     if not low_only and any(ov.get("profile") == "sf-victorian" and ov.get("reference")
@@ -1238,6 +1430,7 @@ def build_buildings_lods(
     count_low = 0
     count_mid = 0
     cutout_skipped = 0
+    unmodeled_over_100m = 0
     src_counts = {"osm": 0, "dsm": 0, "typology": 0}
     archetype_stats: Dict[str, int] = {}
     max_h = 0.0
@@ -1248,11 +1441,12 @@ def build_buildings_lods(
         osm_id = raw_id.split("/")[-1]
         ov = style_overrides.get(osm_id)
         above_ground = bool(ov and ov.get("includeAboveGround") and ov.get("reference"))
+        preserve_source_inventory = bool((region_cfg or {}).get("preserveSourceInventory"))
         if props.get("location") == "underground" or props.get("building") == "underground":
             continue
         if (
-            (str(props.get("layer") or "0").strip().startswith("-") and not above_ground)
-            or (str(props.get("level") or "0").strip().startswith("-") and not above_ground)
+            (str(props.get("layer") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
+            or (str(props.get("level") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
             or str(props.get("tunnel") or "").strip().lower() in ("yes", "true")
         ):
             continue
@@ -1262,10 +1456,13 @@ def build_buildings_lods(
         btype = str(props.get("building") or "yes").lower()
         bname = str(props.get("name") or "").strip()
         # Filter out underground subway station concourses & tiny metro exit staircase boxes tagged without `location=underground`
-        if btype == "train_station" and _parse_height(props) is None and not above_ground:
+        # Some prefiltered city extracts deliberately keep surface transit
+        # footprints. Preserve their original inventory during a layer rebuild.
+        keep_source_transport = preserve_source_inventory
+        if btype == "train_station" and _parse_height(props) is None and not above_ground and not keep_source_transport:
             if not any(k in bname for k in ("东站", "南站", "西站", "北站", "火车", "杭州站", "城站", "高铁", "上海")):
                 continue
-        if btype == "transportation" and _parse_height(props) is None and not above_ground:
+        if btype == "transportation" and _parse_height(props) is None and not above_ground and not keep_source_transport:
             if len(bname) <= 4 or "垂梯" in bname or "地铁" in bname or re.match(r"^[A-Z]\d?[a-z]?$", bname):
                 continue
 
@@ -1312,8 +1509,8 @@ def build_buildings_lods(
             # Large civic arenas / train stations without explicit OSM height tag get realistic span height
             if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
                 height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
-            if sf_context and h_src == "typology":
-                estimated = calibrated_height(props, area_m2, height_m, _det_hash01(osm_id))
+            if regional_context and h_src == "typology":
+                estimated = calibrated_height(props, area_m2, height_m, _det_hash01(osm_id), city_context)
                 if estimated != height_m:
                     context_stats["calibratedTypologyHeights"] = context_stats.get("calibratedTypologyHeights", 0) + 1
                 height_m = estimated
@@ -1417,6 +1614,10 @@ def build_buildings_lods(
             else:
                 f_col, r_col = _building_palette(btype, height_m, r)
 
+            highrise_profile = (ov or {}).get("highRiseRefinement")
+            if highrise_profile and highrise_profile["kind"].startswith("residential"):
+                f_col = tuple(highrise_profile.get("wallTint", (.82, .77, .70)))
+
             y0 = gnd_y - 2.6  # Ground skirt clamping prevents hillside floating
             if dem.has_sample_bounds:
                 # Extend the foundation to the lowest ground along the footprint.
@@ -1426,8 +1627,8 @@ def build_buildings_lods(
 
             # Always include in LOD1 massing (for wide-area flight sim)
             roof_plan = None
-            if sf_context:
-                f_col, r_col, colour_source = context_colours(props, area_m2, height_m, r, ov)
+            if regional_context:
+                f_col, r_col, colour_source = context_colours(props, area_m2, height_m, r, ov, city_context)
                 context_stats[colour_source] = context_stats.get(colour_source, 0) + 1
                 roof_plan = tagged_roof_plan(props, pts_xz, height_m)
                 if roof_plan is None and props.get("roof:shape") and props["roof:shape"] != "flat":
@@ -1456,6 +1657,24 @@ def build_buildings_lods(
             if is_cutout:
                 cutout_skipped += 1
                 continue
+
+            if highrise_profile and highrise_builders is not None and height_m > 100:
+                add_tower(highrise_builders, pts_xz, tris, gnd_y, y0, height_m,
+                          {**highrise_profile, "contextDetail": context_refined_only})
+                refined_highrises.append(osm_id)
+                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+                count_mid += 1
+                continue
+
+            if context_refined_only:
+                _extrude_prism(context_mb, context_mb, pts_xz, tris, y0, y1, f_col, r_col,
+                               u_meters=12.0, v_meters=12.0)
+                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+                count_mid += 1
+                continue
+
+            if h_src in ("osm", "reference") and height_m > 100.0:
+                unmodeled_over_100m += 1
 
             archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
 
@@ -1555,7 +1774,7 @@ def build_buildings_lods(
 
             count_mid += 1
 
-    low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow")
+    low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow") if low_path is not None else {}
     mid_builders = [
         b
         for b in (
@@ -1582,17 +1801,24 @@ def build_buildings_lods(
     ]
     if sf_builders is not None:
         mid_builders.extend(b for b in sf_builders.values() if b.vertex_count > 0)
+    if context_mb is not None and context_mb.vertex_count:
+        mid_builders.append(context_mb)
+    if highrise_builders is not None:
+        mid_builders.extend(b for b in highrise_builders.values() if b.vertex_count > 0)
     mid_stats = {"bytes": 0, "triangles": 0, "vertices": 0, "primitives": 0} if low_only else write_glb(mid_path, mid_builders, scene_name="BuildingsMid")
     summary = {
         "buildingsLow": count_low,
         "buildingsMid": count_mid,
         "landmarkCutouts": cutout_skipped,
+        "unmodeledOver100mCount": unmodeled_over_100m,
         "heightSources": src_counts,
         "archetypes": archetype_stats,
         "maxHeightM": round(max_h, 1),
     }
-    if sf_context:
+    if regional_context:
         summary["contextStyleStats"] = context_stats
+    if highrise_builders is not None:
+        summary["refinedHighRiseIds"] = refined_highrises
     return low_stats, mid_stats, summary
 
 
@@ -1605,6 +1831,7 @@ def build_ambient_paths_json(
     bounds: List[float],
     river_path: Optional[list] = None,
     region_cfg: Optional[dict] = None,
+    water_elev_arr: Optional[np.ndarray] = None,
 ) -> None:
     """Export traffic splines, tree instances and the local shipping channel."""
     w, s, e, n = bounds
@@ -1639,7 +1866,8 @@ def build_ambient_paths_json(
                         cur_pts = []
                         continue
                     gy = _ground_at_lonlat(dem, ground_arr, lon, lat)
-                    if river_path is None and gy < 4.9 and not is_bridge:
+                    wy_loc = _ground_at_lonlat(dem, water_elev_arr, lon, lat) if water_elev_arr is not None else 4.15
+                    if river_path is None and gy < wy_loc + 0.15 and not is_bridge:
                         if len(cur_pts) >= 4:
                             sub_polylines.append(cur_pts)
                         cur_pts = []
@@ -1684,7 +1912,8 @@ def build_ambient_paths_json(
                                             t_lon = enu.lon0 + tx / enu.m_per_lon
                                             t_lat = enu.lat0 - tz / enu.m_per_lat
                                             t_gy = _ground_at_lonlat(dem, ground_arr, t_lon, t_lat)
-                                            if t_gy < 5.25:
+                                            t_wy = _ground_at_lonlat(dem, water_elev_arr, t_lon, t_lat) if water_elev_arr is not None else 4.15
+                                            if t_gy < t_wy + 0.55:
                                                 continue
                                             my_tree = t_gy + 0.08
                                         else:
@@ -1710,25 +1939,28 @@ def build_ambient_paths_json(
             ]
             traffic_roads.insert(0, {"hw": "bridge", "len": round(hs * 2.0, 1), "pts": bridge_pts})
 
-        # Navigation / pleasure-boat cruise channel
+        # Navigation / pleasure-boat cruise channel following local hydraulic water stage
         cfg_cruise = (region_cfg or {}).get("riverCruise")
         if cfg_cruise:
             river_cruise_pts = []
             for lon_r, lat_r in cfg_cruise:
                 rx, rz = enu.to_xz(float(lon_r), float(lat_r))
-                river_cruise_pts.append([round(rx, 1), 4.15, round(rz, 1)])
+                wy_r = _ground_at_lonlat(dem, water_elev_arr, float(lon_r), float(lat_r)) if water_elev_arr is not None else 4.15
+                river_cruise_pts.append([round(rx, 1), round(wy_r, 2), round(rz, 1)])
         else:
             for lat_p in np.linspace(30.224, 30.242, 36):
                 lon_bank = 120.2140 + (lat_p - 30.2340) * 0.675 + 0.0086
                 gy = _ground_at_lonlat(dem, ground_arr, min(e - 0.001, lon_bank), min(n - 0.001, lat_p))
-                if gy >= 5.0:
+                wy_b = _ground_at_lonlat(dem, water_elev_arr, min(e - 0.001, lon_bank), min(n - 0.001, lat_p)) if water_elev_arr is not None else 4.15
+                if gy >= wy_b + 0.55:
                     tx, tz = enu.to_xz(lon_bank, lat_p)
                     tree_spots.append([round(tx, 1), round(gy, 2), round(tz, 1), 1.15])
             river_cruise_pts = []
             for lat_r in np.linspace(30.205, 30.272, 34):
                 lon_r = 120.2140 + (lat_r - 30.2340) * 0.675 + 0.0018 * math.sin((lat_r - 30.220) * 48.0)
                 rx, rz = enu.to_xz(lon_r, lat_r)
-                river_cruise_pts.append([round(rx, 1), 4.15, round(rz, 1)])
+                wy_r = _ground_at_lonlat(dem, water_elev_arr, lon_r, lat_r) if water_elev_arr is not None else 4.15
+                river_cruise_pts.append([round(rx, 1), round(wy_r, 2), round(rz, 1)])
 
     else:
         river_cruise_pts = river_path
@@ -1804,6 +2036,7 @@ def main() -> None:
 
     print("Building terrain, water and roads…")
     river_path = None
+    water_elev_arr = None
     if args.ground_json:
         from vector_shoreline import build_banks
 
@@ -1819,16 +2052,17 @@ def main() -> None:
             x, z = enu.to_xz(lon, lat)
             river_path.append([round(x, 1), level, round(z, 1)])
     else:
-        ground_arr = compute_bare_ground(dem, lc)
-        t_low = build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66)
-        t_mid = build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=212, rows=196)
+        water_elev_arr = compute_water_elevation_field(dem, lc)
+        ground_arr = compute_bare_ground(dem, lc, water_elev_arr)
+        t_low = build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66, water_elev_arr=water_elev_arr)
+        t_mid = build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=212, rows=196, water_elev_arr=water_elev_arr)
         w_stats = build_water_glb(
-            region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json"
+            region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json", water_elev_arr=water_elev_arr
         )
     print(f"  ✓ terrain-low.glb {t_low['triangles']:6d} tris  {t_low['bytes']/1024:7.1f} KB")
     print(f"  ✓ terrain-mid.glb {t_mid['triangles']:6d} tris  {t_mid['bytes']/1024:7.1f} KB")
-    r_stats = build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds, region_cfg=config)
-    build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, river_path, region_cfg=config)
+    r_stats = build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds, region_cfg=config, water_elev_arr=water_elev_arr)
+    build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, river_path, region_cfg=config, water_elev_arr=water_elev_arr)
     print(f"  ✓ water.glb       {w_stats['triangles']:6d} tris  {w_stats['bytes']/1024:7.1f} KB")
     print(f"  ✓ roads.glb       {r_stats['triangles']:6d} tris  {r_stats['bytes']/1024:7.1f} KB")
 
@@ -1964,6 +2198,7 @@ def main() -> None:
             "landmarkCutouts": b_summary["landmarkCutouts"],
             "landmarksCount": lm_count,
             "landmarkBuildingsCount": lm_building_count,
+            "unmodeledOver100mCount": b_summary["unmodeledOver100mCount"],
             "heightSources": b_summary["heightSources"],
             "buildingArchetypes": b_summary["archetypes"],
             "maxBuildingHeightM": b_summary["maxHeightM"],
@@ -2031,7 +2266,24 @@ def main() -> None:
             # An inland block may have no mapped surface water.
             manifest["layers"].pop("water", None)
         manifest["layers"]["buildingProvenance"] = "building/index.json"
-        manifest["stats"]["elevationRangeM"] = [round(float(ground_arr.min()), 3), round(float(ground_arr.max()), 3)]
+        # Shared city rasters include the neighbouring districts and a halo.
+        # Count only valid pixel centres inside the rendered district.
+        grid = ground if args.ground_json else dem
+        west, south, east, north = bounds
+        x0, y0, x1, y1 = grid.sample_bounds
+        dx, dy = (x1 - x0) / grid.w, (y1 - y0) / grid.h
+        x = x0 + (np.arange(grid.w) + 0.5) * dx
+        y = y1 - (np.arange(grid.h) + 0.5) * dy
+        for margin in (0, 1):  # A subpixel extent may have only interpolation support.
+            rows = (y >= south - margin * dy) & (y <= north + margin * dy)
+            cols = (x >= west - margin * dx) & (x <= east + margin * dx)
+            local = ground_arr[np.ix_(rows, cols)]
+            local = local[np.isfinite(local) & (local != grid.nodata)]
+            if local.size:
+                break
+        else:
+            raise ValueError("No valid ground samples in or immediately adjacent to the district")
+        manifest["stats"]["elevationRangeM"] = [round(float(local.min()), 4), round(float(local.max()), 4)]
         digest = hashlib.sha256()
         for path in sorted(region_dir.glob("*/*.glb")):
             digest.update(path.read_bytes())

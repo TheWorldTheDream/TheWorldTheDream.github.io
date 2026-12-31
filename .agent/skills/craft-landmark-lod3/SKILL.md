@@ -6,7 +6,11 @@ description: Craft, orient, ground-clamp, and register a High-Detail (LOD3) hero
 # Skill: Craft High-Detail Landmark (`craft-landmark-lod3`)
 
 ## Purpose
-This skill enables any contributor or AI Agent to pick **one iconic landmark** (e.g., Hangzhou Olympic "Big Lotus", Hangzhou Gate, Leifeng Pagoda, West Lake Broken Bridge, Qiantang River Bridge) and drop a crisp, game-ready **LOD3 `.glb`** into the corresponding administrative region without touching bulk city geometry.
+This skill enables any contributor or AI Agent to sculpt, orient, ground-clamp, and register **LOD3 `.glb` landmarks** in TheWorld without touching bulk city geometry.
+
+**Mandatory Refinement Scope (Project Rule)**:
+1. **All `> 100m` Buildings**: Every building taller than `100m` in any region (`height > 100` or `building:levels` equivalent `> 100m`) MUST be refined as a registered LoD3 `.glb` landmark (`unmodeledOver100mCount === 0`).
+2. **All City-Representative Buildings & Hubs**: International airports & ATC control towers, high-speed rail hubs, Olympic/municipal stadiums & convention centers, signature CBD towers, major museums/theatres, flagship commercial complexes, and iconic heritage monuments (e.g., Hangzhou Gate, Big Lotus, Xiaoshan International Airport, Leifeng Pagoda) MUST all be refined into LoD3 `.glb` landmarks.
 
 ## Strict Geometry & Coordinate Contract
 1. **Format**: Standard glTF 2.0 Binary (`.glb`), Y-up, right-handed.

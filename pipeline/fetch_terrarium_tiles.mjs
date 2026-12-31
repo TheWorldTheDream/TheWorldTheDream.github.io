@@ -12,7 +12,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 
 const zoom = 13;
 const n = 2 ** zoom;
-const bounds = [119.90, 29.98, 120.48, 30.46]; // [west, south, east, north]
+const bounds = [119.90, 29.86, 120.68, 30.46]; // [west, south, east, north] covering full Hangzhou & Xiaoshan Airport/Estuary
 
 function lonToTileX(lon) {
   return Math.floor(((lon + 180) / 360) * n);

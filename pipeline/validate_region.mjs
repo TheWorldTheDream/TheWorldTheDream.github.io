@@ -306,6 +306,16 @@ function validateRegion(regionDir) {
   if (!legacy && provenanceBuildingCount !== bldsCount) {
     errors.push("building/index.json summary.batchBuildingsCount must match manifest.stats.buildingsCount");
   }
+  if (manifest.stats?.unmodeledOver100mCount !== undefined) {
+    const unmodeled100 = Number(manifest.stats.unmodeledOver100mCount);
+    if (!Number.isSafeInteger(unmodeled100) || unmodeled100 > 0) {
+      errors.push(
+        `Mandatory >100m LoD3 refinement rule violated: ${unmodeled100} building(s) taller than 100m remain unmodeled in procedural mid.glb (must be 0)`,
+      );
+    } else {
+      console.log(`    ✓ Mandatory >100m high-rise LoD3 refinement gate: 0 unmodeled >100m buildings`);
+    }
+  }
   if (bldsCount > 0) {
     const ratio = lmsCount / bldsCount;
     const minReq = Math.ceil(bldsCount * minLandmarkRatio);
