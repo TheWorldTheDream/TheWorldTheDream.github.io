@@ -1,0 +1,52 @@
+name: Publish city Viewer assets
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: city-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout city assets
+        uses: actions/checkout@v4
+      - name: Checkout shared publishing tools
+        uses: actions/checkout@v4
+        with:
+          repository: TheWorldTheDream/TheWorldTheDream.github.io
+          ref: main
+          path: _theworld_tools
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage city-level runtime dependencies
+        run: |
+          node _theworld_tools/pipeline/stage_city_pages.mjs \
+            --city-root . --output "$RUNNER_TEMP/theworld-city-pages" --commit "$GITHUB_SHA"
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static city artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/theworld-city-pages
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy city to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
