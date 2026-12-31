@@ -28,8 +28,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify catalog and validate all ready regions
+      - name: Sync catalog, commercial reciprocity ledger, and validate all mounted regions
         run: |
+          node pipeline/sync_catalog.mjs
+          node pipeline/sync_commercial_ledger.mjs
           node pipeline/validate_region.mjs
 
       - name: Setup GitHub Pages

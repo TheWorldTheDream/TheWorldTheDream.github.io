@@ -1,7 +1,7 @@
 # TheWorld 🌍 — 山河入图，万城共生 (Open 3D World Commons)
 
 > **在线门户 (GitHub Pages)**：<https://theworldthedream.github.io/>  
-> **组织主页**：<https://github.com/TheWorldTheDream> · **杭州城市子仓 (Submodule)**：<https://github.com/TheWorldTheDream/asia-china-zhejiang-hangzhou>
+> **组织主页**：<https://github.com/TheWorldTheDream> · **城市子仓 (Submodule)**：[杭州](https://github.com/TheWorldTheDream/asia-china-zhejiang-hangzhou) · [上海](https://github.com/TheWorldTheDream/asia-china-shanghai-shanghai) · [重庆](https://github.com/TheWorldTheDream/asia-china-chongqing-chongqing)
 
 依循行政区划与 Git Submodule 城市联邦共建的开源三维数字世界：融合 **Three.js r181 WebGPU + TSL 物理级光影与平面水面反射**、**22 套世界米制四通道通用 PBR 材质母库**、**开放世界街头漫步 / 江轮甲板观景 / 低空穿越多场景交互**，并原生直出 **Unreal Engine 5**、**Unity** 与 **OGC 3D Tiles 1.1**。
 
@@ -106,7 +106,10 @@ npm run catalog:sync
 npm run validate
 ```
 
-## 开源许可 (License)
-- 代码、SDK、构建与质检脚本、Agent Skills：**MIT License**（见 [LICENSE](./LICENSE)）。
-- 全局共享 PBR 材质库（`materials/`）：**CC0 1.0 Universal**。
-- 区域三维数据与地标模型遵循各自行政区目录下 `manifest.json`、`landmarks/registry.json` 与 `building/` 溯源卡声明的开放可商用许可（ODbL 1.0 / CC BY 4.0 / CC0 / MIT）。
+## 双轨互惠许可协议 (Dual-Track Reciprocal License: 献半城，享全库)
+
+- **非贡献者（默认公众轨道 — 严禁商用）**：
+  - 代码、WebGPU/跨引擎 SDK、构建与质检管线遵循 **PolyForm Noncommercial License 1.0.0**（见 [LICENSE](./LICENSE)）；
+  - 原创 LoD3 精模、编译生成的三维城市作品（Produced Works）及 22 套通用 PBR 材质母库遵循 **CC BY-NC-SA 4.0**（并完整保留 OpenStreetMap `ODbL 1.0 §4.3`、Copernicus DEM 与 ESA WorldCover `CC BY 4.0` 上游署名）。非贡献者可免费浏览、教学科研与个人非盈利体验，**严禁用于任何商业用途**。
+- **达标贡献者（「献半城，享全库」全球免版税商用轨道）**：
+  - 任何个人、工作室或企业签署 [CLA.md](./CLA.md) 并**独立完成且合入任意 1 座合格城市（全市建筑基底 ≥ 10,000 栋）≥ 50.0% 的行政区县或 ≥ 50.0% 的城市建筑体量**（且每区满足 **LoD3 地标占比 ≥ 1.00%** 质检门禁），即依据 [LICENSE-COMMERCIAL-RECIPROCITY.md](./LICENSE-COMMERCIAL-RECIPROCITY.md) 自动解锁 **`@TheWorldTheDream` 全球所有城市的免版税商用授权**（允许用于闭源商业游戏、商业数字孪生与仿真交付），由 `npm run license:sync` 自动核定并公示于 [COMMERCIAL_CONTRIBUTORS.json](./COMMERCIAL_CONTRIBUTORS.json)。

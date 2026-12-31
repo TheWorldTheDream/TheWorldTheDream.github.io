@@ -141,42 +141,23 @@ const DEFAULT_BOUNTIES = [
     tags: ["bounty", "yangtze-river", "heritage-tower"],
   },
   {
-    id: "asia/china/zhejiang/hangzhou/binjiang",
-    name: "杭州市滨江区",
-    nameEn: "Binjiang District, Hangzhou",
-    adcode: "330108",
+    id: "asia/china/guangdong/shenzhen/nanshan",
+    name: "深圳市南山区（深圳湾超级总部 · 后海）",
+    nameEn: "Nanshan District, Shenzhen (Shenzhen Bay Super HQ & Houhai)",
+    adcode: "440305",
     continent: "asia",
     country: "china",
-    province: "zhejiang",
-    city: "hangzhou",
-    district: "binjiang",
+    province: "guangdong",
+    city: "shenzhen",
+    district: "nanshan",
     status: "open-bounty",
     mount: "submodule",
-    path: "asia/china/zhejiang/hangzhou/binjiang",
+    path: "asia/china/guangdong/shenzhen/nanshan",
     manifest: "manifest.json",
-    bounds: [120.12, 30.15, 120.23, 30.23],
-    origin: { lon: 120.185, lat: 30.195, altM: 0 },
+    bounds: [113.88, 22.48, 114.01, 22.58],
+    origin: { lon: 113.948, lat: 22.518, altM: 0 },
     lods: ["low", "mid", "high"],
-    tags: ["bounty", "internet-valley", "qiantang-south"],
-  },
-  {
-    id: "asia/china/zhejiang/hangzhou/shangcheng",
-    name: "杭州市上城区（钱江新城）",
-    nameEn: "Shangcheng District, Hangzhou (Qianjiang CBD)",
-    adcode: "330102",
-    continent: "asia",
-    country: "china",
-    province: "zhejiang",
-    city: "hangzhou",
-    district: "shangcheng",
-    status: "open-bounty",
-    mount: "submodule",
-    path: "asia/china/zhejiang/hangzhou/shangcheng",
-    manifest: "manifest.json",
-    bounds: [120.15, 30.21, 120.26, 30.31],
-    origin: { lon: 120.212, lat: 30.252, altM: 0 },
-    lods: ["low", "mid", "high"],
-    tags: ["bounty", "qianjiang-cbd", "civic-center"],
+    tags: ["bounty", "harbor-skyline", "tech-bay"],
   },
 ];
 
@@ -206,26 +187,26 @@ function main() {
     description:
       "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
     updatedAt: new Date().toISOString(),
-    defaultRegion: ready[0]?.id || "asia/china/zhejiang/hangzhou/xiaoshan",
+    defaultRegion: ready.find((r) => r.id === existing.defaultRegion)?.id || ready[0]?.id || "asia/china/zhejiang/hangzhou/xiaoshan",
     regions,
   };
 
   writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + "\n", "utf8");
 
-  // Also emit Hangzhou city-level rollup index.json
-  const hzDir = path.join(ROOT, "asia/china/zhejiang/hangzhou");
-  if (existsSync(hzDir)) {
-    const hzRegions = regions.filter((r) => r.city === "hangzhou");
-    const cityIndex = {
-      schemaVersion: "theworld.city-index/v1",
-      id: "asia/china/zhejiang/hangzhou",
-      name: "杭州市",
-      nameEn: "Hangzhou, Zhejiang, China",
-      adcode: "330100",
-      updatedAt: catalog.updatedAt,
-      districts: hzRegions,
-    };
-    writeFileSync(path.join(hzDir, "index.json"), JSON.stringify(cityIndex, null, 2) + "\n", "utf8");
+  // Match the full parent path. A city slug alone need not be globally unique.
+  for (const city of [
+    { id: "asia/china/zhejiang/hangzhou", name: "杭州市", nameEn: "Hangzhou, Zhejiang, China", adcode: "330100" },
+    { id: "asia/china/shanghai/shanghai", name: "上海市", nameEn: "Shanghai, China", adcode: "310100" },
+    { id: "asia/china/chongqing/chongqing", name: "重庆市", nameEn: "Chongqing, China", adcode: "500000" },
+  ]) {
+    const districts = regions.filter((r) => path.posix.dirname(r.id) === city.id);
+    if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
+    const file = path.join(ROOT, city.id, "index.json");
+    const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+    const cityIndex = { schemaVersion: "theworld.city-index/v1", ...city, updatedAt: prev.updatedAt, districts };
+    if (JSON.stringify(prev) === JSON.stringify(cityIndex)) continue;
+    cityIndex.updatedAt = catalog.updatedAt;
+    writeFileSync(file, JSON.stringify(cityIndex, null, 2) + "\n", "utf8");
   }
 
   console.log(

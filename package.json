@@ -7,11 +7,13 @@
   "scripts": {
     "validate": "node pipeline/validate_region.mjs",
     "catalog:sync": "node pipeline/sync_catalog.mjs",
+    "license:sync": "node pipeline/sync_commercial_ledger.mjs",
     "provenance:sync": "python3 pipeline/sync_building_provenance.py",
     "scout:references": "python3 pipeline/scout_building_references.py --region-dir asia/china/zhejiang/hangzhou/xiaoshan --online",
-    "export:engines": "python3 pipeline/export_engine_package.py --region-dir asia/china/zhejiang/hangzhou/xiaoshan",
+    "export:engines": "python3 pipeline/export_engine_package.py",
     "dev": "python3 -m http.server 8090",
     "build:materials": "python3 pipeline/build_material_library.py",
+    "build:pudong:landmarks": "python3 pipeline/build_shanghai_tower.py && python3 pipeline/build_swfc.py && python3 pipeline/build_jin_mao_tower.py",
     "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_landmarks.py --out-dir asia/china/zhejiang/hangzhou/xiaoshan/landmarks"
   }
 }

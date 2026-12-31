@@ -2,3 +2,11 @@
 	path = asia/china/zhejiang/hangzhou
 	url = https://github.com/TheWorldTheDream/asia-china-zhejiang-hangzhou.git
 	branch = main
+[submodule "asia/china/shanghai/shanghai"]
+	path = asia/china/shanghai/shanghai
+	url = https://github.com/TheWorldTheDream/asia-china-shanghai-shanghai.git
+	branch = main
+[submodule "asia/china/chongqing/chongqing"]
+	path = asia/china/chongqing/chongqing
+	url = https://github.com/TheWorldTheDream/asia-china-chongqing-chongqing.git
+	branch = main

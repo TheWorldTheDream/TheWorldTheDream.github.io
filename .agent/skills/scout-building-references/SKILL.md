@@ -35,6 +35,7 @@ What this script generates inside `<region-dir>/building/references/`:
 For hero landmarks or signature avenues (`市心中路`, `奔竞大道`, `博奥路`, `湘湖路`, etc.):
 1. **Search architectural monographs & night photography**:
    - Use your agent's `search_web` tool for `<建筑官方名> 建筑设计 立面 夜景 高度 层数` / `<Building Name> architect CTBUH facade night lighting`.
+   - Prioritize elevated camera views and low-altitude drone photos with documented flight height at or below 100 m above ground. Look for roof plans, cardinal viewpoints, slope and street relationships, and twilight/night views. Record altitude evidence and distinguish GPS elevation above sea level from height above ground. Mark unknown heights explicitly.
    - Download open-licensed reference thumbnails from `scouted-references.json` (`thumbUrl`) into a temporary scratch folder (excluded from Git!) and inspect them with your multimodal `read_file` vision tool.
 2. **Extract 5 concrete visual parameters** (never guess!):
    - **Facade Material Slot**: Pick the closest match from `/materials/catalog.json` (e.g. `mat_glass_curtain_gold`, `mat_glass_curtain_charcoal`, `mat_glass_curtain_sky`, `mat_facade_residential_balcony`, `mat_facade_brick_academic`, `mat_facade_jiangnan_whitewall`, `mat_stone_travertine_warm`).

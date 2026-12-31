@@ -2,13 +2,1473 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2026-12-31T12:55:25.468Z",
+  "updatedAt": "2026-12-31T14:35:05.317Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "regions": [
     {
+      "id": "asia/china/chongqing/chongqing/banan",
+      "name": "重庆市巴南区（鱼洞 · 华熙LIVE与长江滨岸）",
+      "nameEn": "Banan District, Chongqing (Yudong Sports Campus and Yangtze Riverfront)",
+      "adcode": "500113",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "banan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/banan",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.5011,
+        29.37835,
+        106.5054,
+        29.4005
+      ],
+      "origin": {
+        "lon": 106.50325,
+        "lat": 29.389425,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 438,
+        "buildingsMidCount": 432,
+        "landmarkCutouts": 6,
+        "landmarksCount": 5,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 57,
+          "typology": 380,
+          "reference": 1
+        },
+        "buildingArchetypes": {
+          "commercial_mall": 16,
+          "civic_arena_hub": 7,
+          "academic_campus": 60,
+          "modern_curtain_tower": 39,
+          "jiangnan_heritage": 14,
+          "residential_balcony_tower": 296
+        },
+        "maxBuildingHeightM": 47.8,
+        "elevationRangeM": [
+          172,
+          270.088
+        ],
+        "bytes": {
+          "terrainLow": 253004,
+          "terrainMid": 1174992,
+          "water": 1464,
+          "roads": 191684,
+          "buildingsLow": 520552,
+          "buildingsMid": 1342688
+        },
+        "triangles": {
+          "terrainLow": 6325,
+          "terrainMid": 32065,
+          "water": 5,
+          "roads": 1884,
+          "buildingsLow": 5331,
+          "buildingsMid": 17518
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/beibei",
+      "name": "重庆市北碚区（西南大学北区 · 嘉陵江岸）",
+      "nameEn": "Beibei, Chongqing (Southwest University · Jialing River)",
+      "adcode": "500109",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "beibei",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/beibei",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.419,
+        29.8216,
+        106.4314,
+        29.845
+      ],
+      "origin": {
+        "lon": 106.4252,
+        "lat": 29.8333,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 284,
+        "buildingsMidCount": 281,
+        "landmarkCutouts": 3,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 61,
+          "dsm": 30,
+          "typology": 190,
+          "reference": 3
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 164,
+          "modern_curtain_tower": 30,
+          "academic_campus": 78,
+          "jiangnan_heritage": 6,
+          "commercial_mall": 1,
+          "civic_arena_hub": 1,
+          "tech_headquarters": 1
+        },
+        "maxBuildingHeightM": 83.6,
+        "elevationRangeM": [
+          174,
+          280.436
+        ],
+        "bytes": {
+          "terrainLow": 276472,
+          "terrainMid": 1242752,
+          "water": 2220,
+          "roads": 525300,
+          "buildingsLow": 531668,
+          "buildingsMid": 1383348
+        },
+        "triangles": {
+          "terrainLow": 6704,
+          "terrainMid": 33484,
+          "water": 22,
+          "roads": 5220,
+          "buildingsLow": 5726,
+          "buildingsMid": 18486
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/dadukou",
+      "name": "重庆市大渡口区（重钢工业遗址 · 长江崖岸）",
+      "nameEn": "Dadukou, Chongqing (Former Steelworks and Yangtze Cliffs)",
+      "adcode": "500104",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "dadukou",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/dadukou",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.4855,
+        29.457,
+        106.498,
+        29.477
+      ],
+      "origin": {
+        "lon": 106.49175,
+        "lat": 29.467,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 380,
+        "buildingsMidCount": 376,
+        "landmarkCutouts": 4,
+        "landmarksCount": 4,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 63,
+          "typology": 317
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 6,
+          "residential_balcony_tower": 140,
+          "modern_curtain_tower": 99,
+          "academic_campus": 53,
+          "jiangnan_heritage": 71,
+          "civic_arena_hub": 2,
+          "financial_gold_tower": 1,
+          "commercial_mall": 2,
+          "tech_headquarters": 2
+        },
+        "maxBuildingHeightM": 47.6,
+        "elevationRangeM": [
+          170,
+          293.432
+        ],
+        "bytes": {
+          "terrainLow": 221452,
+          "terrainMid": 858932,
+          "water": 5524,
+          "roads": 311704,
+          "buildingsLow": 477640,
+          "buildingsMid": 1148796
+        },
+        "triangles": {
+          "terrainLow": 4796,
+          "terrainMid": 21996,
+          "water": 97,
+          "roads": 3084,
+          "buildingsLow": 4928,
+          "buildingsMid": 14808
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/jiulongpo",
+      "name": "重庆市九龙坡区（黄桷坪 · 长江岸）",
+      "nameEn": "Jiulongpo, Chongqing (Huangjueping and Yangtze Riverfront)",
+      "adcode": "500107",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "jiulongpo",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/jiulongpo",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.537,
+        29.4821,
+        106.551,
+        29.4905
+      ],
+      "origin": {
+        "lon": 106.544,
+        "lat": 29.4863,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 333,
+        "buildingsMidCount": 323,
+        "landmarkCutouts": 10,
+        "landmarksCount": 4,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 79,
+          "typology": 244,
+          "reference": 10
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 136,
+          "industrial_depot": 11,
+          "academic_campus": 46,
+          "modern_curtain_tower": 76,
+          "jiangnan_heritage": 50,
+          "commercial_mall": 1,
+          "civic_arena_hub": 1,
+          "financial_gold_tower": 1,
+          "tech_headquarters": 1
+        },
+        "maxBuildingHeightM": 53,
+        "elevationRangeM": [
+          168.5,
+          263.097
+        ],
+        "bytes": {
+          "terrainLow": 192556,
+          "terrainMid": 792196,
+          "water": 3280,
+          "roads": 75280,
+          "buildingsLow": 419892,
+          "buildingsMid": 996476
+        },
+        "triangles": {
+          "terrainLow": 4320,
+          "terrainMid": 20552,
+          "water": 46,
+          "roads": 720,
+          "buildingsLow": 4332,
+          "buildingsMid": 12858
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/liangjiang",
+      "name": "重庆市两江新区（江北嘴 · 两江交汇）",
+      "nameEn": "Liangjiang New Area, Chongqing (Jiangbeizui · River Confluence)",
+      "adcode": "500157",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "liangjiang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/liangjiang",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.563,
+        29.57,
+        106.584,
+        29.583
+      ],
+      "origin": {
+        "lon": 106.5735,
+        "lat": 29.5765,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 109,
+        "buildingsMidCount": 105,
+        "landmarkCutouts": 4,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 12,
+          "dsm": 12,
+          "typology": 85
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 28,
+          "financial_gold_tower": 8,
+          "residential_balcony_tower": 46,
+          "jiangnan_heritage": 3,
+          "industrial_depot": 1,
+          "civic_arena_hub": 3,
+          "commercial_mall": 15,
+          "academic_campus": 1
+        },
+        "maxBuildingHeightM": 301.2,
+        "elevationRangeM": [
+          167.744,
+          263.165
+        ],
+        "bytes": {
+          "terrainLow": 322048,
+          "terrainMid": 1154748,
+          "water": 10732,
+          "roads": 710092,
+          "buildingsLow": 249904,
+          "buildingsMid": 589520
+        },
+        "triangles": {
+          "terrainLow": 6652,
+          "terrainMid": 28919,
+          "water": 208,
+          "roads": 7068,
+          "buildingsLow": 2725,
+          "buildingsMid": 7689
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/nanan",
+      "name": "重庆市南岸区（南滨路 · 龙门浩）",
+      "nameEn": "Nan'an District, Chongqing (Nanbin Road · Longmenhao)",
+      "adcode": "500108",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "nanan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/nanan",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.584,
+        29.553,
+        106.599,
+        29.5658
+      ],
+      "origin": {
+        "lon": 106.5915,
+        "lat": 29.5594,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 86,
+        "buildingsMidCount": 84,
+        "landmarkCutouts": 2,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 7,
+          "dsm": 6,
+          "typology": 73
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 60,
+          "modern_curtain_tower": 7,
+          "jiangnan_heritage": 12,
+          "academic_campus": 5
+        },
+        "maxBuildingHeightM": 71.1,
+        "elevationRangeM": [
+          168,
+          455.971
+        ],
+        "bytes": {
+          "terrainLow": 248896,
+          "terrainMid": 1005112,
+          "water": 4728,
+          "roads": 463300,
+          "buildingsLow": 108632,
+          "buildingsMid": 297580
+        },
+        "triangles": {
+          "terrainLow": 5540,
+          "terrainMid": 26042,
+          "water": 82,
+          "roads": 4600,
+          "buildingsLow": 1109,
+          "buildingsMid": 3703
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/shapingba",
+      "name": "重庆市沙坪坝区（磁器口 · 嘉陵江岸）",
+      "nameEn": "Shapingba, Chongqing (Ciqikou and Jialing Riverfront)",
+      "adcode": "500106",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "shapingba",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/shapingba",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.437,
+        29.575,
+        106.458,
+        29.59
+      ],
+      "origin": {
+        "lon": 106.4475,
+        "lat": 29.5825,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 28,
+        "buildingsMidCount": 25,
+        "landmarkCutouts": 3,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 0,
+          "dsm": 6,
+          "typology": 16,
+          "reference": 6
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 1,
+          "modern_curtain_tower": 5,
+          "jiangnan_heritage": 2,
+          "residential_balcony_tower": 3,
+          "academic_campus": 13,
+          "civic_arena_hub": 1
+        },
+        "maxBuildingHeightM": 68,
+        "elevationRangeM": [
+          168,
+          280.602
+        ],
+        "bytes": {
+          "terrainLow": 272140,
+          "terrainMid": 1167536,
+          "water": 2796,
+          "roads": 514896,
+          "buildingsLow": 44484,
+          "buildingsMid": 146256
+        },
+        "triangles": {
+          "terrainLow": 6310,
+          "terrainMid": 30747,
+          "water": 35,
+          "roads": 5116,
+          "buildingsLow": 457,
+          "buildingsMid": 1691
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/chongqing/chongqing/yuzhong",
+      "name": "重庆市渝中区（朝天门 · 洪崖洞 · 两江交汇）",
+      "nameEn": "Yuzhong, Chongqing (Chaotianmen · Hongyadong · Two Rivers Confluence)",
+      "adcode": "500103",
+      "continent": "asia",
+      "country": "china",
+      "province": "chongqing",
+      "city": "chongqing",
+      "district": "yuzhong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/chongqing/chongqing/yuzhong",
+      "manifest": "manifest.json",
+      "bounds": [
+        106.571,
+        29.559,
+        106.588,
+        29.573
+      ],
+      "origin": {
+        "lon": 106.5795,
+        "lat": 29.566,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 285,
+        "buildingsMidCount": 274,
+        "landmarkCutouts": 11,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 68,
+          "dsm": 102,
+          "typology": 115
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 70,
+          "commercial_mall": 6,
+          "academic_campus": 27,
+          "residential_balcony_tower": 156,
+          "civic_arena_hub": 2,
+          "industrial_depot": 2,
+          "jiangnan_heritage": 11
+        },
+        "maxBuildingHeightM": 350,
+        "elevationRangeM": [
+          166.954,
+          283.92
+        ],
+        "bytes": {
+          "terrainLow": 279776,
+          "terrainMid": 987680,
+          "water": 8924,
+          "roads": 565088,
+          "buildingsLow": 572604,
+          "buildingsMid": 1465336
+        },
+        "triangles": {
+          "terrainLow": 5660,
+          "terrainMid": 24329,
+          "water": 170,
+          "roads": 5618,
+          "buildingsLow": 6204,
+          "buildingsMid": 19635
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/changning",
+      "name": "上海市长宁区（中山公园 · 苏州河）",
+      "nameEn": "Zhongshan Park and Suzhou Creek, Changning, Shanghai",
+      "adcode": "310105",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "changning",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/changning",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.408,
+        31.2174,
+        121.4176,
+        31.2281
+      ],
+      "origin": {
+        "lon": 121.4128,
+        "lat": 31.22275,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 270,
+        "buildingsMidCount": 265,
+        "landmarkCutouts": 5,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 130,
+          "dsm": 4,
+          "typology": 136
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 1,
+          "academic_campus": 36,
+          "modern_curtain_tower": 54,
+          "tech_headquarters": 2,
+          "residential_balcony_tower": 142,
+          "commercial_mall": 2,
+          "jiangnan_heritage": 26,
+          "financial_gold_tower": 1,
+          "civic_arena_hub": 1
+        },
+        "maxBuildingHeightM": 180,
+        "elevationRangeM": [
+          2.971,
+          4.459
+        ],
+        "bytes": {
+          "terrainLow": 376620,
+          "terrainMid": 1449840,
+          "water": 8688,
+          "roads": 82064,
+          "buildingsLow": 448548,
+          "buildingsMid": 1215784
+        },
+        "triangles": {
+          "terrainLow": 8142,
+          "terrainMid": 37116,
+          "water": 163,
+          "roads": 788,
+          "buildingsLow": 4776,
+          "buildingsMid": 16107
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/hongkou",
+      "name": "上海市虹口区（北外滩 · 苏州河口）",
+      "nameEn": "Hongkou, Shanghai (North Bund · Suzhou Creek)",
+      "adcode": "310109",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "hongkou",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/hongkou",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.4795,
+        31.2445,
+        121.4955,
+        31.2518
+      ],
+      "origin": {
+        "lon": 121.4875,
+        "lat": 31.24815,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 280,
+        "buildingsMidCount": 277,
+        "landmarkCutouts": 3,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 60,
+          "dsm": 31,
+          "typology": 189
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 95,
+          "residential_balcony_tower": 121,
+          "academic_campus": 33,
+          "jiangnan_heritage": 18,
+          "tech_headquarters": 1,
+          "industrial_depot": 5,
+          "civic_arena_hub": 1,
+          "financial_gold_tower": 1,
+          "commercial_mall": 2
+        },
+        "maxBuildingHeightM": 320,
+        "elevationRangeM": [
+          2.323,
+          3.867
+        ],
+        "bytes": {
+          "terrainLow": 305212,
+          "terrainMid": 1182960,
+          "water": 6008,
+          "roads": 159268,
+          "buildingsLow": 440624,
+          "buildingsMid": 1244176
+        },
+        "triangles": {
+          "terrainLow": 6540,
+          "terrainMid": 29928,
+          "water": 108,
+          "roads": 1560,
+          "buildingsLow": 4666,
+          "buildingsMid": 16404
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/huangpu",
+      "name": "上海市黄浦区（外滩 · 苏州河口）",
+      "nameEn": "Huangpu, Shanghai (The Bund and Suzhou Creek)",
+      "adcode": "310101",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "huangpu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/huangpu",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.483,
+        31.234,
+        121.49,
+        31.246
+      ],
+      "origin": {
+        "lon": 121.4865,
+        "lat": 31.24,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 228,
+        "buildingsMidCount": 216,
+        "landmarkCutouts": 12,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 164,
+          "dsm": 27,
+          "typology": 37
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 112,
+          "residential_balcony_tower": 68,
+          "industrial_depot": 3,
+          "financial_gold_tower": 6,
+          "academic_campus": 22,
+          "tech_headquarters": 1,
+          "commercial_mall": 2,
+          "jiangnan_heritage": 2
+        },
+        "maxBuildingHeightM": 198.9,
+        "elevationRangeM": [
+          3.06,
+          4.088
+        ],
+        "bytes": {
+          "terrainLow": 234608,
+          "terrainMid": 886612,
+          "water": 4944,
+          "roads": 97852,
+          "buildingsLow": 326160,
+          "buildingsMid": 941284
+        },
+        "triangles": {
+          "terrainLow": 4884,
+          "terrainMid": 22004,
+          "water": 81,
+          "roads": 946,
+          "buildingsLow": 3414,
+          "buildingsMid": 12243
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/jingan",
+      "name": "上海市静安区（静安寺 · 南京西路）",
+      "nameEn": "Jing'an District, Shanghai (Jing'an Temple · West Nanjing Road)",
+      "adcode": "310106",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "jingan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/jingan",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.436,
+        31.2215,
+        121.45,
+        31.228
+      ],
+      "origin": {
+        "lon": 121.443,
+        "lat": 31.22475,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 207,
+        "buildingsMidCount": 184,
+        "landmarkCutouts": 23,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 8,
+          "dsm": 10,
+          "typology": 189
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 75,
+          "residential_balcony_tower": 77,
+          "jiangnan_heritage": 9,
+          "commercial_mall": 5,
+          "academic_campus": 17,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 270.5,
+        "elevationRangeM": [
+          2.784,
+          4.579
+        ],
+        "bytes": {
+          "terrainLow": 296328,
+          "terrainMid": 1351492,
+          "water": 2676,
+          "roads": 106068,
+          "buildingsLow": 306692,
+          "buildingsMid": 820956
+        },
+        "triangles": {
+          "terrainLow": 7324,
+          "terrainMid": 36836,
+          "water": 29,
+          "roads": 1028,
+          "buildingsLow": 3222,
+          "buildingsMid": 10679
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/pudong",
+      "name": "上海市浦东新区（陆家嘴 · 黄浦江岸）",
+      "nameEn": "Pudong Lujiazui, Shanghai (Huangpu Riverfront)",
+      "adcode": "310115",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "pudong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/pudong",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.488,
+        31.233,
+        121.508,
+        31.2488
+      ],
+      "origin": {
+        "lon": 121.505,
+        "lat": 31.239,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 290,
+        "buildingsMidCount": 283,
+        "landmarkCutouts": 7,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 79,
+          "dsm": 13,
+          "typology": 198
+        },
+        "buildingArchetypes": {
+          "civic_arena_hub": 5,
+          "modern_curtain_tower": 114,
+          "commercial_mall": 7,
+          "residential_balcony_tower": 116,
+          "financial_gold_tower": 1,
+          "tech_headquarters": 2,
+          "academic_campus": 25,
+          "jiangnan_heritage": 9,
+          "industrial_depot": 4
+        },
+        "maxBuildingHeightM": 632,
+        "elevationRangeM": [
+          2.238,
+          3.89
+        ],
+        "bytes": {
+          "terrainLow": 316504,
+          "terrainMid": 1083584,
+          "water": 11284,
+          "roads": 494880,
+          "buildingsLow": 590660,
+          "buildingsMid": 1800428
+        },
+        "triangles": {
+          "terrainLow": 6322,
+          "terrainMid": 26600,
+          "water": 222,
+          "roads": 4916,
+          "buildingsLow": 6711,
+          "buildingsMid": 24995
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/putuo",
+      "name": "上海市普陀区（苏州河 · 莫干山路 · 梦清园）",
+      "nameEn": "Putuo, Shanghai (Suzhou Creek · M50 Arts District · Mengqing Garden)",
+      "adcode": "310107",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "putuo",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/putuo",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.43,
+        31.246,
+        121.447,
+        31.256
+      ],
+      "origin": {
+        "lon": 121.4385,
+        "lat": 31.251,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 235,
+        "buildingsMidCount": 225,
+        "landmarkCutouts": 10,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 51,
+          "dsm": 19,
+          "typology": 165
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 139,
+          "modern_curtain_tower": 57,
+          "academic_campus": 14,
+          "jiangnan_heritage": 3,
+          "industrial_depot": 2,
+          "commercial_mall": 8,
+          "civic_arena_hub": 1,
+          "tech_headquarters": 1
+        },
+        "maxBuildingHeightM": 108.8,
+        "elevationRangeM": [
+          2.246,
+          3.965
+        ],
+        "bytes": {
+          "terrainLow": 468272,
+          "terrainMid": 1566088,
+          "water": 15196,
+          "roads": 169248,
+          "buildingsLow": 503916,
+          "buildingsMid": 1439128
+        },
+        "triangles": {
+          "terrainLow": 9062,
+          "terrainMid": 37446,
+          "water": 308,
+          "roads": 1660,
+          "buildingsLow": 5485,
+          "buildingsMid": 19456
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/xuhui",
+      "name": "上海市徐汇区（徐汇滨江 · 西岸美术馆大道）",
+      "nameEn": "Xuhui District, Shanghai (West Bund Art Corridor)",
+      "adcode": "310104",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "xuhui",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/xuhui",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.452,
+        31.164,
+        121.471,
+        31.188
+      ],
+      "origin": {
+        "lon": 121.4615,
+        "lat": 31.176,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 287,
+        "buildingsMidCount": 276,
+        "landmarkCutouts": 11,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 6,
+          "dsm": 31,
+          "typology": 250
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 77,
+          "academic_campus": 34,
+          "residential_balcony_tower": 134,
+          "jiangnan_heritage": 15,
+          "industrial_depot": 4,
+          "commercial_mall": 3,
+          "financial_gold_tower": 5,
+          "civic_arena_hub": 3,
+          "tech_headquarters": 1
+        },
+        "maxBuildingHeightM": 279,
+        "elevationRangeM": [
+          2.677,
+          4.318
+        ],
+        "bytes": {
+          "terrainLow": 526740,
+          "terrainMid": 1411396,
+          "water": 31332,
+          "roads": 195056,
+          "buildingsLow": 584588,
+          "buildingsMid": 1553156
+        },
+        "triangles": {
+          "terrainLow": 9058,
+          "terrainMid": 31372,
+          "water": 669,
+          "roads": 1918,
+          "buildingsLow": 6341,
+          "buildingsMid": 20843
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shanghai/shanghai/yangpu",
+      "name": "上海市杨浦区（杨树浦 · 百年工业滨江）",
+      "nameEn": "Yangpu District, Shanghai (Yangshupu Industrial Riverfront)",
+      "adcode": "310110",
+      "continent": "asia",
+      "country": "china",
+      "province": "shanghai",
+      "city": "shanghai",
+      "district": "yangpu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shanghai/shanghai/yangpu",
+      "manifest": "manifest.json",
+      "bounds": [
+        121.513,
+        31.2488,
+        121.539,
+        31.263
+      ],
+      "origin": {
+        "lon": 121.526,
+        "lat": 31.2559,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 215,
+        "buildingsMidCount": 206,
+        "landmarkCutouts": 9,
+        "landmarksCount": 3,
+        "heightSources": {
+          "osm": 12,
+          "dsm": 2,
+          "typology": 200,
+          "reference": 1
+        },
+        "buildingArchetypes": {
+          "academic_campus": 15,
+          "civic_arena_hub": 1,
+          "residential_balcony_tower": 130,
+          "modern_curtain_tower": 43,
+          "tech_headquarters": 2,
+          "jiangnan_heritage": 2,
+          "commercial_mall": 5,
+          "industrial_depot": 7,
+          "financial_gold_tower": 1
+        },
+        "maxBuildingHeightM": 161.4,
+        "elevationRangeM": [
+          2.616,
+          5.071
+        ],
+        "bytes": {
+          "terrainLow": 313708,
+          "terrainMid": 1165492,
+          "water": 8440,
+          "roads": 152652,
+          "buildingsLow": 336452,
+          "buildingsMid": 1082072
+        },
+        "triangles": {
+          "terrainLow": 6574,
+          "terrainMid": 29298,
+          "water": 162,
+          "roads": 1494,
+          "buildingsLow": 3557,
+          "buildingsMid": 14272
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/zhejiang/hangzhou/binjiang",
+      "name": "杭州市滨江区（国际滨 · 互联网小镇 · 白马湖）",
+      "nameEn": "Binjiang High-Tech District, Hangzhou (Internet Valley · Baimahu · Cherry-Blossom Riverfront)",
+      "adcode": "330108",
+      "continent": "asia",
+      "country": "china",
+      "province": "zhejiang",
+      "city": "hangzhou",
+      "district": "binjiang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/zhejiang/hangzhou/binjiang",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.122,
+        30.148,
+        120.23,
+        30.232
+      ],
+      "origin": {
+        "lon": 120.176,
+        "lat": 30.19,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4110,
+        "buildingsMidCount": 4013,
+        "landmarkCutouts": 97,
+        "landmarksCount": 48,
+        "heightSources": {
+          "osm": 747,
+          "dsm": 2,
+          "typology": 3361
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 2595,
+          "modern_curtain_tower": 876,
+          "jiangnan_heritage": 25,
+          "academic_campus": 298,
+          "tech_headquarters": 33,
+          "financial_gold_tower": 19,
+          "industrial_depot": 148,
+          "commercial_mall": 10,
+          "civic_arena_hub": 9
+        },
+        "maxBuildingHeightM": 231.8,
+        "elevationRangeM": [
+          0.95,
+          230.553
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3773060,
+          "water": 887336,
+          "roads": 3285512,
+          "buildingsLow": 8167476,
+          "buildingsMid": 21001508
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 110322,
+          "water": 27522,
+          "roads": 32822,
+          "buildingsLow": 88632,
+          "buildingsMid": 286376
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/zhejiang/hangzhou/shangcheng",
+      "name": "杭州市上城区（钱江新城 · 湖滨吴山 · 杭州东站）",
+      "nameEn": "Shangcheng District, Hangzhou (Qianjiang New City CBD · Hubin & Wushan · East Railway Hub)",
+      "adcode": "330102",
+      "continent": "asia",
+      "country": "china",
+      "province": "zhejiang",
+      "city": "hangzhou",
+      "district": "shangcheng",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/zhejiang/hangzhou/shangcheng",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.156,
+        30.212,
+        120.264,
+        30.31
+      ],
+      "origin": {
+        "lon": 120.21,
+        "lat": 30.261,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 6541,
+        "buildingsMidCount": 6393,
+        "landmarkCutouts": 148,
+        "landmarksCount": 72,
+        "heightSources": {
+          "osm": 302,
+          "dsm": 84,
+          "typology": 6155
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 958,
+          "commercial_mall": 49,
+          "academic_campus": 495,
+          "jiangnan_heritage": 71,
+          "residential_balcony_tower": 4480,
+          "financial_gold_tower": 33,
+          "industrial_depot": 288,
+          "civic_arena_hub": 12,
+          "tech_headquarters": 7
+        },
+        "maxBuildingHeightM": 280,
+        "elevationRangeM": [
+          0.95,
+          140.525
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3773060,
+          "water": 655644,
+          "roads": 4938512,
+          "buildingsLow": 9860164,
+          "buildingsMid": 30443344
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 110322,
+          "water": 21041,
+          "roads": 49352,
+          "buildingsLow": 104290,
+          "buildingsMid": 409703
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
       "id": "asia/china/zhejiang/hangzhou/xiaoshan",
-      "name": "杭州市萧山区（核心城区 · 钱江世纪城 · 湘湖）",
-      "nameEn": "Xiaoshan District, Hangzhou (Core · Qianjiang Century City · Xianghu)",
+      "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
+      "nameEn": "Xiaoshan District, Hangzhou (Qianjiang Century City · Olympic Center · Xianghu)",
       "adcode": "330109",
       "continent": "asia",
       "country": "china",
@@ -37,46 +1497,45 @@
       ],
       "stats": {
         "buildingsCount": 2096,
-        "buildingsMidCount": 2057,
-        "landmarkCutouts": 39,
-        "landmarksCount": 7,
+        "buildingsMidCount": 1992,
+        "landmarkCutouts": 104,
+        "landmarksCount": 25,
         "heightSources": {
           "osm": 902,
           "dsm": 21,
           "typology": 1173
         },
         "buildingArchetypes": {
-          "industrial_depot": 142,
-          "residential_balcony_tower": 1189,
-          "commercial_office": 139,
-          "modern_curtain_tower": 338,
-          "civic_arena_hub": 11,
-          "jiangnan_heritage": 32,
-          "academic_campus": 151,
-          "financial_gold_tower": 17,
-          "tech_headquarters": 14,
-          "commercial_mall": 24
+          "industrial_depot": 138,
+          "residential_balcony_tower": 1161,
+          "modern_curtain_tower": 455,
+          "civic_arena_hub": 7,
+          "academic_campus": 150,
+          "financial_gold_tower": 20,
+          "tech_headquarters": 15,
+          "jiangnan_heritage": 29,
+          "commercial_mall": 17
         },
         "maxBuildingHeightM": 310,
         "elevationRangeM": [
-          0.2,
-          217.9
+          0.95,
+          202.64
         ],
         "bytes": {
           "terrainLow": 535140,
           "terrainMid": 3773060,
-          "water": 505936,
-          "roads": 2152860,
-          "buildingsLow": 3254544,
-          "buildingsMid": 10605268
+          "water": 609384,
+          "roads": 3652108,
+          "buildingsLow": 3254520,
+          "buildingsMid": 10139788
         },
         "triangles": {
           "terrainLow": 15470,
           "terrainMid": 110322,
-          "water": 15032,
-          "roads": 21504,
+          "water": 18122,
+          "roads": 36488,
           "buildingsLow": 34520,
-          "buildingsMid": 142416
+          "buildingsMid": 135938
         }
       },
       "tags": [
@@ -89,28 +1548,110 @@
       ]
     },
     {
-      "id": "asia/china/chongqing/chongqing/yuzhong",
-      "name": "重庆市渝中区（长江嘉陵江两江交汇 · 朝天门）",
-      "nameEn": "Yuzhong Peninsula, Chongqing (Yangtze Two-Rivers Confluence)",
-      "adcode": "500103",
+      "id": "asia/china/zhejiang/hangzhou/xihu",
+      "name": "杭州市西湖区（西湖十景 · 灵隐群山 · 浙大黄龙 · 西溪）",
+      "nameEn": "Xihu District, Hangzhou (West Lake World Heritage · Lingyin Hills · ZJU & Huanglong · Xixi)",
+      "adcode": "330106",
       "continent": "asia",
       "country": "china",
-      "province": "chongqing",
-      "city": "chongqing",
-      "district": "yuzhong",
-      "status": "open-bounty",
+      "province": "zhejiang",
+      "city": "hangzhou",
+      "district": "xihu",
+      "status": "ready",
       "mount": "submodule",
-      "path": "asia/china/chongqing/chongqing/yuzhong",
+      "path": "asia/china/zhejiang/hangzhou/xihu",
       "manifest": "manifest.json",
       "bounds": [
-        106.48,
-        29.53,
-        106.6,
-        29.59
+        120.062,
+        30.195,
+        120.162,
+        30.305
       ],
       "origin": {
-        "lon": 106.582,
-        "lat": 29.566,
+        "lon": 120.112,
+        "lat": 30.25,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 6833,
+        "buildingsMidCount": 6621,
+        "landmarkCutouts": 212,
+        "landmarksCount": 78,
+        "heightSources": {
+          "osm": 43,
+          "dsm": 446,
+          "typology": 6344
+        },
+        "buildingArchetypes": {
+          "tech_headquarters": 26,
+          "modern_curtain_tower": 1369,
+          "residential_balcony_tower": 3041,
+          "academic_campus": 610,
+          "civic_arena_hub": 17,
+          "jiangnan_heritage": 1435,
+          "financial_gold_tower": 10,
+          "industrial_depot": 106,
+          "commercial_mall": 7
+        },
+        "maxBuildingHeightM": 78,
+        "elevationRangeM": [
+          0.95,
+          392.112
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3773064,
+          "water": 1229748,
+          "roads": 4098712,
+          "buildingsLow": 10233064,
+          "buildingsMid": 23946876
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 110322,
+          "water": 33240,
+          "roads": 40954,
+          "buildingsLow": 108158,
+          "buildingsMid": 319067
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/nanshan",
+      "name": "深圳市南山区（深圳湾超级总部 · 后海）",
+      "nameEn": "Nanshan District, Shenzhen (Shenzhen Bay Super HQ & Houhai)",
+      "adcode": "440305",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "nanshan",
+      "status": "open-bounty",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/nanshan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.88,
+        22.48,
+        114.01,
+        22.58
+      ],
+      "origin": {
+        "lon": 113.948,
+        "lat": 22.518,
         "altM": 0
       },
       "lods": [
@@ -120,8 +1661,8 @@
       ],
       "tags": [
         "bounty",
-        "yangtze-cruise",
-        "cyberpunk-cliff-city"
+        "harbor-skyline",
+        "tech-bay"
       ]
     },
     {
@@ -158,150 +1699,6 @@
         "bounty",
         "yangtze-river",
         "heritage-tower"
-      ]
-    },
-    {
-      "id": "asia/china/shanghai/shanghai/pudong",
-      "name": "上海市浦东新区（陆家嘴 · 黄浦江岸）",
-      "nameEn": "Pudong Lujiazui, Shanghai (Huangpu Riverfront)",
-      "adcode": "310115",
-      "continent": "asia",
-      "country": "china",
-      "province": "shanghai",
-      "city": "shanghai",
-      "district": "pudong",
-      "status": "open-bounty",
-      "mount": "submodule",
-      "path": "asia/china/shanghai/shanghai/pudong",
-      "manifest": "manifest.json",
-      "bounds": [
-        121.48,
-        31.21,
-        121.56,
-        31.26
-      ],
-      "origin": {
-        "lon": 121.505,
-        "lat": 31.239,
-        "altM": 0
-      },
-      "lods": [
-        "low",
-        "mid",
-        "high"
-      ],
-      "tags": [
-        "bounty",
-        "supertall-trio",
-        "river-cruise"
-      ]
-    },
-    {
-      "id": "asia/china/zhejiang/hangzhou/binjiang",
-      "name": "杭州市滨江区",
-      "nameEn": "Binjiang District, Hangzhou",
-      "adcode": "330108",
-      "continent": "asia",
-      "country": "china",
-      "province": "zhejiang",
-      "city": "hangzhou",
-      "district": "binjiang",
-      "status": "open-bounty",
-      "mount": "submodule",
-      "path": "asia/china/zhejiang/hangzhou/binjiang",
-      "manifest": "manifest.json",
-      "bounds": [
-        120.12,
-        30.15,
-        120.23,
-        30.23
-      ],
-      "origin": {
-        "lon": 120.185,
-        "lat": 30.195,
-        "altM": 0
-      },
-      "lods": [
-        "low",
-        "mid",
-        "high"
-      ],
-      "tags": [
-        "bounty",
-        "internet-valley",
-        "qiantang-south"
-      ]
-    },
-    {
-      "id": "asia/china/zhejiang/hangzhou/shangcheng",
-      "name": "杭州市上城区（钱江新城）",
-      "nameEn": "Shangcheng District, Hangzhou (Qianjiang CBD)",
-      "adcode": "330102",
-      "continent": "asia",
-      "country": "china",
-      "province": "zhejiang",
-      "city": "hangzhou",
-      "district": "shangcheng",
-      "status": "open-bounty",
-      "mount": "submodule",
-      "path": "asia/china/zhejiang/hangzhou/shangcheng",
-      "manifest": "manifest.json",
-      "bounds": [
-        120.15,
-        30.21,
-        120.26,
-        30.31
-      ],
-      "origin": {
-        "lon": 120.212,
-        "lat": 30.252,
-        "altM": 0
-      },
-      "lods": [
-        "low",
-        "mid",
-        "high"
-      ],
-      "tags": [
-        "bounty",
-        "qianjiang-cbd",
-        "civic-center"
-      ]
-    },
-    {
-      "id": "asia/china/zhejiang/hangzhou/xihu",
-      "name": "杭州市西湖区",
-      "nameEn": "Xihu District, Hangzhou",
-      "adcode": "330106",
-      "continent": "asia",
-      "country": "china",
-      "province": "zhejiang",
-      "city": "hangzhou",
-      "district": "xihu",
-      "status": "open-bounty",
-      "mount": "submodule",
-      "path": "asia/china/zhejiang/hangzhou/xihu",
-      "manifest": "manifest.json",
-      "bounds": [
-        120.05,
-        30.16,
-        120.18,
-        30.31
-      ],
-      "origin": {
-        "lon": 120.135,
-        "lat": 30.245,
-        "altM": 0
-      },
-      "lods": [
-        "low",
-        "mid",
-        "high"
-      ],
-      "tags": [
-        "bounty",
-        "west-lake",
-        "leifeng-pagoda"
       ]
     }
   ]

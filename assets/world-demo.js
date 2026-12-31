@@ -45,9 +45,73 @@ const {
 
 const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const XIAOSHAN = 'asia/china/zhejiang/hangzhou/xiaoshan';
+const BINJIANG = 'asia/china/zhejiang/hangzhou/binjiang';
+const SHANGCHENG = 'asia/china/zhejiang/hangzhou/shangcheng';
+const XIHU = 'asia/china/zhejiang/hangzhou/xihu';
+export const HANGZHOU_METRO = 'asia/china/zhejiang/hangzhou';
+export const SHANGHAI_METRO = 'asia/china/shanghai/shanghai';
+export const CHONGQING_METRO = 'asia/china/chongqing/chongqing';
+const HANGZHOU_FOUR_DISTRICTS = [XIAOSHAN, BINJIANG, SHANGCHENG, XIHU];
+
+const DISTRICT_SHOWCASE_TOURS = {
+  [XIAOSHAN]: {
+    overview: { lon: 120.2252, lat: 30.2314, altM: 48, yaw: -2.18, pitch: 0.22, distance: 1480 },
+    walk: { a: [120.2354, 30.2269, 6.1], b: [120.2333, 30.2290, 6.1] },
+    cruise: { a: [120.2055, 30.2210, 4.15], b: [120.2195, 30.2415, 4.15], lookYaw: -0.32 },
+    drone: { center: [120.2265, 30.2312], rx: 980, rz: 520, altBase: 96, altAmp: 44 },
+    drive: { bridge: [120.20920, 30.22680, 25.1], yawDeg: 64, span: 1520 },
+  },
+  [BINJIANG]: {
+    overview: { lon: 120.1845, lat: 30.2045, altM: 42, yaw: -2.42, pitch: 0.23, distance: 1680 },
+    walk: { a: [120.2062, 30.2082, 6.2], b: [120.2036, 30.2108, 6.2] },
+    cruise: { a: [120.1610, 30.2020, 4.15], b: [120.1995, 30.2215, 4.15], lookYaw: 0.36 },
+    drone: { center: [120.1865, 30.2005], rx: 920, rz: 540, altBase: 96, altAmp: 40 },
+    drive: { bridge: [120.17370, 30.21157, 24.2], yawDeg: 29.4, span: 1280 },
+  },
+  [SHANGCHENG]: {
+    overview: { lon: 120.2088, lat: 30.2468, altM: 54, yaw: 0.72, pitch: 0.24, distance: 1480 },
+    walk: { a: [120.2114, 30.2446, 6.2], b: [120.2068, 30.2478, 6.2] },
+    cruise: { a: [120.2015, 30.2238, 4.15], b: [120.2315, 30.2528, 4.15], lookYaw: 0.48 },
+    drone: { center: [120.2088, 30.2470], rx: 860, rz: 500, altBase: 112, altAmp: 46 },
+    drive: { bridge: [120.23840, 30.27080, 24.2], yawDeg: 56.2, span: 1280 },
+  },
+  [XIHU]: {
+    overview: { lon: 120.1455, lat: 30.2375, altM: 32, yaw: 0.34, pitch: 0.24, distance: 1680 },
+    walk: { a: [120.1518, 30.2583, 6.2], b: [120.1488, 30.2566, 6.2] },
+    cruise: { a: [120.1408, 30.2368, 4.15], b: [120.1492, 30.2542, 4.15], lookYaw: 0.34 },
+    drone: { center: [120.1455, 30.2445], rx: 940, rz: 620, altBase: 86, altAmp: 36 },
+    drive: { a: [120.1375, 30.2588, 6.8], b: [120.1508, 30.2588, 6.8] },
+  },
+  [HANGZHOU_METRO]: {
+    overview: { lon: 120.2155, lat: 30.2375, altM: 60, yaw: -2.05, pitch: 0.24, distance: 3150 },
+    walk: { a: [120.2138, 30.2414, 6.2], b: [120.2098, 30.2456, 6.2] },
+    cruise: { a: [120.1945, 30.2185, 4.15], b: [120.2245, 30.2465, 4.15], lookYaw: -0.28 },
+    drone: { center: [120.2175, 30.2375], rx: 1480, rz: 960, altBase: 125, altAmp: 52 },
+    drive: { bridge: [120.20920, 30.22680, 25.1], yawDeg: 64, span: 1520 },
+  },
+};
+
+function getOverview(region) {
+  const preset = DISTRICT_SHOWCASE_TOURS[region.id]?.overview;
+  if (preset) {
+    const target = new THREE.Vector3().copy(region.wgs84ToLocal(preset.lon, preset.lat, preset.altM));
+    return { target, yaw: preset.yaw, pitch: preset.pitch, distance: preset.distance };
+  }
+  const point = region.manifest.spawnPoints?.overview;
+  if (!point) return { target: new THREE.Vector3(), yaw: 0, pitch: 0.4, distance: 1500 };
+
+  const yaw = -THREE.MathUtils.degToRad(point.headingDeg ?? 0);
+  const pitch = -THREE.MathUtils.degToRad(point.pitchDeg ?? -20);
+  const eye = region.wgs84ToLocal(point.lon, point.lat, point.altM);
+  const distance = point.distanceM ?? (pitch > 0 && eye.y > 0 ? eye.y / Math.sin(pitch) : 1500);
+  const offset = new THREE.Vector3().setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw);
+  const target = new THREE.Vector3().subVectors(eye, offset);
+  return { target, yaw, pitch, distance };
+}
 
 export async function mountWorldDemo(container, options = {}) {
-  const regionId = options.regionId || 'asia/china/zhejiang/hangzhou/xiaoshan';
+  const regionId = options.regionId || XIAOSHAN;
   const initialLod = options.lod || 'high';
   const rawMode = options.mode || 'map';
   const initialMode = rawMode === 'rafting' ? 'cruise' : rawMode;
@@ -152,8 +216,9 @@ export async function mountWorldDemo(container, options = {}) {
   const sunDirection = new THREE.Vector3(0.52, 0.64, 0.56).normalize();
   const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.9);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
+  const shadowRes = isNativeWebGPU ? 3072 : 2048;
+  sunLight.shadow.mapSize.width = shadowRes;
+  sunLight.shadow.mapSize.height = shadowRes;
   sunLight.shadow.camera.near = 50;
   sunLight.shadow.camera.far = 2800;
   const shadowSpan = 720;
@@ -161,8 +226,8 @@ export async function mountWorldDemo(container, options = {}) {
   sunLight.shadow.camera.right = shadowSpan;
   sunLight.shadow.camera.top = shadowSpan;
   sunLight.shadow.camera.bottom = -shadowSpan;
-  sunLight.shadow.bias = -0.00035;
-  sunLight.shadow.normalBias = 0.03;
+  sunLight.shadow.bias = -0.00085;
+  sunLight.shadow.normalBias = 0.65;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -192,8 +257,13 @@ export async function mountWorldDemo(container, options = {}) {
   aoPass.scale.value = 1.15;
   const aoTexNode = aoPass.getTextureNode();
 
+  // At valley/metropolis scale, half-resolution GTAO aliases into stripes on distant
+  // river, lake, and plaza surfaces. Keep crisp contact shadows up close and fade smoothly at distance.
+  const aoWeight = aoStrengthU.mul(
+    smoothstep(240, 820, scenePass.getViewZNode().negate()).oneMinus(),
+  );
   const aoLitColor = vec4(
-    scenePassColor.rgb.mul(mix(float(1.0), aoTexNode.r, aoStrengthU)),
+    scenePassColor.rgb.mul(mix(float(1.0), aoTexNode.r, aoWeight)),
     scenePassColor.a,
   );
   const bloomPass = bloom(scenePassColor, 0.35, 0.38, 0.85);
@@ -218,6 +288,7 @@ export async function mountWorldDemo(container, options = {}) {
   let region = null;
   let autoTour = true;
   let tourTime = 0;
+  let tourLeg = null;
 
   // Shadow cache tracking
   const lastShadowFocus = new THREE.Vector3(1e9, 1e9, 1e9);
@@ -227,10 +298,10 @@ export async function mountWorldDemo(container, options = {}) {
   };
 
   const orbit = {
-    target: new THREE.Vector3(-1200, 30, -3200),
-    yaw: -2.22,
-    pitch: 0.23,
-    distance: 1320,
+    target: new THREE.Vector3(),
+    yaw: 0,
+    pitch: 0,
+    distance: 0,
     goalTarget: null,
     goalYaw: null,
     goalPitch: null,
@@ -490,20 +561,47 @@ export async function mountWorldDemo(container, options = {}) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
-  function flyToWgs84(lon, lat, altM = 40, dist = 680, yaw = 0.55, pitch = 0.38) {
-    if (!region) return;
-    const p = region.wgs84ToLocal(lon, lat, altM);
-    orbit.goalTarget = new THREE.Vector3(p.x, Math.max(8, p.y), p.z);
-    orbit.goalDist = dist;
-    orbit.goalYaw = yaw;
+  function flyTo({ target, distance, yaw, pitch }) {
+    orbit.goalTarget = target;
+    orbit.goalDist = distance;
+    const delta = yaw - orbit.yaw;
+    orbit.goalYaw = orbit.yaw + Math.atan2(Math.sin(delta), Math.cos(delta));
     orbit.goalPitch = pitch;
     if (currentMode !== 'map') setMode('map', { keepGoal: true });
   }
 
+  function startTourLeg(mode, point) {
+    const start = new THREE.Vector3().copy(region.wgs84ToLocal(point.lon, point.lat, point.altM));
+    player.pos.copy(start);
+    player.groundY = start.y;
+    player.yaw = -THREE.MathUtils.degToRad(point.headingDeg ?? 0);
+    player.pitch = THREE.MathUtils.degToRad(point.pitchDeg ?? 0);
+    player.speed = 0;
+    if (!Number.isFinite(point.endLon) || !Number.isFinite(point.endLat)) return;
+
+    const end = region.wgs84ToLocal(point.endLon, point.endLat, point.endAltM ?? point.altM);
+    const length = start.distanceTo(end);
+    if (!length) return;
+    const speed = Math.min({ walk: 2.1, cruise: 11.5, drone: 40, drive: 15 }[mode], length / 20);
+    tourLeg = { start, end, speed, duration: length / speed };
+    if (mode === 'cruise') {
+      // The ship follows its course while the passenger looks towards the riverbank.
+      const course = Math.atan2(start.x - end.x, start.z - end.z);
+      player.lookYawOffset = player.yaw - course;
+      player.yaw = course;
+    }
+  }
+
   function setMode(rawNextMode, opts = {}) {
-    const nextMode = rawNextMode === 'rafting' ? 'cruise' : rawNextMode;
+    let nextMode = rawNextMode === 'rafting' ? 'cruise' : rawNextMode;
+    if (nextMode === 'cruise' && region &&
+        !DISTRICT_SHOWCASE_TOURS[region.id] &&
+        !region.manifest.spawnPoints?.cruise && !region.manifest.spawnPoints?.rafting) {
+      nextMode = 'map';
+    }
     currentMode = nextMode;
     tourTime = 0;
+    tourLeg = null;
     autoTour = nextMode !== 'map';
     hooks.onAutoTourChange?.(autoTour);
 
@@ -521,43 +619,42 @@ export async function mountWorldDemo(container, options = {}) {
 
     if (!region) return;
     const sp = region.manifest.spawnPoints || {};
+    const tourPreset = DISTRICT_SHOWCASE_TOURS[region.id];
     if (nextMode === 'map') {
-      if (!opts.keepGoal) {
-        // Frame Panoramic Riverfront Skyline: Qiantang River + 1.68km Cable-Stayed Bridge + Big/Small Lotus + 310m Hangzhou Gate + G20!
-        const p = region.wgs84ToLocal(120.2252, 30.2314, 48);
-        orbit.goalTarget = new THREE.Vector3(p.x, 48, p.z);
-        orbit.goalDist = 1480;
-        orbit.goalYaw = -2.18;
-        orbit.goalPitch = 0.22;
-      }
+      if (!opts.keepGoal) flyTo(overview);
+    } else if (!tourPreset) {
+      const point = sp[nextMode] || (nextMode === 'cruise' ? sp.rafting : sp.drive);
+      startTourLeg(nextMode, point || region.manifest.origin);
     } else if (nextMode === 'walk') {
-      // GTA Third-Person Street Walk along the CBD Central Gateway Boulevard facing BOTH 310m Twin Towers & 60m Moon-Gate Arch!
-      const p = region.wgs84ToLocal(120.2350, 30.2273, 6.1);
-      player.groundY = 6.1;
-      player.pos.set(p.x, 6.1, p.z);
+      const [lon0, lat0, alt0] = tourPreset.walk.a;
+      const p = region.wgs84ToLocal(lon0, lat0, alt0);
+      player.groundY = alt0;
+      player.pos.set(p.x, alt0, p.z);
       player.yaw = 0.72;
       player.pitch = 0.16;
       player.speed = 2.1;
     } else if (nextMode === 'cruise') {
-      // Sightseeing River Cruise Liner sailing NE down the wide river channel toward Qiantang Cable-Stayed Bridge & Olympic Skyline!
-      const p = region.wgs84ToLocal(120.2095, 30.2275, 4.15);
-      player.pos.set(p.x, 4.15, p.z);
+      const [lon0, lat0, alt0] = tourPreset.cruise.a;
+      const p = region.wgs84ToLocal(lon0, lat0, alt0);
+      player.groundY = alt0;
+      player.pos.set(p.x, alt0, p.z);
       player.yaw = -0.46;
       player.pitch = 0.05;
-      player.lookYawOffset = -0.32; // Glance gently starboard toward the illuminated stadiums & twin towers!
+      player.lookYawOffset = tourPreset.cruise.lookYaw ?? -0.32;
       player.lookPitchOffset = 0.06;
       player.speed = 11.5;
     } else if (nextMode === 'drone') {
-      const pt = sp.drone || { lon: 120.2225, lat: 30.2315, altM: 115 };
-      const p = region.wgs84ToLocal(pt.lon, pt.lat, pt.altM);
+      const [clon, clat] = tourPreset.drone.center;
+      const p = region.wgs84ToLocal(clon, clat, tourPreset.drone.altBase);
       player.pos.set(p.x, p.y, p.z);
       player.yaw = -0.85;
       player.pitch = -0.06;
       player.speed = 68;
     } else if (nextMode === 'drive') {
-      const pt = sp.drive || { lon: 120.2598, lat: 30.1830, altM: 6.8 };
-      const p = region.wgs84ToLocal(pt.lon, pt.lat, 6.8);
-      player.pos.set(p.x, 6.8, p.z);
+      const [dlon, dlat, dalt] = tourPreset.drive.bridge || tourPreset.drive.a;
+      const p = region.wgs84ToLocal(dlon, dlat, dalt);
+      player.groundY = dalt;
+      player.pos.set(p.x, dalt, p.z);
       player.yaw = 0;
       player.pitch = 0.04;
       player.speed = 28;
@@ -566,22 +663,28 @@ export async function mountWorldDemo(container, options = {}) {
     hooks.onModeChange?.(nextMode);
   }
 
-  // Load region & bind layer-masked reflector camera + atmosphere
-  region = await client.loadRegion(regionId, {
+  const loadOptions = {
     lod: initialLod,
     theme: initialTheme,
     lightMode: initialLightMode,
     onProgress: hooks.onProgress,
-  });
+  };
+  if (regionId === SHANGHAI_METRO || regionId === CHONGQING_METRO) {
+    region = await client.loadMetroCluster([], {
+      ...loadOptions, clusterId: regionId, contextManifest: 'metro.json', onTilesChanged: markShadowDirty,
+    });
+  } else if (regionId === HANGZHOU_METRO) {
+    region = await client.loadMetroCluster(HANGZHOU_FOUR_DISTRICTS, { ...loadOptions, clusterId: regionId });
+  } else {
+    region = await client.loadRegion(regionId, loadOptions);
+  }
   scene.add(region.group);
   region.bindMainCamera?.(camera);
+  region.setReflectorEnabled?.(fxMode === 'ultra');
   applyAtmosphere(initialTheme);
 
-  const initCenter = region.wgs84ToLocal(120.2252, 30.2314, 48);
-  orbit.target.set(initCenter.x, 48, initCenter.z);
-  orbit.yaw = -2.18;
-  orbit.pitch = 0.22;
-  orbit.distance = 1480;
+  const overview = getOverview(region);
+  Object.assign(orbit, overview, { target: overview.target.clone() });
 
   if (initialMode !== 'map') {
     setMode(initialMode);
@@ -651,11 +754,23 @@ export async function mountWorldDemo(container, options = {}) {
   function updateAutoTour(dt) {
     if (!region || reducedMotion()) return;
     tourTime += dt;
+    const tourPreset = DISTRICT_SHOWCASE_TOURS[region.id];
+
+    if (!tourPreset) {
+      if (!tourLeg) return;
+      const { start, end, speed, duration } = tourLeg;
+      player.pos.lerpVectors(start, end, (tourTime / duration) % 1);
+      player.speed = speed;
+      player.groundY = player.pos.y;
+      if (currentMode === 'cruise') player.pos.y += Math.sin(tourTime * 1.4) * 0.12;
+      return;
+    }
 
     if (currentMode === 'walk') {
-      // Stroll smoothly along the CBD Central Gateway Avenue facing BOTH 310m Twin Towers & Moon-Gate Arch!
-      const pStart = region.wgs84ToLocal(120.2354, 30.2269, 6.1);
-      const pEnd = region.wgs84ToLocal(120.2333, 30.2290, 6.1);
+      const [lonA, latA, altA] = tourPreset.walk.a;
+      const [lonB, latB, altB] = tourPreset.walk.b;
+      const pStart = region.wgs84ToLocal(lonA, latA, altA);
+      const pEnd = region.wgs84ToLocal(lonB, latB, altB);
       const u = 0.5 - 0.5 * Math.cos(tourTime * 0.085);
       const nx = lerp(pStart.x, pEnd.x, u);
       const nz = lerp(pStart.z, pEnd.z, u);
@@ -664,27 +779,28 @@ export async function mountWorldDemo(container, options = {}) {
       const dz = (pEnd.z - pStart.z) * dirSgn;
       player.yaw = Math.atan2(-dx, -dz);
       player.pitch = 0.18 + Math.sin(tourTime * 0.25) * 0.04;
-      player.pos.set(nx, 6.1, nz);
+      player.pos.set(nx, altA, nz);
       player.speed = 2.2;
     } else if (currentMode === 'cruise') {
-      // Sail smoothly along the 14km deep-water river navigation channel right under Qiantang Bridge's 490m main span & past Olympic Skyline!
-      const pA = region.wgs84ToLocal(120.2055, 30.2210, 4.15);
-      const pB = region.wgs84ToLocal(120.2195, 30.2415, 4.15);
+      const [lonA, latA, altA] = tourPreset.cruise.a;
+      const [lonB, latB, altB] = tourPreset.cruise.b;
+      const pA = region.wgs84ToLocal(lonA, latA, altA);
+      const pB = region.wgs84ToLocal(lonB, latB, altB);
       const u = (tourTime * 0.018) % 1.0;
       const nx = lerp(pA.x, pB.x, u);
       const nz = lerp(pA.z, pB.z, u);
       const dx = pB.x - pA.x;
       const dz = pB.z - pA.z;
       player.yaw = Math.atan2(-dx, -dz);
-      player.pos.set(nx, 4.15 + Math.sin(tourTime * 1.4) * 0.12, nz);
+      player.pos.set(nx, altA + Math.sin(tourTime * 1.4) * 0.12, nz);
       player.speed = 12.5;
     } else if (currentMode === 'drone') {
-      // Acro FPV figure-8 threading Hangzhou Gate, Big Lotus, and Qiantang Bridge!
-      const center = region.wgs84ToLocal(120.2265, 30.2312, 0);
+      const { center: [clon, clat], rx, rz, altBase, altAmp } = tourPreset.drone;
+      const center = region.wgs84ToLocal(clon, clat, 0);
       const t = tourTime * 0.20;
-      const nx = center.x + Math.cos(t) * 980;
-      const nz = center.z + Math.sin(t * 2.0) * 520;
-      const ny = 96 + Math.sin(t * 1.5) * 44;
+      const nx = center.x + Math.cos(t) * rx;
+      const nz = center.z + Math.sin(t * 2.0) * rz;
+      const ny = altBase + Math.sin(t * 1.5) * altAmp;
       const dx = nx - player.pos.x;
       const dz = nz - player.pos.z;
       player.yaw = Math.atan2(-dx, -dz);
@@ -692,17 +808,48 @@ export async function mountWorldDemo(container, options = {}) {
       player.pos.set(nx, ny, nz);
       player.speed = Math.hypot(dx, dz) / Math.max(0.001, dt);
     } else if (currentMode === 'drive') {
-      // Cruise across the 1,680m Qiantang Double-Deck Cable-Stayed Bridge highway deck!
-      const bCenter = region.wgs84ToLocal(120.20920, 30.22680, 25.1);
-      const yawR = THREE.MathUtils.degToRad(64);
-      const sy = Math.sin(yawR);
-      const cy = Math.cos(yawR);
-      const zLoc = -760 + ((tourTime * 32) % 1520);
-      const laneOff = 4.2;
-      player.pos.set(bCenter.x + zLoc * sy + cy * laneOff, 25.1, bCenter.z + zLoc * cy - sy * laneOff);
-      player.yaw = Math.atan2(-sy, -cy);
-      player.speed = 32;
+      if (tourPreset.drive.bridge) {
+        const [blon, blat, balt] = tourPreset.drive.bridge;
+        const bCenter = region.wgs84ToLocal(blon, blat, balt);
+        const yawR = THREE.MathUtils.degToRad(tourPreset.drive.yawDeg);
+        const sy = Math.sin(yawR);
+        const cy = Math.cos(yawR);
+        const span = tourPreset.drive.span || 1400;
+        const zLoc = -span * 0.5 + ((tourTime * 32) % span);
+        const laneOff = 4.2;
+        player.pos.set(bCenter.x + zLoc * sy + cy * laneOff, balt, bCenter.z + zLoc * cy - sy * laneOff);
+        player.yaw = Math.atan2(-sy, -cy);
+        player.speed = 32;
+      } else {
+        const [lonA, latA, altA] = tourPreset.drive.a;
+        const [lonB, latB, altB] = tourPreset.drive.b;
+        const pA = region.wgs84ToLocal(lonA, latA, altA);
+        const pB = region.wgs84ToLocal(lonB, latB, altB);
+        const u = (tourTime * 0.025) % 1.0;
+        player.pos.set(lerp(pA.x, pB.x, u), altA, lerp(pA.z, pB.z, u));
+        player.yaw = Math.atan2(-(pB.x - pA.x), -(pB.z - pA.z));
+        player.speed = 26;
+      }
     }
+  }
+
+  // A manual detour can leave the altitude profile of the scripted route.
+  // Sample every few metres, keeping elevated crossings above the player out of range.
+  const groundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 5);
+  groundProbe.layers.enable(1);
+  function followGround() {
+    if (region.id === XIAOSHAN) return;
+    const { x, z } = player.pos;
+    const origin = groundProbe.ray.origin;
+    if (Math.hypot(x - origin.x, z - origin.z) < 2) return;
+    origin.set(x, player.groundY + 2, z);
+    const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+    const surfaces = tiles.flatMap(({ layers }) => [layers.roads, layers.terrainMid, layers.terrainLow])
+      .filter((layer) => layer?.visible);
+    const hit = groundProbe.intersectObjects(surfaces)[0];
+    if (!hit) return;
+    player.groundY = hit.point.y + 0.03;
+    if (!player.vy) player.pos.y = player.groundY;
   }
 
   function updateManualPlayer(dt) {
@@ -719,6 +866,7 @@ export async function mountWorldDemo(container, options = {}) {
       const topSpeed = sprinting ? 6.8 : 2.6;
       player.speed = lerp(player.speed, moveZ * topSpeed, Math.min(1, dt * 8.0));
       player.pos.addScaledVector(forward, player.speed * dt);
+      followGround();
       // Jump & gravity physics
       player.vy -= 16.5 * dt;
       player.pos.y += player.vy * dt;
@@ -747,8 +895,9 @@ export async function mountWorldDemo(container, options = {}) {
       player.pos.y = clampNum(player.pos.y, 14, 950);
     } else if (currentMode === 'drive') {
       if (keys.has('KeyQ')) player.pos.addScaledVector(right, -25 * dt);
+      followGround();
     } else if (currentMode === 'cruise') {
-      player.pos.y = 4.15 + Math.sin(performance.now() * 0.0016) * 0.12;
+      player.pos.y = player.groundY + Math.sin(performance.now() * 0.0016) * 0.12;
     }
   }
 
@@ -768,7 +917,12 @@ export async function mountWorldDemo(container, options = {}) {
         orbit.distance = lerp(orbit.distance, orbit.goalDist, t);
         orbit.yaw = lerp(orbit.yaw, orbit.goalYaw, t);
         orbit.pitch = lerp(orbit.pitch, orbit.goalPitch, t);
-        if (orbit.target.distanceTo(orbit.goalTarget) < 1.8) orbit.goalTarget = null;
+        if (
+          orbit.target.distanceTo(orbit.goalTarget) < 1.8 &&
+          Math.abs(orbit.distance - orbit.goalDist) < 1 &&
+          Math.abs(orbit.yaw - orbit.goalYaw) < 0.002 &&
+          Math.abs(orbit.pitch - orbit.goalPitch) < 0.002
+        ) orbit.goalTarget = null;
       } else if (!dragMode && allowMotion) {
         orbit.yaw += dt * 0.018;
       }
@@ -798,11 +952,6 @@ export async function mountWorldDemo(container, options = {}) {
           .addScaledVector(back, 4.3)
           .addScaledVector(right, 0.58)
           .add(new THREE.Vector3(0, 2.05, 0));
-        const look = player.pos
-          .clone()
-          .addScaledVector(back, -28)
-          .add(new THREE.Vector3(0, 1.8 + Math.tan(player.pitch) * 24, 0));
-        camera.lookAt(look);
       } else if (currentMode === 'cruise') {
         // Gentle luxury liner pitch/roll on river swell + 3rd-Deck Forward Observation Promenade Camera!
         cruiseShipRig.rotation.z = Math.sin(now * 0.0011) * 0.012;
@@ -815,22 +964,35 @@ export async function mountWorldDemo(container, options = {}) {
           .copy(player.pos)
           .addScaledVector(back, -11.0)
           .add(new THREE.Vector3(0, 9.4, 0));
-        const totalYaw = player.yaw + player.lookYawOffset;
-        const lookDir = new THREE.Vector3(-Math.sin(totalYaw), Math.sin(player.pitch + player.lookPitchOffset), -Math.cos(totalYaw));
-        camera.lookAt(camera.position.clone().addScaledVector(lookDir, 180));
       } else if (currentMode === 'drone') {
         droneRig.userData.rotors?.forEach((r) => {
           r.rotation.y += dt * 34;
         });
         droneRig.rotation.x = clampNum(-player.speed * 0.0035, -0.32, 0.25);
         camera.position.copy(player.pos).addScaledVector(back, 24).add(new THREE.Vector3(0, 8.5, 0));
+      } else if (currentMode === 'drive') {
+        camera.position.copy(player.pos).addScaledVector(back, 13.5).add(new THREE.Vector3(0, 4.4, 0));
+      }
+
+      if (!DISTRICT_SHOWCASE_TOURS[region.id]) {
+        camera.rotation.set(player.pitch + player.lookPitchOffset, player.yaw + player.lookYawOffset, 0, 'YXZ');
+      } else if (currentMode === 'walk') {
+        const look = player.pos
+          .clone()
+          .addScaledVector(back, -28)
+          .add(new THREE.Vector3(0, 1.8 + Math.tan(player.pitch) * 24, 0));
+        camera.lookAt(look);
+      } else if (currentMode === 'cruise') {
+        const totalYaw = player.yaw + player.lookYawOffset;
+        const lookDir = new THREE.Vector3(-Math.sin(totalYaw), Math.sin(player.pitch + player.lookPitchOffset), -Math.cos(totalYaw));
+        camera.lookAt(camera.position.clone().addScaledVector(lookDir, 180));
+      } else if (currentMode === 'drone') {
         const look = player.pos
           .clone()
           .addScaledVector(back, -140)
           .add(new THREE.Vector3(0, player.pitch * 65 - 4, 0));
         camera.lookAt(look);
       } else if (currentMode === 'drive') {
-        camera.position.copy(player.pos).addScaledVector(back, 13.5).add(new THREE.Vector3(0, 4.4, 0));
         const look = player.pos.clone().addScaledVector(back, -90).add(new THREE.Vector3(0, 2.5, 0));
         camera.lookAt(look);
       }
@@ -841,6 +1003,8 @@ export async function mountWorldDemo(container, options = {}) {
 
     // On-demand shadow frustum update: ONLY re-bake 2048x2048 shadow map when focus/span actually shifts!
     const focusPt = currentMode === 'map' ? orbit.target : player.pos;
+    // Prefetch the destination during a cross-district flight, skipping intermediate stops.
+    region.setViewCenter?.(currentMode === 'map' && orbit.goalTarget ? orbit.goalTarget : focusPt);
     const dynSpan = clampNum(
       currentMode === 'walk' ? 280 : currentMode === 'drive' ? 380 : (currentMode === 'map' ? orbit.distance : 620) * 0.82,
       260,
@@ -849,13 +1013,18 @@ export async function mountWorldDemo(container, options = {}) {
     if (focusPt.distanceToSquared(lastShadowFocus) > 256 || Math.abs(dynSpan - lastShadowSpan) > 36) {
       lastShadowFocus.copy(focusPt);
       lastShadowSpan = dynSpan;
+      const dynSunDist = Math.max(950, dynSpan * 1.25);
+      const texelM = (2.0 * dynSpan) / shadowRes;
+      // Scale normalBias strictly with world-space shadow texel size so low-angle sun NEVER creates vertical shadow-acne grating!
+      sunLight.shadow.normalBias = Math.max(0.38, texelM * 2.35);
+      sunLight.shadow.bias = -0.0011;
       sunLight.shadow.camera.left = -dynSpan;
       sunLight.shadow.camera.right = dynSpan;
       sunLight.shadow.camera.top = dynSpan;
       sunLight.shadow.camera.bottom = -dynSpan;
-      sunLight.shadow.camera.far = Math.max(2600, dynSpan * 3.2);
+      sunLight.shadow.camera.near = Math.max(40, dynSunDist - dynSpan * 1.55);
+      sunLight.shadow.camera.far = dynSunDist + dynSpan * 1.85;
       sunLight.shadow.camera.updateProjectionMatrix();
-      const dynSunDist = Math.max(950, dynSpan * 1.25);
       sunLight.target.position.set(focusPt.x, 0, focusPt.z);
       sunLight.position.set(
         focusPt.x + sunDirection.x * dynSunDist,
@@ -932,8 +1101,9 @@ export async function mountWorldDemo(container, options = {}) {
       syncPixelRatio();
       region?.setReflectorEnabled?.(fxMode === 'ultra');
     },
-    flyToLandmark(landmarkId) {
-      const lm = region?.landmarks?.find((l) => l.id === landmarkId);
+    flyToLandmark(landmarkId, regionId) {
+      const landmarks = region?.landmarks || [];
+      const lm = landmarks.find((l) => l.id === landmarkId && (!regionId || l.regionId === regionId));
       if (!lm) return;
       const preset = {
         'qiantang-bridge': [1150, -2.35, 0.24],
@@ -943,9 +1113,30 @@ export async function mountWorldDemo(container, options = {}) {
         'olympic-small-lotus': [280, -2.15, 0.29],
         'xiaoshan-civic-center': [285, 0.24, 0.25],
         'xianghu-water-gate': [210, -2.20, 0.22],
-      }[lm.id] || [460, -0.52, 0.28];
-      const focusAlt = lm.id === 'hangzhou-gate' ? 116 : (lm.heightM || 40) * 0.38;
-      flyToWgs84(lm.lon, lm.lat, focusAlt, preset[0], preset[1], preset[2]);
+      }[lm.id];
+      const height = (lm.heightM || 40) * (lm.scale || 1);
+      const focusAlt = preset
+        ? (lm.id === 'hangzhou-gate' ? 116 : height * 0.38)
+        : (lm.baseAltM ?? 0) + height * 0.5;
+      const target = new THREE.Vector3().copy(region.wgs84ToLocal(lm.lon, lm.lat, focusAlt));
+      target.y = Math.max(8, target.y);
+      if (preset) {
+        flyTo({ target, distance: preset[0], yaw: preset[1], pitch: preset[2] });
+        return;
+      }
+      // View clustered towers from outside the group so neighbours don't hide the subject.
+      const nearby = landmarks.filter((l) => l.regionId === lm.regionId);
+      const center = new THREE.Vector3();
+      for (const other of nearby) center.add(region.wgs84ToLocal(other.lon, other.lat));
+      center.divideScalar(nearby.length);
+      const yaw = nearby.length > 1 ? Math.atan2(target.x - center.x, target.z - center.z) : overview.yaw;
+      // Registry framing uses orbit angles: yaw 0° is south, 90° east; positive pitch looks down.
+      flyTo({
+        target,
+        distance: lm.focusDistanceM > 0 ? lm.focusDistanceM : Math.max(210, height * 1.88),
+        yaw: Number.isFinite(lm.focusYawDeg) ? THREE.MathUtils.degToRad(lm.focusYawDeg) : yaw,
+        pitch: Number.isFinite(lm.focusPitchDeg) ? THREE.MathUtils.degToRad(lm.focusPitchDeg) : 0.23,
+      });
     },
     resetView() {
       setMode('map');

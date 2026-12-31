@@ -79,6 +79,7 @@ def wgs84_to_enu_meters(origin: dict, lon: float, lat: float, alt_m: float) -> D
 
 
 def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
+    region_dir = region_dir.resolve()
     manifest_path = region_dir / "manifest.json"
     if not manifest_path.exists():
         raise FileNotFoundError(f"Missing manifest.json in {region_dir}")
@@ -86,7 +87,10 @@ def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     origin = manifest["origin"]
     w, s, e, n = manifest["bounds"]
-    min_h, max_h = -30.0, 420.0
+    # Parent volumes must contain the full HLOD, including supertall crowns.
+    stats = manifest.get("stats", {})
+    ground_max = stats.get("elevationRangeM", [0, 0])[1]
+    min_h, max_h = -30.0, max(420.0, ground_max + stats.get("maxBuildingHeightM", 0) + 30.0)
     region_rad = [
         round(w * RAD, 9),
         round(s * RAD, 9),
@@ -101,6 +105,26 @@ def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
     if lm_rel and (region_dir / lm_rel).exists():
         reg = json.loads((region_dir / lm_rel).read_text(encoding="utf-8"))
         landmarks_list = reg.get("landmarks", [])
+
+    def landmark_top(lm):
+        return lm.get("baseAltM", 0) + lm.get("heightM", 120) * lm.get("scale", 1) + 30.0
+
+    def landmark_region(lm):
+        radius_m = max(float(lm.get("cutoutRadiusM", 100.0)), float(lm.get("extentRadiusM", 0.0)))
+        r_deg = max(0.0012, radius_m / 90000.0)
+        return [
+            round((float(lm["lon"]) - r_deg) * RAD, 9),
+            round((float(lm["lat"]) - r_deg) * RAD, 9),
+            round((float(lm["lon"]) + r_deg) * RAD, 9),
+            round((float(lm["lat"]) + r_deg) * RAD, 9),
+            min(-20.0, float(lm.get("baseAltM", 0.0)) - 5.0),
+            landmark_top(lm),
+        ]
+
+    for lm in landmarks_list:
+        volume = landmark_region(lm)
+        region_rad = [min(region_rad[i], volume[i]) if i in (0, 1, 4) else max(region_rad[i], volume[i])
+                      for i in range(6)]
 
     # -----------------------------------------------------------------------
     # 1. Build OGC 3D Tiles 1.1 `tileset.json` (for Cesium for Unreal & Unity)
@@ -136,15 +160,7 @@ def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
 
     for lm in landmarks_list:
         enu = wgs84_to_enu_meters(origin, float(lm["lon"]), float(lm["lat"]), float(lm.get("baseAltM", 0.0)))
-        r_deg = max(0.0012, float(lm.get("cutoutRadiusM", 100.0)) / 90000.0)
-        lm_region = [
-            round((float(lm["lon"]) - r_deg) * RAD, 9),
-            round((float(lm["lat"]) - r_deg) * RAD, 9),
-            round((float(lm["lon"]) + r_deg) * RAD, 9),
-            round((float(lm["lat"]) + r_deg) * RAD, 9),
-            -20.0,
-            float(lm.get("heightM", 120.0)) + 30.0,
-        ]
+        lm_region = landmark_region(lm)
         fine_children.append(
             {
                 "boundingVolume": {"region": lm_region},
@@ -215,7 +231,7 @@ def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
                     "scale": [sc, sc, sc],
                 },
                 "unity": {
-                    "comment": "Unity Left-Handed Y-Up Meters (+X East, +Y Up, +Z North) when root glTFast node uses standard glTF-to-Unity Z flip",
+                    "comment": "glTFast positionM in Unity meters (-X East, +Y Up, -Z North). worldEnuPositionM uses +X East, +Y Up, +Z North.",
                     "positionM": [round(-enu["eastM"], 3), round(enu["upM"], 3), round(-enu["northM"], 3)],
                     "worldEnuPositionM": [round(enu["eastM"], 3), round(enu["upM"], 3), round(enu["northM"], 3)],
                     "rotationEulerDeg": [0.0, round(-yaw, 3), 0.0],
@@ -275,8 +291,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Export TheWorld region for Unreal Engine 5, Unity & Cesium 3D Tiles 1.1.")
     parser.add_argument(
         "--region-dir",
-        default="asia/china/zhejiang/hangzhou/xiaoshan",
-        help="Path to region directory",
+        help="Path to one region directory (default: all local regions)",
     )
     parser.add_argument(
         "--zip",
@@ -284,7 +299,20 @@ def main() -> None:
         help="Optional output .zip bundle path for offline Unity/UE5 distribution",
     )
     args = parser.parse_args()
-    export_region(Path(args.region_dir), Path(args.zip) if args.zip else None)
+    if args.region_dir:
+        export_region(Path(args.region_dir), Path(args.zip) if args.zip else None)
+    elif args.zip:
+        parser.error("--zip requires --region-dir")
+    else:
+        from sync_building_provenance import REPO_ROOT, find_region_dirs
+        for region in find_region_dirs(REPO_ROOT):
+            export_region(region)
+        for city_dir in (REPO_ROOT / "asia/china/shanghai/shanghai",
+                         REPO_ROOT / "asia/china/chongqing/chongqing"):
+            if not (city_dir / "metro.json").exists():
+                continue
+            from export_shanghai_metro import export_metro
+            export_metro(city_dir=city_dir)
 
 
 if __name__ == "__main__":

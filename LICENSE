@@ -1,31 +1,141 @@
-MIT License
+# TheWorld Dual-Track License (Public Non-Commercial + Reciprocal Contributor Commercial Grant)
 
-Copyright (c) 2026 TheWorld Contributors
+Copyright (c) 2026 TheWorldTheDream & TheWorld Contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository and all mounted `@TheWorldTheDream` city submodules are governed
+by a **Dual-Track Reciprocal Licensing Model**:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. **FOR NON-CONTRIBUTORS (DEFAULT PUBLIC LICENSE — NON-COMMERCIAL ONLY):**
+   - **Software, SDKs, Shaders, Pipelines & Exporters:** Licensed under the
+     **PolyForm Noncommercial License 1.0.0** (full text below).
+   - **Original 3D Architectural Models (`LoD3` landmarks), Compiled 3D City
+     Produced Works (`LoD1`/`LoD2`/Terrain/Water/Roads `.glb`), and the 22
+     Universal 4-Channel PBR Material Sets (`/materials/`):** Licensed under
+     **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+     (`CC BY-NC-SA 4.0`)** (https://creativecommons.org/licenses/by-nc-sa/4.0/).
+   - **Non-contributors may NOT use any code, 3D models, materials, or compiled
+     scenes from this project for any commercial purpose.**
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. **FOR QUALIFIED CONTRIBUTORS ("HALF-A-CITY UNLOCKS THE WORLD" — ROYALTY-FREE COMMERCIAL LICENSE):**
+   - Any individual, studio, or legal entity that accepts [`CLA.md`](./CLA.md)
+     and **independently completes and merges >= 50.0% of at least one
+     Qualifying City** (citywide total >= 10,000 buildings; either >= 50% of its
+     administrative districts/counties OR >= 50% of its citywide building count,
+     with every district passing `npm run validate` including >= 1.00% LoD3
+     landmark ratio) automatically receives a **worldwide, royalty-free
+     Commercial License across the ENTIRE `@TheWorldTheDream` global repository**
+     under [`LICENSE-COMMERCIAL-RECIPROCITY.md`](./LICENSE-COMMERCIAL-RECIPROCITY.md),
+     as machine-recorded in [`COMMERCIAL_CONTRIBUTORS.json`](./COMMERCIAL_CONTRIBUTORS.json).
+
+3. **UPSTREAM OPEN GEOSPATIAL ATTRIBUTION (ODbL 1.0 §4.3 PRODUCED WORK NOTICE):**
+   - Compiled regional 3D scenes are **Produced Works** (ODbL 1.0 Section 4.3)
+     generated from OpenStreetMap vector data (`© OpenStreetMap contributors`,
+     available under the Open Database License `ODbL 1.0`:
+     https://www.openstreetmap.org/copyright), Copernicus DEM GLO-30 / Mapzen
+     Terrain Tiles, and ESA WorldCover 2021 (`CC BY 4.0`). Raw OSM database
+     extracts are excluded from repository distribution; any underlying ODbL
+     database elements remain subject to ODbL 1.0.
 
 ---
 
-DATA & 3D ASSET LICENSING NOTICE:
-Code, SDKs, build pipelines, schemas, and documentation in this repository are
-licensed under the MIT License above. Geographic datasets and regional 3D assets
-under `<continent>/<country>/.../` carry their respective open-data attributions
-and licenses (e.g., OpenStreetMap ODbL 1.0, Copernicus DEM GLO-30 Free & Open,
-ESA WorldCover CC BY 4.0, and per-landmark CC0/CC-BY-4.0/MIT licenses) as
-declared inside each region's `manifest.json` and `landmarks/registry.json`.
+## PolyForm Noncommercial License 1.0.0
+
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+### Acceptance
+
+In order to get any license under these terms, you must agree to them as both
+strict obligations and conditions to all your licenses.
+
+### Copyright License
+
+The licensor grants you a copyright license for the software to do everything
+you might do with the software that would otherwise infringe the licensor's
+copyright in it for any permitted purpose. However, you may only distribute the
+software according to [Distribution License](#distribution-license) and make
+changes or new works based on the software according to
+[Changes and New Works License](#changes-and-new-works-license).
+
+### Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of
+the software. Your license to distribute covers distributing the software with
+changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+### Notices
+
+You must ensure that anyone who gets a copy of any part of the software from
+you also gets a copy of these terms or the URL for them above, as well as
+copies of any plain-text lines beginning with `Required Notice:` that the
+licensor provided with the software. For example:
+
+> Required Notice: Copyright (c) 2026 TheWorldTheDream & TheWorld Contributors.
+> Produced Work incorporating data © OpenStreetMap contributors (ODbL 1.0),
+> Copernicus DEM / Mapzen Terrain Tiles, and ESA WorldCover 2021 (CC BY 4.0).
+> Commercial use requires qualification under LICENSE-COMMERCIAL-RECIPROCITY.md.
+
+### Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new
+works based on the software for any permitted purpose.
+
+### Patent License
+
+The licensor grants you a patent license for the software that covers patent
+claims the licensor can license, or becomes able to license, that you would
+infringe by using the software.
+
+### Permitted Purpose
+
+A permitted purpose is any noncommercial purpose. Specifically, the following
+are permitted purposes:
+1. Personal study, private hobbyist gameplay, and non-monetized個人 demos;
+2. Academic teaching and non-commercial scientific research at accredited
+   educational or non-profit research institutions;
+3. Authoring, testing, validating, and submitting new city/district 3D blocks
+   and LoD3 landmarks back to `@TheWorldTheDream` to qualify for the Reciprocal
+   Commercial License.
+
+Use of the software or 3D assets by or on behalf of a commercial business,
+for-profit digital twin project, paid/ad-supported game, commercial simulation,
+client deliverable, or SaaS product is **NOT** a permitted noncommercial purpose
+unless the user holds an active grant under `LICENSE-COMMERCIAL-RECIPROCITY.md`.
+
+### Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do
+not limit them.
+
+### No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to
+anyone else, or prevent the licensor from granting licenses to anyone else.
+These terms do not imply any other licenses.
+
+### Patent Defense
+
+If you make any written claim that the software infringes or contributes to
+infringement of any patent, your patent license for the software granted under
+these terms ends immediately. If your company makes such a claim, your patent
+license ends immediately for work on behalf of your company.
+
+### Violations
+
+The first time you are notified in writing that you have violated any of these
+terms, or done anything with the software not covered by your licenses, your
+licenses can nonetheless continue if you come into full compliance with these
+terms, and take practical steps to correct past violations, within 32 days of
+receiving notice. Otherwise, all your licenses end immediately.
+
+### No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or
+condition, and the licensor will not be liable to you for any damages arising
+out of these terms or the use or nature of the software, under any kind of
+legal claim.***
+
+### Definitions
+
+The **licensor** is `@TheWorldTheDream` (Project Steward) and each contributor
+granting rights via `CLA.md`, and **you** refers to the individual or entity
+exercising rights under this license.

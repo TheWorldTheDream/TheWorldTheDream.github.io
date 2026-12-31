@@ -13,7 +13,7 @@
  */
 
 import { DICT, detectInitialLang, saveLang } from './i18n.js';
-import { mountWorldDemo } from './world-demo.js';
+import { mountWorldDemo, HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO } from './world-demo.js';
 
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
@@ -331,18 +331,68 @@ function initCopyButtons() {
 }
 
 /* ==================== 7. Dynamic Landmarks, Materials, Provenance & 3D Viewport ==================== */
+function attachHorizontalFadeFallback(scroller) {
+  if (!scroller || CSS.supports('animation-timeline', 'scroll()')) return;
+  const start = document.createElement('span');
+  const end = document.createElement('span');
+  for (const sentinel of [start, end]) {
+    sentinel.setAttribute('aria-hidden', 'true');
+    sentinel.style.cssText = 'flex: 0 0 1px; min-inline-size: 1px; min-block-size: 1px; pointer-events: none;';
+  }
+  scroller.prepend(start);
+  scroller.append(end);
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        scroller.classList.toggle(target === start ? 'more-start' : 'more-end', !isIntersecting);
+      }
+    },
+    { root: scroller, rootMargin: '1px' },
+  );
+  observer.observe(start);
+  observer.observe(end);
+}
+
 function populateRegionSelect(catalog) {
   const regionSelect = document.getElementById('region-select');
   if (!catalog || !regionSelect) return;
   const prev = regionSelect.value;
   regionSelect.replaceChildren();
+
+  const hzReady = (catalog.regions || []).filter((r) => r.city === 'hangzhou' && r.status === 'ready');
+  if (hzReady.length >= 2) {
+    const metroOpt = document.createElement('option');
+    metroOpt.value = HANGZHOU_METRO;
+    const totalBlds = hzReady.reduce((s, r) => s + (r.stats?.buildingsCount || 0), 0);
+    const totalLms = hzReady.reduce((s, r) => s + (r.stats?.landmarksCount || 0), 0);
+    metroOpt.textContent =
+      currentLang === 'zh'
+        ? `★ 杭州市四区全域联载 (${totalLms} 地标 / ${totalBlds.toLocaleString()} 建筑)`
+        : `★ Hangzhou 4-District Metro (${totalLms} Landmarks / ${totalBlds.toLocaleString()} Blds)`;
+    if (prev === HANGZHOU_METRO) metroOpt.selected = true;
+    regionSelect.append(metroOpt);
+  }
+  for (const [id, label] of [[SHANGHAI_METRO, 'shanghaiMetro'], [CHONGQING_METRO, 'chongqingMetro']]) {
+    const ready = (catalog.regions || []).filter((r) => r.id.startsWith(id + '/') && r.status === 'ready');
+    if (ready.length < 2) continue;
+    const metroOpt = document.createElement('option');
+    metroOpt.value = id;
+    const totalLms = ready.reduce((sum, r) => sum + (r.stats?.landmarksCount || 0), 0);
+    metroOpt.textContent = t(label)
+      .replace('{districts}', String(ready.length))
+      .replace('{landmarks}', String(totalLms));
+    metroOpt.selected = prev === id;
+    regionSelect.append(metroOpt);
+  }
+
   for (const r of catalog.regions || []) {
     const opt = document.createElement('option');
     opt.value = r.id;
-    const title = currentLang === 'zh' ? r.name : r.nameEn || r.name;
+    const title = currentLang === 'zh' ? r.name.split('（')[0] : (r.nameEn || r.name).split(' (')[0];
+    const lmSuffix = r.status === 'ready' && r.stats?.landmarksCount ? ` · ${r.stats.landmarksCount} LoD3` : '';
     opt.textContent =
       r.status === 'ready'
-        ? `${title} (${r.adcode || r.district})`
+        ? `${title} (${r.adcode || r.district}${lmSuffix})`
         : `${title} · ${currentLang === 'zh' ? '待认领' : 'Bounty'}`;
     opt.disabled = r.status !== 'ready';
     if (r.id === prev) opt.selected = true;
@@ -362,6 +412,11 @@ function renderLandmarkChipsAndGallery(region) {
   const landmarkBar = document.getElementById('landmark-bar');
   const gallery = document.getElementById('landmarks-gallery');
   const list = region.landmarks || [];
+  const focusLandmark = async (lm) => {
+    if (!activeDemo) return;
+    if (region.lod !== 'high') await activeDemo.setLod('high');
+    activeDemo.flyToLandmark(lm.id, lm.regionId);
+  };
 
   if (landmarkBar) {
     landmarkBar.replaceChildren();
@@ -370,15 +425,16 @@ function renderLandmarkChipsAndGallery(region) {
       b.type = 'button';
       b.className = 'landmark-chip';
       const label = currentLang === 'zh' ? lm.name : lm.nameEn || lm.name;
-      b.innerHTML = `<span>${label}</span><span class="chip-h">${Math.round(lm.heightM || 30)}m</span>`;
-      b.addEventListener('click', () => activeDemo?.flyToLandmark(lm.id));
+      b.innerHTML = `<span>${label}</span><span class="chip-h">${lm.heightM ?? 30}m</span>`;
+      b.addEventListener('click', () => focusLandmark(lm));
       landmarkBar.append(b);
     }
+    attachHorizontalFadeFallback(landmarkBar);
   }
 
   if (gallery) {
     gallery.replaceChildren();
-    for (const lm of list) {
+    const buildLandmarkCard = (lm) => {
       // Follows `card` guide: <article> root, stretched native <button> inside <h3> for primary card action,
       // and elevated independent native <a> in <footer> for /building provenance dossier navigation.
       const card = document.createElement('article');
@@ -389,13 +445,15 @@ function renderLandmarkChipsAndGallery(region) {
 
       const badge = document.createElement('span');
       badge.className = 'badge gold';
-      badge.textContent = `LoD3 · ${String(lm.category || 'landmark').toUpperCase()}`;
+      const district = currentLang === 'zh' ? lm.districtName : lm.districtNameEn || lm.districtName;
+      const distPrefix = district ? `${district} · ` : '';
+      badge.textContent = `${distPrefix}LoD3 · ${String(lm.category || 'landmark').toUpperCase()}`;
 
       const hTag = document.createElement('span');
       hTag.className = 'meta-row';
       const tris = lm.stats?.triangles ? `${(lm.stats.triangles / 1000).toFixed(1)}k tris` : '';
       const prims = lm.stats?.primitives ? ` · ${lm.stats.primitives} PBR mats` : '';
-      hTag.textContent = `${Math.round(lm.heightM || 0)}m · ${tris}${prims}`;
+      hTag.textContent = `${lm.heightM ?? 0}m${tris ? ` · ${tris}` : ''}${prims}`;
       top.append(badge, hTag);
 
       const h3 = document.createElement('h3');
@@ -404,7 +462,7 @@ function renderLandmarkChipsAndGallery(region) {
       actionBtn.className = 'card-action-link';
       actionBtn.textContent = currentLang === 'zh' ? lm.name : lm.nameEn || lm.name;
       actionBtn.addEventListener('click', () => {
-        activeDemo?.flyToLandmark(lm.id);
+        focusLandmark(lm);
         document.getElementById('world-viewport')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
       h3.append(actionBtn);
@@ -432,12 +490,38 @@ function renderLandmarkChipsAndGallery(region) {
 
       const provLink = document.createElement('a');
       provLink.className = 'prov-pill';
-      provLink.href = resolveProvenanceRecordPath(lm.id, region.manifest?.id);
+      const ownerRegionId = lm.regionId || region.manifest?.id;
+      provLink.href = resolveProvenanceRecordPath(lm.id, ownerRegionId);
       provLink.textContent = t('provenanceLink');
 
       footer.append(cta, provLink);
       card.append(top, h3, body, footer);
-      gallery.append(card);
+      return card;
+    };
+
+    const featuredCount = 12;
+    for (const lm of list.slice(0, featuredCount)) {
+      gallery.append(buildLandmarkCard(lm));
+    }
+
+    const oldMore = document.getElementById('landmarks-more-disclosure');
+    oldMore?.remove();
+    if (list.length > featuredCount) {
+      const details = document.createElement('details');
+      details.id = 'landmarks-more-disclosure';
+      details.className = 'landmarks-more-disclosure';
+      const summary = document.createElement('summary');
+      const rem = list.length - featuredCount;
+      summary.textContent = t('moreLandmarks')
+        .replace('{remaining}', String(rem))
+        .replace('{total}', String(list.length));
+      const moreGrid = document.createElement('div');
+      moreGrid.className = 'landmark-grid';
+      for (const lm of list.slice(featuredCount)) {
+        moreGrid.append(buildLandmarkCard(lm));
+      }
+      details.append(summary, moreGrid);
+      gallery.after(details);
     }
   }
 }
@@ -510,14 +594,19 @@ function renderRegionCatalogCards(catalog) {
     const h3 = document.createElement('h3');
     h3.textContent = currentLang === 'zh' ? r.name : r.nameEn || r.name;
 
-    const bCount = (r.stats?.buildingsCount || 2096).toLocaleString();
+    const bCountNum = r.stats?.buildingsCount || 2096;
+    const bCount = bCountNum.toLocaleString();
     const lmCount = r.stats?.landmarksCount || 7;
+    const lmPct = ((lmCount / Math.max(1, bCountNum)) * 100).toFixed(2);
     const body = document.createElement('div');
     body.className = 'card-content-group';
 
     const meta = document.createElement('div');
     meta.className = 'meta-row';
-    meta.textContent = `${r.id}${r.adcode ? ` · ${r.adcode}` : ''}`;
+    meta.textContent =
+      r.status === 'ready'
+        ? `${r.id}${r.adcode ? ` · ${r.adcode}` : ''} · LoD3 ${lmPct}%`
+        : `${r.id}${r.adcode ? ` · ${r.adcode}` : ''}`;
 
     const desc = document.createElement('p');
     desc.textContent =
@@ -643,17 +732,36 @@ export async function initWorldExperience(options = {}) {
         if (d) activeMaterialsCatalog = d;
       })
       .catch(() => {}),
-    fetch(`./${initialRegion}/building/index.json?v=5`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) activeBuildingIndex = d;
-      })
-      .catch(() => {}),
+    ![HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO].includes(initialRegion)
+      ? fetch(`./${initialRegion}/building/index.json?v=5`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d) activeBuildingIndex = d;
+          })
+          .catch(() => {})
+      : Promise.resolve(),
   ]);
 
   applyTranslations();
 
   if (!viewport) return;
+
+  const regionSelect = document.getElementById('region-select');
+  if (regionSelect) {
+    regionSelect.value = initialRegion;
+    regionSelect.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('region', regionSelect.value);
+      url.searchParams.set('lang', currentLang);
+      const fxButton = document.getElementById('btn-fx-toggle');
+      if (fxButton) url.searchParams.set('fx', fxButton.getAttribute('aria-pressed') === 'true' ? 'ultra' : 'fast');
+      for (const attr of ['mode', 'lod', 'theme', 'light']) {
+        const selected = document.querySelector(`[data-${attr}][aria-pressed="true"]`);
+        if (selected) url.searchParams.set(attr, selected.dataset[attr]);
+      }
+      location.assign(url);
+    });
+  }
 
   const setPressedGroup = (attr, value) => {
     for (const btn of document.querySelectorAll(`[data-${attr}]`)) {
@@ -682,11 +790,21 @@ export async function initWorldExperience(options = {}) {
         },
         onRegionReady(region, gpuInfo) {
           activeRegion = region;
+          const spawns = region.manifest?.spawnPoints || {};
+          const canCruise = !!(spawns.cruise || spawns.rafting || region.isMetroCluster);
+          for (const button of document.querySelectorAll('button[data-mode="cruise"], button[data-scenario-demo="cruise"], button[data-scenario-jump="cruise"]')) {
+            button.disabled = !canCruise;
+          }
           renderLandmarkChipsAndGallery(region);
           const badge = document.getElementById('gpu-pipeline-badge');
           if (badge && gpuInfo?.backend) {
             badge.textContent = `${gpuInfo.backend} BUNDLE + INSTANCING · 3/4 GOLDEN SKY · GTAO · HDR BLOOM · PLANAR REFLECTION`;
           }
+        },
+        onLodChange(lod) {
+          setPressedGroup('lod', lod);
+          // The SDK lazily loads the registry on the first transition to High.
+          if (lod === 'high') renderLandmarkChipsAndGallery(activeRegion);
         },
         onModeChange(mode) {
           setPressedGroup('mode', mode);

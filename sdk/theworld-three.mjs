@@ -12,6 +12,7 @@
  */
 
 import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
+import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs';
 
@@ -56,6 +57,107 @@ function joinUrl(base, rel) {
 function withCacheTag(url, tag) {
   if (!tag) return url;
   return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(tag)}`;
+}
+
+// Mid and high share geometry. Queue rapid changes so each mesh loads once.
+function serializeLodChanges(apply) {
+  let pending = Promise.resolve();
+  return (lod) => {
+    const next = pending.then(() => apply(lod));
+    pending = next.catch(() => {});
+    return next;
+  };
+}
+
+// Rank projected rectangles, not their origins. A river crossing a tile edge
+// and the district on the opposite bank should be visible at the same time.
+function metroWindow(enu, tiles, districts, settings) {
+  const rect = (region) => {
+    const [w, s, e, n] = region.manifest.bounds;
+    const a = enu.wgs84ToLocal(w, n), b = enu.wgs84ToLocal(e, s);
+    return { region, a, b };
+  };
+  const tileBounds = tiles.map(rect);
+  const districtBounds = districts.map(rect);
+  const intersects = (t, d) => t.a.x < d.b.x && t.a.z < d.b.z && t.b.x > d.a.x && t.b.z > d.a.z;
+  return ({ x, z }, lod) => {
+    const distance = ({ a, b }) => Math.hypot(Math.max(0, a.x - x, x - b.x), Math.max(0, a.z - z, z - b.z));
+    const rank = (items, radius, limit) => items.filter((r) => distance(r) <= radius)
+      .sort((a, b) => distance(a) - distance(b)).slice(0, limit);
+    const nearby = rank(tileBounds, settings.radiusM ?? 7200, settings.maxTiles ?? 10);
+    const plan = new Map(nearby.map(({ region }) => [region, lod]));
+    if (lod !== 'low') {
+      // Mid context omits each district's buildings. Restore the low massing
+      // where a tile overlaps a district outside the detailed window.
+      const visible = districtBounds.filter((d) => nearby.some((t) => intersects(t, d)));
+      for (const { region } of visible) plan.set(region, 'low');
+      for (const { region } of rank(visible, settings.districtRadiusM ?? 5600, settings.maxDistricts ?? 4)) {
+        plan.set(region, lod);
+      }
+    }
+    return plan;
+  };
+}
+
+// Mountainous sites cannot use elevation as a proxy for building height.
+// A wall triangle in build_region._extrude_prism spans the full facade, with
+// V=0 at the eave and one UV repeat every 12 m. Allow for the foundation.
+function markFacadeHeights(THREE, geometry) {
+  const { uv, normal, color, facadeHeight } = geometry.attributes;
+  if (facadeHeight) return true;
+  const { index } = geometry;
+  if (!index || !uv || !normal || !color) return false;
+  const heights = new Float32Array(uv.count);
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+    if (Math.abs(normal.getY(a)) > 0.001) continue;
+    // Skip the two industrial palettes even for factories on steep ground.
+    const r = Math.round(100 * color.getX(a)), g = Math.round(100 * color.getY(a));
+    if ((r === 56 && g === 60) || (r === 58 && g === 64)) continue;
+    const height = Math.max(uv.getY(a), uv.getY(b), uv.getY(c)) * 12 - 2.6;
+    heights[a] = heights[b] = heights[c] = Math.max(0, height);
+  }
+  geometry.setAttribute('facadeHeight', new THREE.BufferAttribute(heights, 1));
+  return true;
+}
+
+// Keep one draw per context tile. Reuse two existing district textures for
+// taller walls, keeping the original per-building vertex tint.
+function metroContextFacade(THREE, districts, pinned) {
+  const materials = new Map();
+  for (const district of districts) {
+    district.layers.buildingsMid?.traverse(({ material }) => {
+      if (material?.map && material.emissiveMap) materials.set(material.name, material);
+    });
+  }
+  const flats = materials.get('mat_facade_residential_modern');
+  const offices = materials.get('mat_facade_office_stone');
+  if (!flats || !offices) return null;
+  // These two stay in their original lighting groups when their district
+  // leaves the view. The context still uses their maps and uniforms.
+  pinned?.add(flats);
+  pinned?.add(offices);
+
+  // build_region._extrude_prism gives walls a top-down V at 12 m per repeat.
+  // Reconstruct the eave elevation to exclude low-rise sheds. Shanghai's grade
+  // is 2–6 m. The normal mask excludes roofs and sloped structures.
+  const uv = TSL.uv();
+  const eave = pinned ? TSL.attribute('facadeHeight', 'float') : TSL.positionLocal.y.add(uv.y.mul(12));
+  const wall = TSL.abs(TSL.normalLocal.y).lessThan(0.001)
+    .select(TSL.smoothstep(pinned ? 14 : 24, pinned ? 24 : 34, eave), TSL.float(0));
+  const tower = TSL.smoothstep(50, 72, eave);
+  const sample = (channel) => TSL.mix(
+    TSL.texture(flats[channel], uv.mul(TSL.vec2(12 / 16, 12 / 12.8))).rgb,
+    TSL.texture(offices[channel], uv.mul(12 / 16)).rgb,
+    tower,
+  );
+  const mat = new THREE.MeshStandardNodeMaterial({
+    name: 'metro-context-facades', vertexColors: true, roughness: 0.65, metalness: 0.14,
+  });
+  mat.colorNode = TSL.mix(TSL.vec3(0.62), sample('map'), wall);
+  mat.emissiveNode = sample('emissiveMap').mul(wall).mul(0.62)
+    .mul(TSL.uniform(flats.emissive)).mul(TSL.reference('emissiveIntensity', 'float', flats));
+  return mat;
 }
 
 function createWaterNormalTexture(THREE) {
@@ -142,6 +244,14 @@ export class TheWorldClient {
     });
   }
 
+  async _readManifest(regionId, file = 'manifest.json') {
+    const regionBase = await this.resolveRegionBaseUrl(regionId);
+    const url = withCacheTag(joinUrl(regionBase, file), this.cacheTag);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Region manifest unavailable (${res.status}): ${url}`);
+    return { regionBase, manifest: await res.json() };
+  }
+
   async loadRegion(regionId, options = {}) {
     const THREE = this.THREE;
     this._ensureTextures();
@@ -151,11 +261,18 @@ export class TheWorldClient {
     const initialLightMode = options.lightMode || 'asian_games';
     const onProgress = options.onProgress || (() => {});
 
-    const regionBase = await this.resolveRegionBaseUrl(regionId);
     onProgress({ stage: 'manifest', label: '读取行政区块清单…', percent: 8 });
-    const mRes = await fetch(withCacheTag(joinUrl(regionBase, 'manifest.json'), this.cacheTag));
-    if (!mRes.ok) throw new Error(`Region manifest unavailable (${mRes.status}): ${regionBase}`);
-    const manifest = await mRes.json();
+    const { regionBase, manifest } = options.source || await this._readManifest(regionId);
+    // The city tiles already include all low-detail buildings. Districts only
+    // contribute the detailed models inside their cutouts at mid/high.
+    const overlay = options.buildingsOnly;
+    const layers = overlay ? {
+      landmarks: manifest.layers.landmarks,
+      buildings: {
+        low: options.streamed ? options.districtLayers?.buildings?.low || manifest.layers.buildings?.low : null,
+        mid: options.districtLayers?.buildings?.mid || manifest.layers.buildings?.mid,
+      },
+    } : manifest.layers;
     const assetVersion = manifest.buildId || this.cacheTag;
 
     const enu = createEnuProjection(manifest.origin);
@@ -179,6 +296,11 @@ export class TheWorldClient {
         manifest.origin.altM || 0,
       );
       rootGroup.position.set(offset.x, offset.y, offset.z);
+      // ENU metres per degree vary with the origin latitude. Reproject each
+      // tile as well as translating it so adjacent borders meet exactly.
+      if (options.contextManifest) {
+        rootGroup.scale.set(anchorProj.mPerLon / enu.mPerLon, 1, anchorProj.mPerLat / enu.mPerLat);
+      }
     }
 
     const layerGroups = {
@@ -198,7 +320,7 @@ export class TheWorldClient {
     let landmarksLoaded = false;
     let ambientData = null;
     let ambientAnimator = null;
-    let currentLod = initialLod;
+    let currentLod = options.streamed ? null : initialLod;
     let currentTheme = initialTheme;
     let currentLightMode = initialLightMode;
     let elapsedTime = 0;
@@ -215,12 +337,21 @@ export class TheWorldClient {
       warmLuminaires: new Set(),
     };
 
-    // TSL Custom Terrain & Real-Time Planar Water Reflection Rigs (0.35 scale + layer-1 reflection skip = 4x faster!)
-    const terrainShaderRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE) : null;
-    const waterShaderRig = this.useNodeShaders
-      ? createReflectiveWaterRig(THREE, this.waterNormal, { resolutionScale: 0.36, waterLevelM: 4.15 })
-      : null;
-    if (waterShaderRig) {
+    // TSL Custom Terrain & Real-Time Planar Water Reflection Rigs (shared across districts in Metro mode -> 1 reflection pass!)
+    const ownsWaterRig = !options.sharedWaterRig;
+    const terrainShaderRig = overlay ? null :
+      options.sharedTerrainRig ||
+      (this.useNodeShaders ? createDetailedTerrainMaterial(THREE, manifest.waterLevelM) : null);
+    const waterShaderRig = overlay ? null :
+      options.sharedWaterRig ||
+      (this.useNodeShaders && layers.water
+        ? createReflectiveWaterRig(THREE, this.waterNormal, {
+            resolutionScale: 0.36,
+            waterLevelM: manifest.waterLevelM ?? 4.15,
+            glintGain: manifest.lighting?.waterGlintGain ?? 1,
+          })
+        : null);
+    if (waterShaderRig && ownsWaterRig) {
       rootGroup.add(waterShaderRig.target);
     }
 
@@ -341,10 +472,11 @@ export class TheWorldClient {
       });
     };
 
-    const ensureLayer = async (key, relPath, kind) => {
-      if (layerGroups[key] || !relPath) return layerGroups[key];
-      const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), assetVersion));
+    const loadLayer = async (key, relPath, kind) => {
+      const version = Object.values(options.districtLayers?.buildings || {}).includes(relPath) ? options.contextVersion : null;
+      const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), version || assetVersion));
       scene.name = key;
+      scene.visible = false;
       enhanceMaterial(scene, kind);
       // Water owns the planar reflector render pass so it lives directly under rootGroup; static meshes go in staticBundle!
       if (kind === 'water') {
@@ -353,43 +485,82 @@ export class TheWorldClient {
         staticBundle.add(scene);
         bumpStaticBundle();
       }
-      layerGroups[key] = scene;
       return scene;
     };
 
-    const ensureLandmarks = async () => {
-      if (landmarksLoaded || !manifest.layers?.landmarks) return;
-      landmarksLoaded = true;
-      const regRes = await fetch(withCacheTag(joinUrl(regionBase, manifest.layers.landmarks), assetVersion));
+    // A context tile without district cutouts can use one GLB at both LODs.
+    const layerCache = new Map();
+    const ensureLayer = async (key, relPath, kind) => {
+      if (layerGroups[key] || !relPath) return layerGroups[key];
+      if (!layerCache.has(relPath)) {
+        layerCache.set(relPath, loadLayer(key, relPath, kind).catch((err) => {
+          layerCache.delete(relPath);
+          throw err;
+        }));
+      }
+      layerGroups[key] = await layerCache.get(relPath);
+      return layerGroups[key];
+    };
+
+    const ensureLandmarkRegistry = async () => {
+      if (landmarkRegistry || !layers.landmarks) return;
+      const regRes = await fetch(withCacheTag(joinUrl(regionBase, layers.landmarks), assetVersion));
       if (!regRes.ok) return;
       landmarkRegistry = await regRes.json();
+    };
 
-      await Promise.all(
-        (landmarkRegistry.landmarks || []).map(async (lm) => {
-          try {
-            const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
-            const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
-            lmScene.name = `landmark:${lm.id}`;
-            lmScene.userData.landmark = lm;
-            lmScene.position.set(local.x, local.y, local.z);
-            lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
-            const s = lm.scale || 1.0;
-            lmScene.scale.set(s, s, s);
-            enhanceMaterial(lmScene, 'landmark');
-            layerGroups.landmarks.add(lmScene);
-          } catch (err) {
-            console.warn(`Failed loading landmark ${lm.id}:`, err);
-          }
-        }),
-      );
-      bumpStaticBundle();
+    const mountSingleLandmark = async (lm) => {
+      try {
+        const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+        const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
+        lmScene.name = `landmark:${lm.id}`;
+        lmScene.userData.landmark = lm;
+        lmScene.position.set(local.x, local.y, local.z);
+        lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
+        const s = lm.scale || 1.0;
+        lmScene.scale.set(s, s, s);
+        enhanceMaterial(lmScene, 'landmark');
+        layerGroups.landmarks.add(lmScene);
+      } catch (err) {
+        console.warn(`Failed loading landmark ${lm.id}:`, err);
+      }
+    };
+
+    let landmarksPromise = null;
+    const ensureLandmarks = async () => {
+      if (landmarksLoaded || !layers.landmarks) return;
+      if (landmarksPromise) return landmarksPromise;
+      landmarksPromise = (async () => {
+        await ensureLandmarkRegistry();
+        if (!landmarkRegistry) return;
+        const allLms = landmarkRegistry.landmarks || [];
+        const heroBatchCount = options.streamed ? allLms.length : options.worldAnchor ? 8 : 14;
+        const heroLms = allLms.slice(0, heroBatchCount);
+        const secondaryLms = allLms.slice(heroBatchCount);
+
+        await Promise.all(heroLms.map(mountSingleLandmark));
+        landmarksLoaded = true;
+        bumpStaticBundle();
+
+        if (secondaryLms.length > 0) {
+          (async () => {
+            const chunkSize = 8;
+            for (let i = 0; i < secondaryLms.length; i += chunkSize) {
+              await Promise.all(secondaryLms.slice(i, i + chunkSize).map(mountSingleLandmark));
+              applyLightingState();
+              bumpStaticBundle();
+            }
+          })();
+        }
+      })();
+      return landmarksPromise;
     };
 
     // GPU-Instanced Living City System: 1,680 Boulevard Trees (2 draws) + 480 Flowing Cars (3 draws) + 12 River Vessels (3 draws)!
     const ensureAmbientLife = async () => {
-      if (ambientData || !manifest.layers?.ambientPaths) return;
+      if (ambientData || !layers.ambientPaths) return;
       try {
-        const res = await fetch(withCacheTag(joinUrl(regionBase, manifest.layers.ambientPaths), assetVersion));
+        const res = await fetch(withCacheTag(joinUrl(regionBase, layers.ambientPaths), assetVersion));
         if (!res.ok) return;
         ambientData = await res.json();
       } catch {
@@ -454,7 +625,7 @@ export class TheWorldClient {
         if (total > 120) roadDefs.push({ pts, cum, total });
       }
 
-      const carCount = roadDefs.length > 0 ? 480 : 0;
+      const carCount = roadDefs.length > 0 ? (options.carCount ?? 480) : 0;
       let updateCars = null;
       let headGlowMat = null;
       let tailGlowMat = null;
@@ -552,7 +723,7 @@ export class TheWorldClient {
           rTotal += Math.hypot(rPts[i + 1][0] - rPts[i][0], rPts[i + 1][2] - rPts[i][2]);
           rCum.push(rTotal);
         }
-        const shipCount = 12;
+        const shipCount = options.shipCount ?? 12;
         const hullGeo = new THREE.BoxGeometry(8.6, 3.2, 36.0);
         hullGeo.translate(0, 1.3, 0);
         const cabinGeo = new THREE.BoxGeometry(6.8, 3.6, 22.0);
@@ -586,7 +757,7 @@ export class TheWorldClient {
         for (let i = 0; i < shipCount; i++) {
           sDist[i] = ((i + 0.3) / shipCount) * rTotal;
           sDir[i] = i % 2 === 0 ? 1 : -1;
-          sLateral[i] = (i % 2 === 0 ? 1 : -1) * (95 + (i % 4) * 75);
+          sLateral[i] = (i % 2 === 0 ? 1 : -1) * Math.min(95 + (i % 4) * 75, ambientData.maxShipOffsetM ?? Infinity);
         }
 
         updateShips = (dt, elapsed) => {
@@ -609,7 +780,7 @@ export class TheWorldClient {
             const lz = dx * invL * sLateral[i];
             const yaw = Math.atan2(-dx * sDir[i], -dz * sDir[i]);
 
-            dummy.position.set(p0[0] + dx * t + lx, 4.15 + Math.sin(elapsed * 1.4 + i) * 0.16, p0[2] + dz * t + lz);
+            dummy.position.set(p0[0] + dx * t + lx, (manifest.waterLevelM ?? 4.15) + Math.sin(elapsed * 1.4 + i) * 0.16, p0[2] + dz * t + lz);
             dummy.rotation.set(0, yaw, Math.sin(elapsed * 1.1 + i) * 0.018);
             dummy.scale.setScalar(0.85 + (i % 3) * 0.22);
             dummy.updateMatrix();
@@ -639,6 +810,9 @@ export class TheWorldClient {
       ambientAnimator.syncTheme(currentTheme);
     };
 
+    // Tall, fully glazed towers need less ambient emission to keep their
+    // modeled strips, lit floors and crown screens visible through the glass.
+    const glassGain = manifest.lighting?.glassGain ?? 1;
     const applyLightingState = () => {
       const isNight = currentTheme === 'night';
       const isDusk = currentTheme === 'dusk';
@@ -661,6 +835,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.95, 0.88);
           m.emissiveIntensity = 1.15 * litFactor;
         }
+        m.emissiveIntensity *= manifest.lighting?.facadeGain ?? 1;
       }
 
       // 2. 3D-mullioned clear architectural glass & domes
@@ -677,6 +852,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.90, 0.74);
           m.emissiveIntensity = 0.78 * litFactor;
         }
+        m.emissiveIntensity *= glassGain;
       }
 
       // 3. Big & Small Lotus PTFE stadium petals & G20 wave roof
@@ -763,6 +939,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.82, 0.52);
           m.emissiveIntensity = 0.22 * litFactor;
         }
+        m.emissiveIntensity *= manifest.lighting?.roadGain ?? 1;
       }
       ambientAnimator?.syncTheme(currentTheme);
     };
@@ -777,23 +954,25 @@ export class TheWorldClient {
       applyLightingState();
     };
 
-    const setLod = async (lod) => {
-      currentLod = lod;
-      const isLow = lod === 'low';
+    // Keep the previous frame intact while all tiles and districts load.
+    // A metro commits their visibility changes together in a single frame.
+    const prepareLod = async (lod) => {
+      const surfaceOnly = lod === 'surface';
+      const isLow = lod === 'low' || surfaceOnly;
       const isHigh = lod === 'high';
 
       if (isLow) {
         await Promise.all([
-          ensureLayer('terrainLow', manifest.layers.terrain?.low, 'terrain'),
-          ensureLayer('water', manifest.layers.water, 'water'),
-          ensureLayer('buildingsLow', manifest.layers.buildings?.low, 'buildings'),
+          ensureLayer('terrainLow', layers.terrain?.low, 'terrain'),
+          ensureLayer('water', layers.water, 'water'),
+          !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings'),
         ]);
       } else {
         await Promise.all([
-          ensureLayer('terrainMid', manifest.layers.terrain?.mid || manifest.layers.terrain?.low, 'terrain'),
-          ensureLayer('water', manifest.layers.water, 'water'),
-          ensureLayer('roads', manifest.layers.roads, 'roads'),
-          ensureLayer('buildingsMid', manifest.layers.buildings?.mid || manifest.layers.buildings?.low, 'buildings'),
+          ensureLayer('terrainMid', layers.terrain?.mid || layers.terrain?.low, 'terrain'),
+          ensureLayer('water', layers.water, 'water'),
+          ensureLayer('roads', layers.roads, 'roads'),
+          ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
           ensureAmbientLife(),
         ]);
         if (isHigh) {
@@ -801,45 +980,88 @@ export class TheWorldClient {
         }
       }
 
-      if (layerGroups.terrainLow) layerGroups.terrainLow.visible = isLow;
-      if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow;
-      if (layerGroups.water) layerGroups.water.visible = true;
-      if (layerGroups.roads) layerGroups.roads.visible = !isLow;
-      if (layerGroups.buildingsLow) layerGroups.buildingsLow.visible = isLow;
-      if (layerGroups.buildingsMid) layerGroups.buildingsMid.visible = !isLow;
-      if (layerGroups.trees) layerGroups.trees.visible = !isLow;
-      dynamicAmbientGroup.visible = !isLow;
-      layerGroups.landmarks.visible = isHigh;
-      bumpStaticBundle();
-
-      applyLightingState();
+      return () => {
+        currentLod = lod;
+        if (layerGroups.terrainLow) layerGroups.terrainLow.visible = isLow;
+        if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow || layerGroups.terrainMid === layerGroups.terrainLow;
+        if (layerGroups.water) layerGroups.water.visible = true;
+        if (layerGroups.roads) layerGroups.roads.visible = !isLow;
+        if (layerGroups.buildingsLow) layerGroups.buildingsLow.visible = lod === 'low';
+        if (layerGroups.buildingsMid) layerGroups.buildingsMid.visible = !surfaceOnly &&
+          (!isLow || layerGroups.buildingsMid === layerGroups.buildingsLow);
+        if (layerGroups.trees) layerGroups.trees.visible = !isLow;
+        dynamicAmbientGroup.visible = !isLow;
+        layerGroups.landmarks.visible = isHigh;
+        bumpStaticBundle();
+        applyLightingState();
+      };
     };
+    const setLod = serializeLodChanges(async (lod) => {
+      const commit = await prepareLod(lod);
+      commit();
+    });
 
-    onProgress({ stage: 'terrain', label: '加载 3D 地表与水系…', percent: 28 });
-    await Promise.all([
-      ensureLayer(
-        initialLod === 'low' ? 'terrainLow' : 'terrainMid',
-        initialLod === 'low' ? manifest.layers.terrain?.low : manifest.layers.terrain?.mid,
-        'terrain',
-      ),
-      ensureLayer('water', manifest.layers.water, 'water'),
-      initialLod === 'low' ? Promise.resolve() : ensureLayer('roads', manifest.layers.roads, 'roads'),
-    ]);
-
-    onProgress({ stage: 'buildings', label: `加载共享 PBR 城市建筑群…`, percent: 64 });
-    await ensureLayer(
-      initialLod === 'low' ? 'buildingsLow' : 'buildingsMid',
-      initialLod === 'low' ? manifest.layers.buildings?.low : manifest.layers.buildings?.mid,
-      'buildings',
-    );
-
-    if (initialLod === 'high') {
-      onProgress({ stage: 'landmarks', label: '加载 7 座萧山高精地标与夜景灯效…', percent: 88 });
-      await ensureLandmarks();
+    // A streamed city needs only metadata and its complete landmark index
+    // before the first selection. Avoid loading distant roads or GLBs here.
+    if (options.streamed) {
+      if (overlay) await ensureLandmarkRegistry();
+    } else {
+      onProgress({ stage: 'terrain', label: '加载 3D 地表与水系…', percent: 28 });
+      await Promise.all([
+        ensureLayer(
+          initialLod === 'low' ? 'terrainLow' : 'terrainMid',
+          initialLod === 'low' ? layers.terrain?.low : layers.terrain?.mid,
+          'terrain',
+        ),
+        ensureLayer('water', layers.water, 'water'),
+        initialLod === 'low' ? Promise.resolve() : ensureLayer('roads', layers.roads, 'roads'),
+        overlay ? ensureLandmarkRegistry() : null,
+      ]);
+      onProgress({ stage: 'buildings', label: '加载共享 PBR 城市建筑群…', percent: 64 });
+      await ensureLayer(
+        initialLod === 'low' ? 'buildingsLow' : 'buildingsMid',
+        initialLod === 'low' ? layers.buildings?.low : layers.buildings?.mid,
+        'buildings',
+      );
+      if (initialLod === 'high') {
+        onProgress({ stage: 'landmarks', label: '加载高精地标与夜景灯效…', percent: 88 });
+        await ensureLandmarks();
+      }
+      await setLod(initialLod);
+      onProgress({ stage: 'ready', label: '加载完成', percent: 100 });
     }
 
-    await setLod(initialLod);
-    onProgress({ stage: 'ready', label: '加载完成', percent: 100 });
+    // Keep water and terrainLow resident. Evict other layers only after the
+    // next window is ready, and never dispose the shared surface shaders.
+    const releaseDetail = () => {
+      if (!options.streamed) return;
+      const scenes = new Set(layerGroups.landmarks.children);
+      for (const key of ['terrainMid', 'roads', 'buildingsLow', 'buildingsMid']) {
+        const scene = layerGroups[key];
+        if (scene && scene !== layerGroups.terrainLow) scenes.add(scene);
+        layerGroups[key] = null;
+      }
+      landmarksPromise = null;
+      landmarksLoaded = false;
+      for (const path of [layers.terrain?.mid, layers.roads, layers.buildings?.low, layers.buildings?.mid]) {
+        if (path && path !== layers.terrain?.low) layerCache.delete(path);
+      }
+      const materials = new Set();
+      for (const scene of scenes) {
+        scene.removeFromParent();
+        scene.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.geometry.dispose();
+          const mat = obj.userData.massingMaterial || obj.material;
+          if (mat && mat !== terrainShaderRig?.material && !options.pinnedMaterials?.has(mat)) materials.add(mat);
+        });
+      }
+      for (const mat of materials) {
+        for (const set of Object.values(matGroups)) set.delete(mat);
+        for (const tex of Object.values(mat)) if (tex?.isTexture) tex.dispose();
+        mat.dispose();
+      }
+    };
 
     const countVisibleStats = () => {
       let triangles = 0;
@@ -877,6 +1099,8 @@ export class TheWorldClient {
       },
       wgs84ToLocal: enu.wgs84ToLocal,
       localToWgs84: enu.localToWgs84,
+      prepareLod,
+      releaseDetail,
       setLod,
       applyTheme,
       setLightMode,
@@ -937,7 +1161,7 @@ export class TheWorldClient {
             }
             for (const m of matGroups.clearGlass) {
               m.emissive.copy(tmpCol2);
-              m.emissiveIntensity = 0.85 * litFactor;
+              m.emissiveIntensity = 0.85 * litFactor * glassGain;
             }
           } else if (currentLightMode === 'cyber_pulse') {
             const beat = 1.25 + 0.38 * Math.sin(elapsedTime * 3.4);
@@ -947,10 +1171,282 @@ export class TheWorldClient {
         }
       },
       dispose() {
-        waterShaderRig?.mirror?.dispose?.();
+        if (ownsWaterRig) {
+          waterShaderRig?.mirror?.dispose?.();
+        }
         rootGroup.traverse((obj) => {
           if (obj.isMesh) obj.geometry?.dispose?.();
         });
+      },
+    };
+  }
+
+  /**
+   * Load districts into one ENU frame with shared surface shaders and water reflection.
+   * For a tiled city, pass [] and { clusterId, contextManifest: 'metro.json' }.
+   * Tile layers resolve from the city directory, districtLayers from each district.
+   * For streaming cities, call cluster.setViewCenter?.({ x, z }) in city ENU
+   * metres when panning or flying. Anchor it to the ground point in view.
+   */
+  async loadMetroCluster(regionIds, options = {}) {
+    const THREE = this.THREE;
+    this._ensureTextures();
+    const source = options.contextManifest
+      ? await this._readManifest(options.clusterId, options.contextManifest)
+      : null;
+    const city = source?.manifest;
+    const districtIds = city ? city.districts : regionIds;
+    const tiles = city ? city.contextTiles || [city] : [];
+    if (city && (!districtIds?.length || !tiles.length)) {
+      throw new Error(`Incomplete metropolitan manifest: ${options.clusterId}`);
+    }
+    const anchor = options.worldAnchor || city?.origin || { lon: 120.195, lat: 30.228, altM: 0 };
+    const enu = createEnuProjection(anchor);
+    const metroGroup = new THREE.Group();
+    metroGroup.name = options.clusterId || 'theworld:metro-cluster';
+
+    const waterLevelM = city?.waterLevelM ?? 4.15;
+    const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
+    const sharedWaterRig = this.useNodeShaders
+      ? createReflectiveWaterRig(THREE, this.waterNormal, {
+          resolutionScale: 0.34, waterLevelM, glintGain: city?.lighting?.waterGlintGain ?? 1,
+        })
+      : null;
+    if (sharedWaterRig) {
+      metroGroup.add(sharedWaterRig.target);
+    }
+
+    const onProgress = options.onProgress || (() => {});
+    const progresses = new Array(districtIds.length + tiles.length).fill(0);
+    const reportClusterProgress = (idx, p) => {
+      progresses[idx] = p.percent || 0;
+      const avg = Math.round(progresses.reduce((a, b) => a + b, 0) / progresses.length);
+      onProgress({ stage: p.stage, label: p.label, percent: Math.min(99, avg) });
+    };
+
+    const pinnedMaterials = city?.streaming ? new Set() : null;
+    const shared = {
+      ...options, worldAnchor: anchor, sharedTerrainRig, sharedWaterRig, carCount: 150, shipCount: 5,
+      streamed: Boolean(city?.streaming), pinnedMaterials,
+    };
+    const allRegions = await Promise.all([
+      ...tiles.map((tile, idx) => this.loadRegion(tile.id, {
+        ...shared,
+        source: {
+          regionBase: source.regionBase,
+          manifest: { buildId: city.buildId, origin: city.origin, lighting: city.lighting, waterLevelM, ...tile },
+        },
+        onProgress: (p) => reportClusterProgress(idx, p),
+      })),
+      ...districtIds.map((rid, idx) => this.loadRegion(rid, {
+        ...shared,
+        buildingsOnly: Boolean(city),
+        districtLayers: city?.districtLayers?.[rid] || city?.districtLayers?.[rid.split('/').pop()],
+        contextVersion: city?.buildId,
+        onProgress: (p) => reportClusterProgress(tiles.length + idx, p),
+      })),
+    ]);
+    const contextTiles = allRegions.slice(0, tiles.length);
+    const subRegions = allRegions.slice(tiles.length);
+    let contextFacade;
+    const syncContextFacade = (lod) => {
+      if (!this.useNodeShaders || !['asia/china/shanghai/shanghai', 'asia/china/chongqing/chongqing'].includes(city?.id)) return;
+      if (lod !== 'low') contextFacade ??= metroContextFacade(THREE, subRegions, pinnedMaterials);
+      if (!contextFacade) return;
+      for (const tile of contextTiles) {
+        tile.layers.buildingsMid?.traverse((child) => {
+          if (!child.isMesh) return;
+          if (pinnedMaterials && !markFacadeHeights(THREE, child.geometry)) return;
+          child.userData.massingMaterial ??= child.material;
+          child.material = lod === 'low' ? child.userData.massingMaterial : contextFacade;
+        });
+      }
+    };
+    let activeLod = options.lod || 'high';
+    let disposed = false;
+    let focus;
+    const selectWindow = city?.streaming ? metroWindow(enu, contextTiles, subRegions, city.streaming) : null;
+    const changeLod = serializeLodChanges(async (requested) => {
+      if (disposed) return;
+      const lod = requested ?? activeLod;
+      const plan = selectWindow?.(focus, lod);
+      const changes = [];
+      for (const sr of allRegions) {
+        const next = plan ? plan.get(sr) ?? 'surface' : lod;
+        if (sr.lod !== next) changes.push({ sr, next });
+      }
+      let ready = 0;
+      const initial = changes.length === allRegions.length && !allRegions[0]?.lod;
+      const commits = await Promise.all(changes.map(async ({ sr, next }) => {
+        const commit = await sr.prepareLod(next);
+        if (initial) onProgress({ stage: 'terrain', label: '加载城市地形与建筑…',
+          percent: Math.round(10 + 89 * ++ready / changes.length) });
+        return commit;
+      }));
+      if (disposed) {
+        for (const { sr } of changes) sr.dispose();
+        return;
+      }
+      for (const commit of commits) commit();
+      for (const { sr, next } of changes) if (next === 'surface') sr.releaseDetail();
+      activeLod = lod;
+      syncContextFacade(lod);
+      if (changes.length) options.onTilesChanged?.();
+    });
+    let setViewCenter;
+    if (selectWindow) {
+      const overview = city.spawnPoints?.overview ?? anchor;
+      focus = enu.wgs84ToLocal(overview.lon, overview.lat);
+      const distance = (overview.distanceM || 0) * Math.cos((overview.pitchDeg || 0) * RAD);
+      focus.x += distance * Math.sin((overview.headingDeg || 0) * RAD);
+      focus.z -= distance * Math.cos((overview.headingDeg || 0) * RAD);
+      await changeLod(activeLod);
+      // Coalesce camera movement while a slow request is outstanding. The
+      // next pass uses the latest focus and the most recently committed LOD.
+      let tracking = false;
+      setViewCenter = ({ x, z }) => {
+        if (disposed || Math.hypot(x - focus.x, z - focus.z) < 300) return;
+        focus = { x, z };
+        if (tracking) return;
+        tracking = true;
+        const refresh = async () => {
+          try {
+            let target;
+            do {
+              target = focus;
+              await changeLod();
+            } while (!disposed && target !== focus);
+          } catch (err) {
+            console.warn('Unable to refresh metropolitan tiles:', err);
+          } finally {
+            tracking = false;
+          }
+        };
+        return refresh();
+      };
+    } else {
+      syncContextFacade(activeLod);
+    }
+    for (let idx = 0; idx < allRegions.length; idx++) {
+      const sr = allRegions[idx];
+      if (!city && idx > 0) {
+        sr.group.position.y -= idx * 0.03;
+      }
+      metroGroup.add(sr.group);
+    }
+    onProgress({ stage: 'ready', label: '全域加载完成', percent: 100 });
+
+    const totalBuildings = city?.stats?.buildingsCount ??
+      subRegions.reduce((acc, r) => acc + (r.manifest?.stats?.buildingsCount || 0), 0);
+    const totalLandmarks = subRegions.reduce((acc, r) =>
+      acc + (r.landmarks.length || r.manifest.stats?.landmarksCount || 0), 0);
+    const metroManifest = {
+      ...(city || {
+        adcode: '330100',
+        name: '杭州市四区全域联载（西湖 · 上城 · 滨江 · 萧山）',
+        nameEn: 'Hangzhou 4-District Metropolis (Xihu · Shangcheng · Binjiang · Xiaoshan)',
+        spawnPoints: {
+          overview: { lon: 120.212, lat: 30.236, altM: 1250, headingDeg: 130, pitchDeg: -24 },
+        },
+      }),
+      schemaVersion: 'theworld.metro/v1',
+      id: options.clusterId || 'asia/china/zhejiang/hangzhou',
+      origin: anchor,
+      districts: subRegions.map((r) => r.id),
+      stats: {
+        ...city?.stats,
+        buildingsCount: totalBuildings,
+        landmarksCount: totalLandmarks,
+      },
+    };
+
+    return {
+      id: metroManifest.id,
+      isMetroCluster: true,
+      manifest: metroManifest,
+      subRegions,
+      contextTiles,
+      group: metroGroup,
+      layers: {
+        get roads() {
+          return allRegions[0]?.layers?.roads;
+        },
+        get terrainMid() {
+          return allRegions[0]?.layers?.terrainMid;
+        },
+        get terrainLow() {
+          return allRegions[0]?.layers?.terrainLow;
+        },
+      },
+      get landmarks() {
+        return subRegions.flatMap((sr) =>
+          (sr.landmarks || []).map((lm) => ({
+            ...lm,
+            regionId: sr.id,
+            districtName: sr.manifest?.name?.split('（')[0] || sr.id,
+            districtNameEn: sr.manifest?.nameEn?.split(/[,(]/)[0].trim(),
+          })),
+        );
+      },
+      get lod() {
+        return activeLod;
+      },
+      get lightMode() {
+        return subRegions[0]?.lightMode || 'asian_games';
+      },
+      wgs84ToLocal: enu.wgs84ToLocal,
+      localToWgs84: enu.localToWgs84,
+      setLod: changeLod,
+      setViewCenter,
+      applyTheme(theme) {
+        for (const sr of allRegions) sr.applyTheme(theme);
+      },
+      setLightMode(mode) {
+        for (const sr of allRegions) sr.setLightMode(mode);
+      },
+      bindMainCamera(mainCam) {
+        if (!mainCam) return;
+        mainCam.layers.enable(1);
+        if (sharedWaterRig?.mirror?.reflector?.getVirtualCamera) {
+          const vCam = sharedWaterRig.mirror.reflector.getVirtualCamera(mainCam);
+          vCam.layers.disable(1);
+        }
+      },
+      setSunLighting(sunDirVec, sunColorHex) {
+        if (sharedWaterRig) {
+          sharedWaterRig.uniforms.sunDir.value.copy(sunDirVec).normalize();
+          sharedWaterRig.uniforms.sunColor.value.setHex(sunColorHex);
+        }
+      },
+      setReflectorEnabled(enabled) {
+        if (sharedWaterRig?.mirror?.reflector) {
+          sharedWaterRig.mirror.reflector.resolutionScale = enabled ? 0.34 : city?.streaming ? 0.22 : 0.10;
+        }
+      },
+      countVisibleStats() {
+        let triangles = 0;
+        let drawCalls = 0;
+        metroGroup.traverseVisible((obj) => {
+          if (!obj.isMesh || !obj.geometry) return;
+          drawCalls++;
+          const idx = obj.geometry.index;
+          const pos = obj.geometry.attributes.position;
+          triangles += idx ? Math.floor(idx.count / 3) : pos ? Math.floor(pos.count / 3) : 0;
+        });
+        return { triangles, drawCalls };
+      },
+      update(dt, allowMotion = true) {
+        for (const sr of allRegions) sr.update(dt, allowMotion);
+      },
+      dispose() {
+        disposed = true;
+        contextFacade?.dispose();
+        for (const mat of pinnedMaterials || []) {
+          for (const tex of Object.values(mat)) if (tex?.isTexture) tex.dispose();
+          mat.dispose();
+        }
+        sharedWaterRig?.mirror?.dispose?.();
+        for (const sr of allRegions) sr.dispose();
       },
     };
   }

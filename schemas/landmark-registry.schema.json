@@ -32,7 +32,16 @@
           "description": { "type": "string" },
           "author": { "type": "string" },
           "generator": { "type": "string" },
-          "license": { "type": "string", "enum": ["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0"] }
+          "license": {
+            "type": "string",
+            "enum": [
+              "CC0-1.0",
+              "CC-BY-4.0",
+              "MIT",
+              "Apache-2.0",
+              "TheWorld-Reciprocal-1.0 (Non-Commercial Default / >=50%-City Commercial Grant)"
+            ]
+          }
         }
       }
     }

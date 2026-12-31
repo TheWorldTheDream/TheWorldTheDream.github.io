@@ -1,6 +1,8 @@
-# 开源数据来源与许可合规指南 (Data Sources & License Compliance)
+# 开源数据来源与双轨互惠许可合规指南 (Data Sources & Reciprocal License Compliance)
 
-TheWorld 致力于构建**全球开发者、游戏工作室与个人均可放心使用与二次分发**的公共三维地球资产。**所有向本仓库提交的数据与模型必须来源合法、许可明确、可溯源。**
+TheWorld 采用 **「非贡献者禁止商用（PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0） + 达标贡献者互惠商用（独立完成任意合格城市 ≥ 50% 解锁全球全库免版税商用）」** 的双轨许可模式（详见 [`LICENSE`](../LICENSE)、[`LICENSE-COMMERCIAL-RECIPROCITY.md`](../LICENSE-COMMERCIAL-RECIPROCITY.md) 与 [`CLA.md`](../CLA.md)）。
+
+为了确保每一位达标的共建者（`≥ 50%` 城市完成度）都能**毫无版权隐患地将全库用于商业游戏、数字孪生与仿真产品**，**所有向本仓库提交的上游数据源与模型必须 100% 来源洁净、不含任何第三方非商用（NC）传染污染。**
 
 ---
 
@@ -33,9 +35,9 @@ TheWorld 致力于构建**全球开发者、游戏工作室与个人均可放心
 
 ---
 
-## 3. 数据溯源强制要求 (`provenance` / `attribution`)
+## 3. 数据溯源与双轨分发要求 (`provenance` / `attribution`)
 
-每个行政区块的 `manifest.json` 与 `landmarks/registry.json` 必须包含完整 `attribution` 字段：
-- 列出所用的 OSM 截取时间、Overture Release 版本、Copernicus DEM 瓦片来源与许可证链接；
-- 每个 LoD3 精模必须注明 `author`、`license`（仅接受 `CC0-1.0`、`CC-BY-4.0`、`MIT`、`Apache-2.0`）以及制作工具（如 `Blender`、`Sculta`、`Procedural Python`）。
-- 自动化质检脚本 `pipeline/validate_region.mjs` 会拒绝缺少 `license` 或包含 `NC`（Non-Commercial）声明的提交。
+每个行政区块的 `manifest.json` 与 `landmarks/registry.json` 必须包含完整 `attribution` 字段与 `building/` SHA-256 溯源台账：
+- 列出所用的 OSM 截取时间（依据 ODbL 1.0 第 4.3 条声明为 Produced Work）、Copernicus / Terrarium DEM 来源与 ESA WorldCover 许可证链接；
+- 每个行政区必须满足 **`landmarksCount / buildingsCount >= 1.00%`**（每 100 栋建筑至少 1 座考证级 LoD3 地标精模）；
+- 贡献者提交资产入库遵循 [`CLA.md`](../CLA.md)，对外按 `TheWorld-Dual-Track (NonCommercial / Reciprocal-50Pct-City)` 双轨分发，并由 `npm run license:sync` 自动更新 [`COMMERCIAL_CONTRIBUTORS.json`](../COMMERCIAL_CONTRIBUTORS.json) 商用授权名录。

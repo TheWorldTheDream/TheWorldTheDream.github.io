@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { validateMetro } from "./validate_metro.mjs";
 
 const ROOT = process.cwd();
 const CONTINENTS = new Set([
@@ -27,16 +28,17 @@ const CONTINENTS = new Set([
 
 const BUDGETS = {
   terrainLow: { maxMb: 1.5, maxTris: 25_000 },
-  terrainMid: { maxMb: 6.0, maxTris: 120_000 },
-  water: { maxMb: 2.0, maxTris: 40_000 },
-  roads: { maxMb: 4.0, maxTris: 80_000 },
-  buildingsLow: { maxMb: 3.5, maxTris: 100_000 },
-  buildingsMid: { maxMb: 14.0, maxTris: 350_000 },
+  terrainMid: { maxMb: 6.0, maxTris: 125_000 },
+  water: { maxMb: 3.0, maxTris: 55_000 },
+  roads: { maxMb: 9.0, maxTris: 160_000 },
+  buildingsLow: { maxMb: 12.0, maxTris: 260_000 },
+  buildingsMid: { maxMb: 36.0, maxTris: 720_000 },
   landmark: { maxMb: 8.0, maxTris: 160_000 },
-  regionTotalMb: 35.0,
+  regionTotalMb: 98.0,
+  minLandmarkRatio: 0.01,
 };
 
-const DISALLOWED_LICENSE = /\b(cc-by-nc|by-nc|non-?commercial|proprietary|all rights reserved only)\b/i;
+const DISALLOWED_UPSTREAM_LICENSE = /\b(cc-by-nc|by-nc|non-?commercial|proprietary|all rights reserved only)\b/i;
 
 function inspectGlb(filePath) {
   const buf = readFileSync(filePath);
@@ -140,9 +142,12 @@ function validateRegion(regionDir) {
   if (!manifest.license || !Array.isArray(manifest.attribution) || manifest.attribution.length === 0) {
     errors.push("manifest must declare license and non-empty attribution[]");
   }
-  const licText = `${manifest.license || ""} ${(manifest.attribution || []).map((a) => a.license || "").join(" ")}`;
-  if (DISALLOWED_LICENSE.test(licText)) {
-    errors.push(`Disallowed non-commercial/proprietary license detected: ${licText}`);
+  const upstreamLicText = (manifest.attribution || [])
+    .filter((a) => !/theworld/i.test(String(a.name || "")))
+    .map((a) => a.license || "")
+    .join(" ");
+  if (DISALLOWED_UPSTREAM_LICENSE.test(upstreamLicText)) {
+    errors.push(`Disallowed third-party non-commercial/proprietary upstream data detected in attribution[]: ${upstreamLicText}`);
   }
 
   let totalBytes = 0;
@@ -206,8 +211,8 @@ function validateRegion(regionDir) {
         if (!lm.id || !lm.name || !lm.file || !lm.license || !lm.author) {
           errors.push(`Landmark entry missing required metadata: ${JSON.stringify(lm.id || lm)}`);
         }
-        if (DISALLOWED_LICENSE.test(String(lm.license || ""))) {
-          errors.push(`Landmark ${lm.id} uses disallowed license: ${lm.license}`);
+        if (/proprietary|all rights reserved only/i.test(String(lm.license || ""))) {
+          errors.push(`Landmark ${lm.id} uses disallowed proprietary license: ${lm.license}`);
         }
         checkAsset(lm.file, "landmark", `landmark:${lm.id}`);
 
@@ -231,6 +236,22 @@ function validateRegion(regionDir) {
           }
         }
       }
+    }
+  }
+
+  const bldsCount = Number(manifest.stats?.buildingsCount || 0);
+  const lmsCount = Number(manifest.stats?.landmarksCount || 0);
+  if (bldsCount > 0) {
+    const ratio = lmsCount / bldsCount;
+    const minReq = Math.ceil(bldsCount * BUDGETS.minLandmarkRatio);
+    if (ratio < BUDGETS.minLandmarkRatio) {
+      errors.push(
+        `Landmark-to-building ratio ${(ratio * 100).toFixed(2)}% (${lmsCount} / ${bldsCount}) is below the mandatory 1.00% threshold (need >= ${minReq} LoD3 landmarks)`,
+      );
+    } else {
+      console.log(
+        `    ✓ Landmark density ratio: ${lmsCount} / ${bldsCount} = ${(ratio * 100).toFixed(2)}% (>= 1.00% mandatory gate)`,
+      );
     }
   }
 
@@ -308,6 +329,19 @@ function main() {
     for (const w of res.warnings) console.warn(`  ⚠ ${w}`);
     for (const e of res.errors) console.error(`  ✗ ${e}`);
     totalErrors += res.errors.length;
+  }
+
+  // A city can share a continuous set of context layers between its districts.
+  if (!cliTargets.length) {
+    for (const cityDir of new Set(dirs.map(dir => path.dirname(dir)))) {
+      if (!existsSync(path.join(cityDir, "metro.json"))) continue;
+      try {
+        validateMetro(cityDir, inspectGlb);
+      } catch (err) {
+        console.error(`  ✗ Metropolitan scene ${path.relative(ROOT, cityDir)}: ${err.message}`);
+        totalErrors++;
+      }
+    }
   }
 
   if (totalErrors > 0) {

@@ -282,12 +282,25 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
                 except Exception:
                     existing_audit = {}
 
-            audit = ARCHITECTURAL_AUDITS.get(bid) or existing_audit or {
+            audit = lm.get("audit") or ARCHITECTURAL_AUDITS.get(bid) or existing_audit or {
                 "officialName": lm["name"],
                 "officialNameEn": lm.get("nameEn", lm["name"]),
+                "architect": lm.get("architect", "现代城市地标与公共建筑考证形制"),
+                "structuralHeightM": lm.get("structuralHeightM", lm.get("heightM", 0)),
                 "architecturalHeightM": lm.get("heightM", 0),
-                "keyFeaturesVerified": [lm.get("description") or f"Verified LoD3 landmark {lm['name']}"],
-                "nightLighting": {"supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"]},
+                "floors": lm.get("floors", max(1, int(round(float(lm.get("heightM", 18)) / 4.0)))),
+                "structuralSystem": lm.get("structuralSystem", "三维内凹窗框幕墙 + 实体竖向格栅/飞檐构件 + 街道级台阶门廊体系"),
+                "keyFeaturesVerified": lm.get("keyFeaturesVerified") or [
+                    lm.get("description") or f"基于 OpenStreetMap 实测基底坐标与朝向精雕 {lm['name']} LoD3 建筑体量与立面细部",
+                    "绑定全局共享 4 通道 PBR 材质库并具备昼夜四模式动态夜景灯效",
+                ],
+                "nightLighting": lm.get("nightLighting") or {
+                    "signature": "建筑天际线冠部轮廓灯 + 幕墙内透光感 + 首层门廊暖光照明",
+                    "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
+                },
+                "referenceSources": lm.get("referenceSources") or [
+                    f"OpenStreetMap WGS84 实测建筑轮廓与坐标 ({lm['lon']:.5f}E, {lm['lat']:.5f}N)",
+                ],
             }
 
             record = {
@@ -319,8 +332,8 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
                     "author": lm.get("author", "TheWorld Contributors"),
                     "generator": lm.get("generator", "pipeline"),
                     "skill": ".agent/skills/craft-landmark-lod3/SKILL.md",
-                    "license": lm.get("license", "CC-BY-4.0"),
-                    "commercialUseAllowed": True,
+                    "license": lm.get("license", "TheWorld-Reciprocal-1.0 (Non-Commercial Default / >=50%-City Commercial Grant)"),
+                    "commercialUsePolicy": "Unlocked upon completing >=50% of 1 Qualifying City (see LICENSE-COMMERCIAL-RECIPROCITY.md)",
                     "verifiedAt": now_iso,
                 },
             }

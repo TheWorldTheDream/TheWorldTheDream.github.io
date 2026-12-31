@@ -1,0 +1,305 @@
+{
+  "schemaVersion": "theworld.commercial-reciprocity-ledger/v1",
+  "licenseModel": "Public Non-Commercial (PolyForm-Noncommercial-1.0.0 + CC-BY-NC-SA-4.0) / Reciprocal Contributor Commercial Grant (>=50% of 1 Qualifying City unlocks Worldwide Commercial Use)",
+  "licenseDoc": "LICENSE-COMMERCIAL-RECIPROCITY.md",
+  "claDoc": "CLA.md",
+  "updatedAt": "2026-12-31T14:35:05.940Z",
+  "authorizedCommercialEntities": [
+    {
+      "contributor": "@TheWorldTheDream",
+      "role": "Founding Project Steward",
+      "commercialStatus": "unlocked",
+      "grantType": "steward-and-builder",
+      "qualifyingCities": [],
+      "totalDistrictsBuilt": 5,
+      "totalBuildingsBuilt": 19913,
+      "totalLandmarksBuilt": 227
+    },
+    {
+      "contributor": "TheWorld contributors (Codex)",
+      "role": "Community City Builder",
+      "commercialStatus": "pending-50pct-threshold",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [],
+      "totalDistrictsBuilt": 1,
+      "totalBuildingsBuilt": 438,
+      "totalLandmarksBuilt": 5
+    },
+    {
+      "contributor": "TheWorld Contributors (Codex)",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/chongqing/chongqing",
+        "asia/china/shanghai/shanghai"
+      ],
+      "totalDistrictsBuilt": 14,
+      "totalBuildingsBuilt": 3184,
+      "totalLandmarksBuilt": 43
+    }
+  ],
+  "cityCompletionAudits": [
+    {
+      "cityId": "asia/china/chongqing/chongqing",
+      "name": "重庆市（中心城区）",
+      "nameEn": "Chongqing Central Metropolis, China",
+      "adcode": "500100",
+      "totalDistricts": 9,
+      "totalBuildingsBaseline": 92000,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld contributors (Codex)",
+          "completedDistricts": 1,
+          "totalCityDistricts": 9,
+          "districtCompletionPct": 11.11,
+          "completedBuildings": 438,
+          "cityBuildingsBaseline": 92000,
+          "buildingCompletionPct": 0.48,
+          "completedLandmarks": 5,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "asia/china/chongqing/chongqing/banan",
+              "name": "重庆市巴南区（鱼洞 · 华熙LIVE与长江滨岸）",
+              "adcode": "500113",
+              "buildingsCount": 438,
+              "landmarksCount": 5,
+              "landmarkRatioPct": 1.14
+            }
+          ]
+        },
+        {
+          "contributor": "TheWorld Contributors (Codex)",
+          "completedDistricts": 6,
+          "totalCityDistricts": 9,
+          "districtCompletionPct": 66.67,
+          "completedBuildings": 1172,
+          "cityBuildingsBaseline": 92000,
+          "buildingCompletionPct": 1.27,
+          "completedLandmarks": 19,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/chongqing/chongqing/beibei",
+              "name": "重庆市北碚区（西南大学北区 · 嘉陵江岸）",
+              "adcode": "500109",
+              "buildingsCount": 284,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.06
+            },
+            {
+              "id": "asia/china/chongqing/chongqing/dadukou",
+              "name": "重庆市大渡口区（重钢工业遗址 · 长江崖岸）",
+              "adcode": "500104",
+              "buildingsCount": 380,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 1.05
+            },
+            {
+              "id": "asia/china/chongqing/chongqing/liangjiang",
+              "name": "重庆市两江新区（江北嘴 · 两江交汇）",
+              "adcode": "500157",
+              "buildingsCount": 109,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 2.75
+            },
+            {
+              "id": "asia/china/chongqing/chongqing/nanan",
+              "name": "重庆市南岸区（南滨路 · 龙门浩）",
+              "adcode": "500108",
+              "buildingsCount": 86,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 3.49
+            },
+            {
+              "id": "asia/china/chongqing/chongqing/shapingba",
+              "name": "重庆市沙坪坝区（磁器口 · 嘉陵江岸）",
+              "adcode": "500106",
+              "buildingsCount": 28,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 10.71
+            },
+            {
+              "id": "asia/china/chongqing/chongqing/yuzhong",
+              "name": "重庆市渝中区（朝天门 · 洪崖洞 · 两江交汇）",
+              "adcode": "500103",
+              "buildingsCount": 285,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.05
+            }
+          ]
+        },
+        {
+          "contributor": "@TheWorldTheDream",
+          "completedDistricts": 1,
+          "totalCityDistricts": 9,
+          "districtCompletionPct": 11.11,
+          "completedBuildings": 333,
+          "cityBuildingsBaseline": 92000,
+          "buildingCompletionPct": 0.36,
+          "completedLandmarks": 4,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "asia/china/chongqing/chongqing/jiulongpo",
+              "name": "重庆市九龙坡区（黄桷坪 · 长江岸）",
+              "adcode": "500107",
+              "buildingsCount": 333,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/shanghai/shanghai",
+      "name": "上海市",
+      "nameEn": "Shanghai, China",
+      "adcode": "310100",
+      "totalDistricts": 16,
+      "totalBuildingsBaseline": 185000,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Contributors (Codex)",
+          "completedDistricts": 8,
+          "totalCityDistricts": 16,
+          "districtCompletionPct": 50,
+          "completedBuildings": 2012,
+          "cityBuildingsBaseline": 185000,
+          "buildingCompletionPct": 1.09,
+          "completedLandmarks": 24,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/shanghai/shanghai/changning",
+              "name": "上海市长宁区（中山公园 · 苏州河）",
+              "adcode": "310105",
+              "buildingsCount": 270,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.11
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/hongkou",
+              "name": "上海市虹口区（北外滩 · 苏州河口）",
+              "adcode": "310109",
+              "buildingsCount": 280,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.07
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/huangpu",
+              "name": "上海市黄浦区（外滩 · 苏州河口）",
+              "adcode": "310101",
+              "buildingsCount": 228,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.32
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/jingan",
+              "name": "上海市静安区（静安寺 · 南京西路）",
+              "adcode": "310106",
+              "buildingsCount": 207,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.45
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/pudong",
+              "name": "上海市浦东新区（陆家嘴 · 黄浦江岸）",
+              "adcode": "310115",
+              "buildingsCount": 290,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.03
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/putuo",
+              "name": "上海市普陀区（苏州河 · 莫干山路 · 梦清园）",
+              "adcode": "310107",
+              "buildingsCount": 235,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.28
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/xuhui",
+              "name": "上海市徐汇区（徐汇滨江 · 西岸美术馆大道）",
+              "adcode": "310104",
+              "buildingsCount": 287,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.05
+            },
+            {
+              "id": "asia/china/shanghai/shanghai/yangpu",
+              "name": "上海市杨浦区（杨树浦 · 百年工业滨江）",
+              "adcode": "310110",
+              "buildingsCount": 215,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/zhejiang/hangzhou",
+      "name": "杭州市",
+      "nameEn": "Hangzhou, Zhejiang, China",
+      "adcode": "330100",
+      "totalDistricts": 10,
+      "totalBuildingsBaseline": 56347,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "@TheWorldTheDream",
+          "completedDistricts": 4,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 40,
+          "completedBuildings": 19580,
+          "cityBuildingsBaseline": 56347,
+          "buildingCompletionPct": 34.75,
+          "completedLandmarks": 223,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "asia/china/zhejiang/hangzhou/binjiang",
+              "name": "杭州市滨江区（国际滨 · 互联网小镇 · 白马湖）",
+              "adcode": "330108",
+              "buildingsCount": 4110,
+              "landmarksCount": 48,
+              "landmarkRatioPct": 1.17
+            },
+            {
+              "id": "asia/china/zhejiang/hangzhou/shangcheng",
+              "name": "杭州市上城区（钱江新城 · 湖滨吴山 · 杭州东站）",
+              "adcode": "330102",
+              "buildingsCount": 6541,
+              "landmarksCount": 72,
+              "landmarkRatioPct": 1.1
+            },
+            {
+              "id": "asia/china/zhejiang/hangzhou/xiaoshan",
+              "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
+              "adcode": "330109",
+              "buildingsCount": 2096,
+              "landmarksCount": 25,
+              "landmarkRatioPct": 1.19
+            },
+            {
+              "id": "asia/china/zhejiang/hangzhou/xihu",
+              "name": "杭州市西湖区（西湖十景 · 灵隐群山 · 浙大黄龙 · 西溪）",
+              "adcode": "330106",
+              "buildingsCount": 6833,
+              "landmarksCount": 78,
+              "landmarkRatioPct": 1.14
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

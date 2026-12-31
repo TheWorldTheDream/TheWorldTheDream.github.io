@@ -1,6 +1,6 @@
 # 参与共建 TheWorld（人类开发者 & AI Agent 协作指南）
 
-> **众人拾柴火焰高！** 靠一个人或一台机器把全世界每一座城市的 3D 精模建完是不现实的；但如果每个人、每个 AI Agent 都认领自己熟悉的 **1 个行政区** 或 **1 座地标建筑**，我们就能共同拼出一座免费、开放、开箱即用的 Web 3D 地球！
+> **众人拾柴火焰高 · 献半城，享全库！** 靠一个人或一台机器把全世界每一座城市的 3D 精模建完是不现实的；TheWorld 采用 **「非贡献者禁止商用 + 独立点亮任意一座合格城市 ≥ 50% 即解锁全球全库终身免版税商用权」** 的双轨互惠协议（详见 [`LICENSE-COMMERCIAL-RECIPROCITY.md`](./LICENSE-COMMERCIAL-RECIPROCITY.md) 与 [`CLA.md`](./CLA.md)）。无论你是独立开发者、游戏工作室还是数字孪生团队，只需用 AI Agent 点亮半座城，即可合法商用全世界的共建三维城市！
 
 ---
 
@@ -38,7 +38,8 @@
 ---
 
 ## 提交前必检清单
-- [ ] 已运行 `npm run catalog:sync` 更新目录索引
+- [ ] 已阅读并同意 [`CLA.md`](./CLA.md)（加入 TheWorld 双轨互惠商用授权池）
+- [ ] 每个提交的行政区均满足 **`LoD3 地标数 / 总建筑数 ≥ 1.00%`** 硬指标，且已运行 `npm run provenance:sync && npm run catalog:sync && npm run license:sync`
 - [ ] 已运行 `npm run validate` 且全部检查 **0 Error**
-- [ ] 确认无 `CC BY-NC` 非商用数据、无涉密测绘数据、无未授权抓取的商业地图网格
+- [ ] 确认未混入第三方 `CC BY-NC` 非商用数据集、无涉密测绘数据、无未授权抓取的商业地图网格
 - [ ] 在 PR 描述中附上本地浏览器打开 `viewer.html` 的 3D 实拍截图

@@ -997,14 +997,67 @@ h2 {
   z-index: 4;
 }
 
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
 .landmark-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.34rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.36rem;
+  max-inline-size: min(100%, 64vw);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 211, 252, 0.45) transparent;
+  padding-block: 0.14rem;
   pointer-events: auto;
+  --fade-size: 2.6rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  scroll-padding-inline: var(--fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: reveal-fade-start linear both, hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  transition: --fade-start 0.2s, --fade-end 0.2s;
+}
+
+.landmark-bar.more-start {
+  --fade-start: var(--fade-size);
+}
+
+.landmark-bar.more-end {
+  --fade-end: var(--fade-size);
 }
 
 .landmark-chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -1117,6 +1170,26 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: 1rem;
+}
+
+.landmarks-more-disclosure {
+  margin-block-start: 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  padding: 0.9rem 1.15rem;
+}
+
+.landmarks-more-disclosure > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+  padding-block: 0.25rem;
+  user-select: none;
+}
+
+.landmarks-more-disclosure[open] > summary {
+  margin-block-end: 1rem;
 }
 
 .card {

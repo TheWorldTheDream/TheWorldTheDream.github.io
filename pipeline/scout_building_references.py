@@ -160,10 +160,9 @@ def infer_canonical_style_from_cues(name: str, btype: str, amenity: str, tourism
     nm = (name or "").strip()
     bt = (btype or "yes").lower()
     am = (amenity or "").lower()
-    tr = (tourism or "").lower()
 
     # 1. Traditional Jiangnan / Temple / Ancient Town / Xianghu Lakeside Cultural Buildings
-    if any(k in nm for k in ("古寺", "古城", "寺", "庙", "祠", "阁", "亭", "山庄", "遗址", "水博")) or tr == "attraction":
+    if any(k in nm for k in ("古寺", "古城", "寺", "庙", "祠", "阁", "亭", "山庄", "遗址", "水博", "陈桂春住宅")) and height_m < 45:
         return {
             "archetype": "jiangnan_heritage",
             "facadeMaterial": "mat_facade_jiangnan_whitewall",
@@ -173,7 +172,7 @@ def infer_canonical_style_from_cues(name: str, btype: str, amenity: str, tourism
         }
 
     # 2. Stadiums, Arenas, Museums, High-Speed Rail Hubs & Large Civic Halls
-    if any(k in nm for k in ("体育", "游泳馆", "博物馆", "大剧院", "剧院", "会展", "博览", "杭州南", "汽车总站")):
+    if any(k in nm for k in ("体育", "游泳馆", "博物馆", "水族馆", "美术馆", "会议中心", "图书馆", "大剧院", "剧院", "会展", "博览", "杭州南", "汽车总站")):
         return {
             "archetype": "civic_arena_hub",
             "facadeMaterial": "mat_glass_curtain_teal",
@@ -183,7 +182,7 @@ def infer_canonical_style_from_cues(name: str, btype: str, amenity: str, tourism
         }
 
     # 3. Tech Parks, AI/Robotics Institutes & Digital Campuses
-    if any(k in nm for k in ("信息港", "研究院", "科创", "科技", "软件", "数字", "智能")):
+    if any(k in nm for k in ("信息港", "信息大楼", "支付宝", "富士康", "研究院", "科创", "科技", "软件", "数字", "智能")):
         return {
             "archetype": "tech_headquarters",
             "facadeMaterial": "mat_glass_curtain_charcoal",
@@ -203,7 +202,7 @@ def infer_canonical_style_from_cues(name: str, btype: str, amenity: str, tourism
         }
 
     # 5. Schools, Universities, Colleges & Hospitals
-    if bt in ("school", "university", "college", "hospital") or am in ("school", "university", "hospital") or any(
+    if bt in ("school", "kindergarten", "university", "college", "hospital") or am in ("school", "university", "hospital") or any(
         k in nm for k in ("中学", "小学", "学校", "大学", "学院", "校区", "医院", "卫生")
     ):
         return {
@@ -227,7 +226,7 @@ def infer_canonical_style_from_cues(name: str, btype: str, amenity: str, tourism
         }
 
     # 7. Shopping Malls & Commercial Plazas
-    if bt in ("retail", "mall", "supermarket") or any(k in nm for k in ("万象汇", "印象城", "宝龙", "银泰", "广场", "商城")):
+    if bt in ("retail", "mall", "supermarket") or any(k in nm for k in ("万象汇", "购物中心", "商场", "MALL", "印象城", "宝龙", "银泰", "广场", "商城")):
         return {
             "archetype": "commercial_mall",
             "facadeMaterial": "mat_facade_office_stone",
@@ -274,6 +273,8 @@ def main() -> None:
     manifest = json.loads((region_dir / "manifest.json").read_text(encoding="utf-8"))
     bounds = manifest["bounds"]
 
+    review_path = ref_dir / "reviewed.json"
+    review = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {}
     # 1. Scout landmarks + online Wikimedia Commons / Street-View vantages
     reg_path = region_dir / "landmarks" / "registry.json"
     scouted_landmarks: List[dict] = []
@@ -282,7 +283,12 @@ def main() -> None:
         for lm in reg.get("landmarks", []):
             lon, lat = float(lm["lon"]), float(lm["lat"])
             q_str = f"{lm['name']} {lm.get('nameEn', '')}".strip()
-            photos = search_wikimedia_commons(lon, lat, q_str, radius_m=1500, limit=4) if args.online else []
+            views = review.get("landmarkViews", {}).get(lm["id"])
+            if views:
+                # Keep reviewed photos instead of unvetted proximity search results.
+                photos = [review["photos"][view] for view in views]
+            else:
+                photos = search_wikimedia_commons(lon, lat, q_str, radius_m=1500, limit=4) if args.online else []
             sv = build_streetview_vantages(lon, lat)
             scouted_landmarks.append(
                 {
@@ -327,15 +333,24 @@ def main() -> None:
             except ValueError:
                 h_val = 0.0
 
-            if nm or bt != "yes" or am or tr or h_val >= 80.0:
+            verified = review.get("overrides", {}).get(raw_id)
+            if verified or nm or bt != "yes" or am or tr or h_val >= 80.0:
                 style = infer_canonical_style_from_cues(nm, bt, am, tr, h_val, clat)
+                # A bank name indicates a use, not necessarily a gold finish.
+                if style["archetype"] == "financial_gold_tower" and review.get("financialGlass"):
+                    style.update(archetype="modern_curtain_tower", facadeMaterial=review["financialGlass"],
+                                 roofMaterial="mat_metal_anodized_silver",
+                                 rationale="District skyline palette inferred from river and aerial views.")
+                if verified:
+                    style = {**verified, "rationale": review["photos"][verified["reference"]]["observation"]}
                 overrides[raw_id] = {
                     "osmId": raw_id,
                     "name": nm,
                     **style,
                 }
-                arch = style["archetype"]
-                archetype_counts[arch] = archetype_counts.get(arch, 0) + 1
+    for style in overrides.values():
+        arch = style["archetype"]
+        archetype_counts[arch] = archetype_counts.get(arch, 0) + 1
 
     overrides_payload = {
         "schemaVersion": "theworld.building-style-overrides/v1",
@@ -361,7 +376,7 @@ def main() -> None:
         json.dumps(scout_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(
-        f"✓ Wrote {ref_dir / 'style-overrides.json'} ({len(overrides)} verified building style mappings across {len(archetype_counts)} archetypes)"
+        f"✓ Wrote {ref_dir / 'style-overrides.json'} ({len(overrides)} building style mappings across {len(archetype_counts)} archetypes)"
     )
 
 

@@ -144,7 +144,7 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     const reflSun = reflect(sunDirUniform.negate(), waveN);
     const specTight = pow(max(dot(viewDir, reflSun), 0.0), 240.0).mul(3.2);
     const specBroad = pow(max(dot(viewDir, reflSun), 0.0), 36.0).mul(0.26);
-    const sunGlitter = sunColorUniform.mul(specTight.add(specBroad));
+    const sunGlitter = sunColorUniform.mul(specTight.add(specBroad)).mul(options.glintGain ?? 1);
 
     // Boost reflected city lights at night for shimmering riverfront neon trails
     const reflRgb = mirror.rgb.mul(float(0.96).add(nightGlowUniform.mul(0.45)));
@@ -169,7 +169,7 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
 }
 
 /* ==================== 3. World-Space Multi-Biome Terrain Detail Shader ==================== */
-export function createDetailedTerrainMaterial(THREE) {
+export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
   const nightBounceUniform = uniform(0.0);
 
   const mat = new THREE.MeshStandardNodeMaterial({
@@ -214,14 +214,14 @@ export function createDetailedTerrainMaterial(THREE) {
 
     const combined = mix(urbanNatural, hillDetailed, hillMask);
 
-    // Wet shoreline darkening along river & lake banks (y < 5.2m)
-    const wetShore = float(1.0).sub(smoothstep(float(3.9), float(5.4), altY));
+    // Wet shoreline darkening relative to the local river stage.
+    const wetShore = float(1.0).sub(smoothstep(float(waterLevelM - 0.25), float(waterLevelM + 1.25), altY));
     return combined.mul(float(1.0).sub(wetShore.mul(0.38)));
   })();
 
   // Wet banks & smooth plazas reflect subtle skylight; park lawns & forests stay matte
   mat.roughnessNode = Fn(() => {
-    const wetShore = float(1.0).sub(smoothstep(float(3.9), float(5.4), altY));
+    const wetShore = float(1.0).sub(smoothstep(float(waterLevelM - 0.25), float(waterLevelM + 1.25), altY));
     const baseRough = mix(float(0.82).sub(detailNoise.mul(0.10)), float(0.94), hillMask);
     return clamp(baseRough.sub(wetShore.mul(0.48)).add(fineGrain.sub(0.5).mul(0.06)), 0.18, 0.98);
   })();

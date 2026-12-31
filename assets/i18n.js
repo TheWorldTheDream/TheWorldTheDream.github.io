@@ -59,10 +59,13 @@ export const DICT = {
     demoDriveTitle: '跨江疾驰 · 汇入车流',
     demoDriveDesc: '驾驶流光跑车驶上 1,680 米双层跨江大桥高速甲板，在暮色与霓虹间畅享开放世界驾驶。',
 
-    cityRotatorLabel: '城市样板轮换槽：',
-    citySlotActive: '● 首发样板 · 江岸新城与山水古桥',
-    citySlotNext1: '◎ 共建席位 · 长江两江交汇',
-    citySlotNext2: '◎ 共建席位 · 滨海摩天海湾',
+    cityRotatorLabel: '城市地图：',
+    citySlotActive: '● 首发都会 · 杭州四区全域（西湖·上城·滨江·萧山）↗',
+    shanghaiMetro: '★ 上海中心城区 · {districts} 区连片 · {landmarks} 座地标',
+    chongqingMetro: '★ 重庆两江四岸 · {districts} 区连片 · {landmarks} 座地标',
+    moreLandmarks: '展开其余 {remaining} 座 LoD3 地标（共 {total} 座）',
+    citySlotNext1: '● 重庆八区连片 · 长江嘉陵江 ↗',
+    citySlotNext2: '● 上海八区连片 · 黄浦江苏州河 ↗',
 
     stageHeaderLeft: 'LIVE STAGE // FEATURED RIVERFRONT METROPOLIS SECTOR [SUBMODULE]',
     stageHeaderRight: 'WEBGPU BUNDLE + INSTANCING · 3/4 GOLDEN SKY · GTAO · HDR BLOOM · PLANAR REFLECTION',
@@ -71,7 +74,7 @@ export const DICT = {
     modeWalk: '街头漫步',
     modeCruise: '江轮观景',
     modeDrone: '低空穿越',
-    modeDrive: '跨江驾车',
+    modeDrive: '城市驾车',
     autoTourLabel: '自动巡演',
     lodLow: '远景 LoD1',
     lodMid: '街区 LoD2',
@@ -183,17 +186,24 @@ export const DICT = {
     step3Desc: '确定性几何管线数秒生成无缝山水与多元街区，将宝贵算力专注于雕琢代表一城气韵的核心地标。',
     step4Tag: '第四步 // 质检合入版图',
     step4Title: '通过自动化门禁，汇入全球开源版图',
-    step4Desc: '自动同步 building/ SHA-256 溯源台账并通过 npm run validate 校验，以 Submodule 挂载至 TheWorldTheDream！',
+    step4Desc: '自动同步 building/ SHA-256 溯源台账并通过 npm run validate（含 ≥1% 地标率），以 Submodule 挂载至 TheWorldTheDream！',
+    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库',
+    recipTitle: '非贡献者禁止商用 · 独立点亮任意一城 ≥ 50%，解锁全球全库免版税商用权',
+    recipDesc:
+      '为激励全球开发者与工作室投入算力共建、杜绝商业白嫖：未参与贡献者仅限个人浏览、科研与非商业使用；任何个人或企业只需独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）50% 以上的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得 TheWorld 全球所有城市的终身免版税商用授权！',
+    recipDocBtn: '阅读「献半城享全库」商用协议 →',
+    recipClaBtn: '贡献者协议 (CLA)',
+    recipLedgerBtn: '商用授权实时台账 JSON',
 
     regionsEyebrow: 'GLOBAL SECTOR DIRECTORY · 城市联邦与开放认领席位',
     regionsTitle: '已点亮区块与开放认领榜',
     regionsLead:
       '杭州区块已整体封装为独立 Git Submodule 率先点亮；欢迎认领长江沿岸、海湾都会或你的家乡区县，一键复制指令即可交由 AI Agent 开启共建。',
-    statusReady: '● 已点亮 · SUBMODULE',
+    statusReady: '● 已点亮',
     statusBounty: '◎ 虚位以待 · 开放认领',
     openSandbox: '全屏进入 3D 世界',
     copyClaimPrompt: '复制 Agent 认领指令',
-    regionReadyDesc: '已挂载独立城市子仓：含 28km 无缝江山地形、路网动态车流、{buildings} 栋多元街区建筑、{landmarks} 座地标及溯源档案。',
+    regionReadyDesc: '含地形、水系、路网、{buildings} 栋街区建筑和 {landmarks} 座地标，附建筑溯源档案。',
     regionBountyDesc: '虚位以待！点击复制专属 AI Agent 任务指令，自动采风实景建筑风貌并以 Git Submodule 点亮该区块。',
 
     contribEyebrow: '7 BUILT-IN AGENT SKILLS · 开箱即用的智能体技能包',
@@ -208,7 +218,8 @@ export const DICT = {
     sk5Desc: '执行二进制完整性、面数预算、SHA-256 溯源一致性与开放商用许可硬门禁校验。',
     sk6Desc: '基于 theworld-three.mjs 快速搭建开放世界漫游、江轮观景、无人机仿真或 WebXR 应用。',
 
-    footerLicense: '引擎与 SDK 遵循 MIT 许可 · 22 套通用 PBR 材质遵循 CC0 · 三维地理与建筑资产遵循 ODbL 1.0 / CC BY 4.0 开放商用许可',
+    footerLicense:
+      '双轨互惠许可：非贡献者严禁商用（PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0） · 独立贡献任意一城 ≥50%（每区 LoD3≥1%）即享全球全库免版税商用权',
     footerCredits: '开源致谢：© OpenStreetMap 贡献者 · Copernicus DEM · ESA WorldCover · Wikimedia Commons · GitHub @TheWorldTheDream',
   },
 
@@ -266,10 +277,13 @@ export const DICT = {
     demoDriveTitle: 'Bridge Drive · Golden-Hour Cruise',
     demoDriveDesc: 'Pilot a clearcoat sports coupe across the 1,680m double-deck cross-river bridge alongside flowing autonomous traffic.',
 
-    cityRotatorLabel: 'Featured City Showcase Slot:',
-    citySlotActive: '● Slot #01 · Riverfront Metropolis & Heritage Lake',
-    citySlotNext1: '◎ Open Slot · Yangtze Two-Rivers Confluence',
-    citySlotNext2: '◎ Open Slot · Harbor Skyline Bay',
+    cityRotatorLabel: 'City maps:',
+    citySlotActive: '● Live Metropolis · Hangzhou 4 Districts (Xihu·Shangcheng·Binjiang·Xiaoshan) ↗',
+    shanghaiMetro: '★ Shanghai · {districts} districts · {landmarks} LoD3',
+    chongqingMetro: '★ Chongqing · {districts} districts · {landmarks} LoD3',
+    moreLandmarks: 'Show {remaining} more LoD3 landmarks ({total} total)',
+    citySlotNext1: '● Chongqing · 8 connected districts ↗',
+    citySlotNext2: '● Shanghai · 8 connected districts ↗',
 
     stageHeaderLeft: 'LIVE STAGE // FEATURED RIVERFRONT METROPOLIS SECTOR [SUBMODULE]',
     stageHeaderRight: 'WEBGPU BUNDLE + INSTANCING · 3/4 GOLDEN SKY · GTAO · HDR BLOOM · PLANAR REFLECTION',
@@ -278,7 +292,7 @@ export const DICT = {
     modeWalk: 'Street Walk',
     modeCruise: 'River Cruise',
     modeDrone: 'FPV Drone',
-    modeDrive: 'Bridge Drive',
+    modeDrive: 'Drive',
     autoTourLabel: 'Auto-Demo',
     lodLow: 'Horizon LoD1',
     lodMid: 'Blocks LoD2',
@@ -390,17 +404,24 @@ export const DICT = {
     step3Desc: 'Compile seamless 28km terrain, waterways, and blocks in seconds; focus tokens on iconic landmarks.',
     step4Tag: 'STEP 04 // VALIDATE & FEDERATE',
     step4Title: 'Pass SHA-256 QA & Mount as Git Submodule',
-    step4Desc: 'Sync <region>/building/ provenance, pass npm run validate, and federate into TheWorldTheDream!',
+    step4Desc: 'Sync <region>/building/ provenance, pass npm run validate (≥1% LoD3 ratio), and federate into TheWorldTheDream!',
+    recipBadge: 'RECIPROCAL COMMERCIAL LICENSE · HALF-A-CITY UNLOCKS THE WORLD',
+    recipTitle: 'Non-Commercial for Non-Contributors · Build ≥50% of 1 City to Unlock Global Commercial Rights',
+    recipDesc:
+      'To reward builders and prevent commercial free-riding: non-contributors are restricted to non-commercial use (PolyForm Noncommercial + CC BY-NC-SA). Any studio or developer that independently completes ≥50% of a Qualifying City (≥10,000 buildings, with ≥1% LoD3 landmarks per district) unlocks royalty-free commercial rights across ALL cities worldwide!',
+    recipDocBtn: 'Read Reciprocal Commercial License →',
+    recipClaBtn: 'Contributor CLA',
+    recipLedgerBtn: 'Live Commercial Ledger JSON',
 
     regionsEyebrow: 'GLOBAL SECTOR DIRECTORY · SUBMODULE FEDERATION',
     regionsTitle: 'Live City Submodules & Open Claim Slots',
     regionsLead:
       'Hangzhou is live as an independent Git Submodule; claim a Yangtze river port, harbor metropolis, or your hometown district with one click.',
-    statusReady: '● LIVE · SUBMODULE',
+    statusReady: '● LIVE',
     statusBounty: '◎ OPEN SLOT',
     openSandbox: 'Launch Fullscreen 3D',
     copyClaimPrompt: 'Copy Agent Claim Prompt',
-    regionReadyDesc: 'Mounted via Git Submodule: 28km seamless river terrain, live road traffic, {buildings} diverse buildings, {landmarks} icons & provenance.',
+    regionReadyDesc: 'Terrain, waterways, roads, {buildings} buildings and {landmarks} landmarks with provenance records.',
     regionBountyDesc: 'Open city slot! Copy the tailored AI Agent prompt below to scout architectural styles and ship this sector as a Git Submodule.',
 
     contribEyebrow: '7 BUILT-IN AGENT SKILLS · `.AGENT/SKILLS/`',
@@ -415,7 +436,8 @@ export const DICT = {
     sk5Desc: 'Enforce binary GLB integrity, triangle budgets, SHA-256 provenance, and open commercial licenses.',
     sk6Desc: 'Build GTA-style street roamers, river cruise tours, FPV drone sims, or WebXR apps.',
 
-    footerLicense: 'Code & SDKs under MIT · 22 Universal PBR Sets under CC0 · 3D Geo & Building Assets under ODbL 1.0 / CC BY 4.0',
+    footerLicense:
+      'Dual-Track License: Non-Commercial Only for Non-Contributors (PolyForm Noncommercial 1.0.0 + CC BY-NC-SA 4.0) · Build ≥50% of 1 City (≥1% LoD3/district) for Royalty-Free Global Commercial Use',
     footerCredits: 'Credits: © OpenStreetMap contributors · Copernicus DEM · ESA WorldCover · Wikimedia Commons · GitHub @TheWorldTheDream',
   },
 };

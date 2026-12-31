@@ -199,9 +199,9 @@
           </p>
           <div class="city-rotator-bar" aria-label="Multi-city showcase slots">
             <span class="city-rotator-lbl" data-i18n="cityRotatorLabel">城市样板轮换槽：</span>
-            <span class="city-slot active" data-i18n="citySlotActive">● 首发样板 · 江岸新城与山水古桥</span>
-            <a class="city-slot" href="#regions" data-i18n="citySlotNext1">◎ 共建席位 · 长江两江交汇</a>
-            <a class="city-slot" href="#regions" data-i18n="citySlotNext2">◎ 共建席位 · 滨海摩天海湾</a>
+            <a class="city-slot active" href="./viewer.html?region=asia/china/zhejiang/hangzhou&lod=high&theme=dusk" data-i18n="citySlotActive">● 首发都会 · 杭州四区全域（西湖·上城·滨江·萧山）↗</a>
+            <a class="city-slot" href="./viewer.html?region=asia/china/chongqing/chongqing&lod=high&theme=dusk" data-i18n="citySlotNext1">● 重庆八区连片 · 长江嘉陵江 ↗</a>
+            <a class="city-slot" href="./viewer.html?region=asia/china/shanghai/shanghai&lod=high&theme=dusk" data-i18n="citySlotNext2">● 上海八区连片 · 黄浦江苏州河 ↗</a>
           </div>
         </div>
 
@@ -659,6 +659,22 @@ Create a new city submodule for our target riverfront district: run `pipeline/sc
                 </div>
               </div>
             </div>
+
+            <article class="card provenance-banner hud-reticle-sm" style="margin-block-start:1rem;padding:1rem 1.15rem">
+              <header class="card-top">
+                <span class="badge gold" data-i18n="recipBadge">RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库</span>
+                <span class="meta-row">Non-Contributors: Non-Commercial · ≥50% of 1 City: Global Commercial Unlock</span>
+              </header>
+              <h3 data-i18n="recipTitle">非贡献者禁止商用 · 独立点亮任意一城 ≥ 50%，解锁全球全库免版税商用权</h3>
+              <p data-i18n="recipDesc" style="margin:0;font-size:0.86rem;color:#b5cae3">
+                为激励全球开发者与工作室投入算力共建、杜绝商业白嫖：未参与贡献者仅限个人浏览、科研与非商业使用；任何个人或企业只需独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）50% 以上的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得 TheWorld 全球所有城市的终身免版税商用授权！
+              </p>
+              <footer class="hero-actions" style="margin-block-start:0.35rem">
+                <a class="btn btn-gold" href="./LICENSE-COMMERCIAL-RECIPROCITY.md" data-i18n="recipDocBtn">阅读「献半城享全库」商用协议 →</a>
+                <a class="btn" href="./CLA.md" data-i18n="recipClaBtn">贡献者协议 (CLA)</a>
+                <a class="btn" href="./COMMERCIAL_CONTRIBUTORS.json" data-i18n="recipLedgerBtn">商用授权实时台账 JSON</a>
+              </footer>
+            </article>
           </div>
         </div>
       </section>
@@ -710,6 +726,22 @@ Create a new city submodule for our target riverfront district: run `pipeline/sc
                 <p data-i18n="step4Desc">自动同步 building/ SHA-256 溯源台账并通过 npm run validate 校验，以 Submodule 挂载至 TheWorldTheDream！</p>
               </div>
             </div>
+
+            <article class="card provenance-banner hud-reticle-sm" style="margin-block-start:1rem;padding:1rem 1.15rem">
+              <header class="card-top">
+                <span class="badge gold" data-i18n="recipBadge">RECIPROCAL COMMERCIAL LICENSE · 献半城，享全库</span>
+                <span class="meta-row">Non-Contributors: Non-Commercial · ≥50% of 1 City: Global Commercial Unlock</span>
+              </header>
+              <h3 data-i18n="recipTitle">非贡献者禁止商用 · 独立点亮任意一城 ≥ 50%，解锁全球全库免版税商用权</h3>
+              <p data-i18n="recipDesc" style="margin:0;font-size:0.86rem;color:#b5cae3">
+                为激励全球开发者与工作室投入算力共建、杜绝商业白嫖：未参与贡献者仅限个人浏览、科研与非商业使用；任何个人或企业只需独立完成任意 1 座合格城市（全市建筑 ≥ 1 万栋）50% 以上的区县或建筑体量（每区 LoD3 地标 ≥ 1%），即自动获得 TheWorld 全球所有城市的终身免版税商用授权！
+              </p>
+              <footer class="hero-actions" style="margin-block-start:0.35rem">
+                <a class="btn btn-gold" href="./LICENSE-COMMERCIAL-RECIPROCITY.md" data-i18n="recipDocBtn">阅读「献半城享全库」商用协议 →</a>
+                <a class="btn" href="./CLA.md" data-i18n="recipClaBtn">贡献者协议 (CLA)</a>
+                <a class="btn" href="./COMMERCIAL_CONTRIBUTORS.json" data-i18n="recipLedgerBtn">商用授权实时台账 JSON</a>
+              </footer>
+            </article>
           </div>
         </div>
       </section>
@@ -806,13 +838,14 @@ Create a new city submodule for our target riverfront district: run `pipeline/sc
         </div>
         <div class="footer-links">
           <a href="https://github.com/TheWorldTheDream" target="_blank" rel="noopener">GitHub @TheWorldTheDream</a>
+          <a href="./LICENSE-COMMERCIAL-RECIPROCITY.md">Reciprocal Commercial License (≥50% City)</a>
+          <a href="./CLA.md">Contributor CLA</a>
+          <a href="./COMMERCIAL_CONTRIBUTORS.json">Commercial Ledger JSON</a>
           <a href="./docs/ARCHITECTURE.md">Architecture</a>
           <a href="./docs/MATERIAL_SPEC.md">22-Set PBR Spec</a>
           <a href="./docs/BUILDING_PROVENANCE.md">Building Provenance (&lt;region&gt;/building)</a>
-          <a href="./.agent/skills/scout-building-references/SKILL.md">Photo/Street-View Scout Skill</a>
           <a href="./docs/UNREAL_UNITY_EXPORT.md">Unreal &amp; Unity Guide</a>
-          <a href="./docs/DATA_SOURCES.md">Data &amp; Licenses</a>
-          <a href="./docs/ACCEPTANCE_CRITERIA.md">Acceptance QA</a>
+          <a href="./docs/ACCEPTANCE_CRITERIA.md">Acceptance QA (≥1% LoD3)</a>
           <a href="./docs/SUBMODULE_FEDERATION.md">Git Submodule Federation</a>
         </div>
       </div>

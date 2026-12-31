@@ -26,6 +26,7 @@ Always read the matching `SKILL.md` before executing a task:
    - Bind standard `material_id`s from `materials/catalog.json` via relative POSIX URIs (`../../../../../../materials/<id>/*.png`).
    - **NEVER** wrap checkerboard window-grid textures onto glass domes or 3D-mullioned LoD3 bays (always use `mat_glass_clear_structural` inside real 3D recessed frames!).
    - Before sculpting any real-world landmark, research its real architectural prototype (height, floor count, structural system, skybridge/arch geometry, night LED placement) and document verified features in `<region-dir>/building/<slug>.json`.
+   - Prioritize elevated-camera photographs and documented low-altitude drone flights at or below 100 m above ground. Record the viewpoint, altitude evidence or unknown height, date/source, and visual observations. Cross-check roofs, massing, terrain relationships, façades, and lighting using multiple views where available.
 3. **Coordinate System & Ground Clamping**: All `.glb` geometry MUST be right-handed **Y-up ENU meters** (`+X` East, `+Y` Up, `-Z` North) relative to the block's `manifest.json` WGS84 `origin`, extending `2–3m` below local ground (`Y <= -2`) to prevent floating.
 4. **No Duplicate Footprints**: Every LoD3 landmark in `landmarks/registry.json` MUST declare `replacesOsmIds` and/or `cutoutRadiusM` so background buildings never clip through hero models.
 5. **Mandatory Provenance & Validation Gate**: Before finishing any change to a region, landmark, or catalog, ALWAYS run:
@@ -37,3 +38,4 @@ Always read the matching `SKILL.md` before executing a task:
    ```
    All checks must exit with code `0`.
 6. **Zero Secrets & Zero Raw Multi-GB Blobs**: Never commit raw `.osm.pbf`, `.tif`, API keys, or unattributed assets.
+7. **Continuous City Terrain**: Preserve measured terrain variation including slopes, valleys, riverbanks, and bridge/road elevations. Document the source and vertical datum, the method used to estimate bare ground, and known limits. Connect completed districts in a shared city coordinate system with continuous source-derived terrain, waterways, and roads, resolving duplicated building footprints at district overlaps.
