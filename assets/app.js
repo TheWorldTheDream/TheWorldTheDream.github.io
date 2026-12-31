@@ -566,8 +566,13 @@ function renderLandmarkChipsAndGallery(region) {
         (item) => item.id === lm.id && (!lm.regionId || !item.regionId || item.regionId === lm.regionId),
       );
     if (activeDemo && inLoadedRegion) {
-      if (activeRegion.lod !== 'high') await activeDemo.setLod('high');
-      activeDemo.flyToLandmark(lm.id, lm.regionId);
+      if (activeRegion.beginStreaming && activeRegion.lod !== 'high') {
+        activeDemo.flyToLandmark(lm.id, lm.regionId);
+        activeDemo.setLod('high').catch(err => console.warn('Unable to load landmark detail:', err));
+      } else {
+        if (activeRegion.lod !== 'high') await activeDemo.setLod('high');
+        activeDemo.flyToLandmark(lm.id, lm.regionId);
+      }
       document.getElementById('world-viewport')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -835,6 +840,7 @@ function renderTelemetryHud(tm) {
   el.innerHTML =
     gpuTag +
     `<span>LOD <strong>${tm.lod.toUpperCase()}</strong></span>` +
+    (tm.pendingLod ? `<span>${currentLang === 'zh' ? '加载' : 'Loading'} ${tm.pendingLod.toUpperCase()}</span>` : '') +
     `<span><strong>${tm.fps}</strong> ${t('teleFps')}</span>` +
     `<span>${t('teleTris')} <strong>${(tm.triangles / 1000).toFixed(1)}k</strong></span>` +
     `<span>${t('teleDraws')} <strong>${tm.drawCalls}</strong></span>` +

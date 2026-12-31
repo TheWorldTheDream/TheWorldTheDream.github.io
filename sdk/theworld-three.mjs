@@ -143,7 +143,7 @@ function metroContextFacade(THREE, districts, pinned, contextStyle) {
   // is 2–6 m. The normal mask excludes roofs and sloped structures.
   const uv = TSL.uv();
   const eave = pinned ? TSL.attribute('facadeHeight', 'float') : TSL.positionLocal.y.add(uv.y.mul(12));
-  const coastalRows = contextStyle === 'san-francisco';
+  const coastalRows = ['san-francisco', 'sydney'].includes(contextStyle);
   const wall = TSL.abs(TSL.normalLocal.y).lessThan(0.001)
     .select(coastalRows
       ? TSL.smoothstep(3.5, 14, eave).mul(0.52).add(TSL.smoothstep(24, 50, eave).mul(0.28))
@@ -236,6 +236,9 @@ export class TheWorldClient {
     this.cacheTag = options.cacheTag || 'v5';
     this.catalogCache = null;
     this.waterNormal = null;
+    this.glbLimit = Infinity;
+    this.glbActive = 0;
+    this.glbQueue = [];
   }
 
   _ensureTextures() {
@@ -278,7 +281,21 @@ export class TheWorldClient {
 
   async _loadGlb(url) {
     return new Promise((resolve, reject) => {
-      this.loader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+      const start = () => {
+        this.glbActive++;
+        const finish = (callback, value) => {
+          this.glbActive--;
+          callback(value);
+          if (this.glbQueue.length && this.glbActive < this.glbLimit) this.glbQueue.shift()();
+        };
+        try {
+          this.loader.load(url, (gltf) => finish(resolve, gltf.scene), undefined, (err) => finish(reject, err));
+        } catch (err) {
+          finish(reject, err);
+        }
+      };
+      if (this.glbActive < this.glbLimit) start();
+      else this.glbQueue.push(start);
     });
   }
 
@@ -733,7 +750,7 @@ export class TheWorldClient {
         bumpStaticBundle();
 
         if (secondaryLms.length > 0 && !regionDisposed) {
-          (async () => {
+          const loadSecondary = async () => {
             const chunkSize = 56;
             for (let i = 0; i < secondaryLms.length; i += chunkSize) {
               if (regionDisposed) return;
@@ -743,7 +760,9 @@ export class TheWorldClient {
               bumpStaticBundle();
               await new Promise((r) => setTimeout(r, 12));
             }
-          })();
+          };
+          if (options.completeLandmarkBatch) await loadSecondary();
+          else loadSecondary();
         }
       })();
       return landmarksPromise;
@@ -1208,7 +1227,7 @@ export class TheWorldClient {
         ),
         ensureLayer('water', layers.water, 'water'),
         initialLod === 'low' ? Promise.resolve() : ensureLayer('roads', layers.roads, 'roads'),
-        overlay ? ensureLandmarkRegistry() : null,
+        ensureLandmarkRegistry(),
       ]);
       onProgress({ stage: 'buildings', label: '加载共享 PBR 城市建筑群…', percent: 64 });
       await ensureLayer(
@@ -1400,7 +1419,10 @@ export class TheWorldClient {
     metroGroup.name = options.clusterId || 'theworld:metro-cluster';
 
     const waterLevelM = city?.waterLevelM ?? 4.15;
-    const coastalContext = city?.contextStyle === 'san-francisco' || city?.id === 'north-america/united-states/california/san-francisco';
+    const coastalContext = ['san-francisco', 'sydney'].includes(city?.contextStyle) ||
+      ['north-america/united-states/california/san-francisco', 'oceania/australia/new-south-wales/sydney'].includes(city?.id);
+    const progressive = Boolean(coastalContext && city?.streaming && this.useRawSubmodules);
+    if (progressive) this.glbLimit = 12;
     const reflectionScale = coastalContext ? 0.58 : 0.34;
     const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
     const sharedWaterRig = this.useNodeShaders
@@ -1424,7 +1446,7 @@ export class TheWorldClient {
     const pinnedMaterials = city?.streaming ? new Set() : null;
     const shared = {
       ...options, worldAnchor: anchor, sharedTerrainRig, sharedWaterRig, carCount: 150, shipCount: 5,
-      streamed: Boolean(city?.streaming), pinnedMaterials,
+      streamed: Boolean(city?.streaming), pinnedMaterials, completeLandmarkBatch: progressive,
     };
     const allRegions = await Promise.all([
       ...tiles.map((tile, idx) => this.loadRegion(tile.id, {
@@ -1462,20 +1484,19 @@ export class TheWorldClient {
       }
     };
     let activeLod = options.lod || 'high';
+    let desiredLod = activeLod;
     let disposed = false;
     let focus;
     const selectWindow = city?.streaming ? metroWindow(enu, contextTiles, subRegions, city.streaming) : null;
-    const changeLod = serializeLodChanges(async (requested) => {
-      if (disposed) return;
-      const lod = requested ?? activeLod;
-      const plan = selectWindow?.(focus, lod);
+    const applyPlan = async (plan, lod, onlyListed = false, bootstrap = false) => {
       const changes = [];
       for (const sr of allRegions) {
+        if (onlyListed && !plan.has(sr)) continue;
         const next = plan ? plan.get(sr) ?? 'surface' : lod;
         if (sr.lod !== next) changes.push({ sr, next });
       }
       let ready = 0;
-      const initial = changes.length === allRegions.length && !allRegions[0]?.lod;
+      const initial = bootstrap || changes.length === allRegions.length && !allRegions[0]?.lod;
       const commits = await Promise.all(changes.map(async ({ sr, next }) => {
         const commit = await sr.prepareLod(next);
         if (initial) onProgress({ stage: 'terrain', label: '加载城市地形与建筑…',
@@ -1484,22 +1505,83 @@ export class TheWorldClient {
       }));
       if (disposed) {
         for (const { sr } of changes) sr.dispose();
-        return;
+        return 0;
       }
       for (const commit of commits) commit();
       for (const { sr, next } of changes) if (next === 'surface') sr.releaseDetail();
+      return changes.length;
+    };
+    const changeLod = serializeLodChanges(async (requested) => {
+      if (disposed) return;
+      const lod = requested ?? desiredLod;
+      const plan = selectWindow?.(focus, lod);
+      if (progressive && plan && lod === 'high') {
+        // Commit the complete context and its low massing first. The low
+        // versions cover every cutout until its own detailed block is ready.
+        const staged = new Map(plan);
+        const upgrade = subRegions.filter(sr => plan.get(sr) === 'high' && sr.lod !== 'high');
+        const focusAtStart = focus;
+        for (const sr of upgrade) staged.set(sr, 'low');
+        if (await applyPlan(staged, lod)) {
+          if (activeLod === 'low') activeLod = 'mid';
+          syncContextFacade(lod);
+          options.onTilesChanged?.();
+        }
+        const distanceToFocus = sr => {
+          const p = enu.wgs84ToLocal(sr.manifest.origin.lon, sr.manifest.origin.lat);
+          return Math.hypot(p.x - focusAtStart.x, p.z - focusAtStart.z);
+        };
+        upgrade.sort((a, b) => distanceToFocus(a) - distanceToFocus(b));
+        for (let i = 0; i < upgrade.length; i += 2) {
+          if (disposed || desiredLod !== lod || focus !== focusAtStart) return;
+          const batch = new Map(upgrade.slice(i, i + 2).map(sr => [sr, 'high']));
+          if (await applyPlan(batch, lod, true)) {
+            syncContextFacade(lod);
+            options.onTilesChanged?.();
+          }
+        }
+      } else {
+        if (await applyPlan(plan, lod)) options.onTilesChanged?.();
+      }
+      if (disposed) return;
+      const lodChanged = activeLod !== lod;
       activeLod = lod;
       syncContextFacade(lod);
-      if (changes.length) options.onTilesChanged?.();
+      if (lodChanged) options.onTilesChanged?.();
     });
+    const setLod = (lod) => {
+      desiredLod = lod;
+      return changeLod(lod);
+    };
     let setViewCenter;
+    let beginStreaming;
     if (selectWindow) {
       const overview = city.spawnPoints?.overview ?? anchor;
       focus = enu.wgs84ToLocal(overview.lon, overview.lat);
       const distance = (overview.distanceM || 0) * Math.cos((overview.pitchDeg || 0) * RAD);
       focus.x += distance * Math.sin((overview.headingDeg || 0) * RAD);
       focus.z -= distance * Math.cos((overview.headingDeg || 0) * RAD);
-      await changeLod(activeLod);
+      if (progressive) {
+        const initialWindow = metroWindow(enu, contextTiles, subRegions, {
+          ...city.streaming, maxTiles: Math.min(3, city.streaming.maxTiles || 3),
+          maxDistricts: Math.min(3, city.streaming.maxDistricts || 3),
+        });
+        // Region massing files are small. Start with their complete outlines
+        // over the nearby terrain and water instead of waiting for the much
+        // larger full-context tile building meshes.
+        const initialPlan = initialWindow(focus, 'mid');
+        const districtSet = new Set(subRegions);
+        for (const [sr, level] of initialPlan) {
+          if (!districtSet.has(sr)) initialPlan.set(sr, 'surface');
+          else if (level === 'mid') initialPlan.set(sr, 'low');
+          else initialPlan.delete(sr);
+        }
+        await applyPlan(initialPlan, 'low', true, true);
+        activeLod = 'low';
+        beginStreaming = () => changeLod();
+      } else {
+        await changeLod(activeLod);
+      }
       // Coalesce camera movement while a slow request is outstanding. The
       // next pass uses the latest focus and the most recently committed LOD.
       let tracking = false;
@@ -1542,9 +1624,9 @@ export class TheWorldClient {
     const metroManifest = {
       ...(city || {
         adcode: '330100',
-        name: '杭州市四区全域联载（西湖 · 上城 · 滨江 · 萧山）',
-        nameEn: 'Hangzhou 4-District Metropolis (Xihu · Shangcheng · Binjiang · Xiaoshan)',
-        spawnPoints: {
+        name: options.clusterName || '杭州',
+        nameEn: options.clusterName || 'Hangzhou',
+        spawnPoints: options.clusterName ? subRegions[0]?.manifest?.spawnPoints : {
           overview: { lon: 120.212, lat: 30.236, altM: 1250, headingDeg: 130, pitchDeg: -24 },
         },
       }),
@@ -1590,13 +1672,17 @@ export class TheWorldClient {
       get lod() {
         return activeLod;
       },
+      get pendingLod() {
+        return progressive && activeLod !== desiredLod ? desiredLod : null;
+      },
       get lightMode() {
         return subRegions[0]?.lightMode || 'asian_games';
       },
       wgs84ToLocal: enu.wgs84ToLocal,
       localToWgs84: enu.localToWgs84,
-      setLod: changeLod,
+      setLod,
       setViewCenter,
+      beginStreaming,
       applyTheme(theme) {
         for (const sr of allRegions) sr.applyTheme(theme);
       },

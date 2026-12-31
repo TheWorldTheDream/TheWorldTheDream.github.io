@@ -52,12 +52,21 @@ INDUSTRY = _palette("#BBBDBE #D2CCC1 #A6B1B5 #CCC9C0 #A8AAAC")
 FLAT_ROOF = _palette("#93918D #878989 #A2A29E #B5B1A7 #8E8B84 #ABA9A3 #777D80 #A9A8A4 #C0B9AC")
 PITCHED_ROOF = _palette("#797771 #8F8A81 #6E747B #9A8372 #6F6F6C #917E72 #7F827F #A18C79 #AF8F78")
 
+# City of Sydney locality statements and Heritage NSW describe sandstone,
+# painted/rendered brick, slate and corrugated iron roofs in the inner city.
+# These provide a streetscape prior for untagged buildings, not measured colours.
+SYDNEY_HOUSE = _palette("#E4D9C3 #D3C2A8 #EEE7D6 #CDB89F #F0E2C5 #C4CFCE #D8C9B2 #DBC6AF #CEC4B4 #DDD4C2 #E2BDA6 #C4CBC4")
+SYDNEY_STONE = _palette("#D4C5A9 #E2D4B7 #D8CBB4 #BDB7AA #C3C1BB #D5CDC1 #AEB8BA #B5A997")
+SYDNEY_BRICK = _palette("#AA7564 #A06350 #B78D75 #B59D87 #C59377 #875F53")
+SYDNEY_PITCHED_ROOF = _palette("#888D8C #747D80 #8D9696 #6B777B #9A584A #A56D54 #808282 #B47C60 #646E70")
+SYDNEY_FLAT_ROOF = _palette("#858989 #A4A5A1 #7D8483 #ACAAA2 #B2AAA0 #94958D #B9B8AB")
+
 HOUSES = {"yes", "house", "detached", "residential", "terrace", "apartments", "semidetached_house", "villa", "bungalow", "static_caravan", "houseboat"}
 SHEDS = {"garage", "garages", "shed", "carport", "hut", "greenhouse", "service", "toilets", "kiosk", "cabin"}
 WORKSHOPS = {"industrial", "warehouse", "manufacture", "transportation", "train_station", "parking", "hangar", "commercial", "retail"}
 
 
-def calibrated_height(props, area, estimated, random):
+def calibrated_height(props, area, estimated, random, profile="san-francisco"):
     """Replace only otherwise undocumented typology height estimates.
 
     The conservative storey prior preserves the local roofline distribution;
@@ -67,6 +76,8 @@ def calibrated_height(props, area, estimated, random):
     building = str(props.get("building") or "yes").lower()
     if building in SHEDS:
         return round(2.8 + 1.1 * random, 2) if area <= 150 else min(estimated, 5.0 + 1.0 * random)
+    if profile == "sydney" and building == "terrace" and 35 <= area < 380:
+        return round(6.4 + 3.6 * random, 2)
     if building in HOUSES and not (building == "yes" and props.get("name")):
         if area < 45:
             return round(2.8 + 1.2 * random, 2)
@@ -85,9 +96,10 @@ def _choose(palette, random):
     return palette[min(len(palette)-1, int(random * len(palette)))]
 
 
-def context_colours(props, area, height, random, override=None):
+def context_colours(props, area, height, random, override=None, profile="san-francisco"):
     building = str(props.get("building") or "yes").lower()
     material = str(props.get("building:material") or "").lower()
+    house, stone, brick = (SYDNEY_HOUSE, SYDNEY_STONE, SYDNEY_BRICK) if profile == "sydney" else (HOUSE, STONE, BRICK)
     source_material = str((override or {}).get("facadeMaterial") or "") if (override or {}).get("reference") else ""
     tagged = next((rgb for c in str(props.get("building:colour") or "").split(";")
                    if (rgb := linear_colour(c)) is not None), None)
@@ -96,17 +108,19 @@ def context_colours(props, area, height, random, override=None):
     elif "glass" in material or "glass_curtain" in source_material:
         facade, category = _choose(GLASS, random), "glassPalette"
     elif ("brick" in material and "wood" not in material and "stucco" not in material) or "brick" in source_material:
-        facade, category = _choose(BRICK, random), "brickPalette"
-    elif "office_stone" in source_material or building in {"civic", "government", "office", "school", "university", "church", "hospital", "museum", "hotel"} or height >= 22:
-        facade, category = _choose(STONE, random), "commercialStonePalette"
+        facade, category = _choose(brick, random), "brickPalette"
+    elif (profile == "sydney" and "stone" in material) or "office_stone" in source_material or building in {"civic", "government", "office", "school", "university", "church", "hospital", "museum", "hotel"} or height >= 22:
+        facade, category = _choose(stone, random), "commercialStonePalette"
     elif building in WORKSHOPS or building in SHEDS or "metal" in material or "steel" in material:
         facade, category = _choose(INDUSTRY, random), "industrialPalette"
     elif (building in HOUSES and height <= 18 and area <= 620) or "wood" in material or "stucco" in material:
-        facade, category = _choose(HOUSE, random), "residentialPalette"
+        facade, category = _choose(house, random), "residentialPalette"
     else:
-        facade, category = _choose(STONE, random), "commercialStonePalette"
+        facade, category = _choose(stone, random), "commercialStonePalette"
     pitched = props.get("roof:shape") in {"gabled", "hipped", "pyramidal"}
-    roof = _choose(PITCHED_ROOF if pitched else FLAT_ROOF, (random * 1.61803398875) % 1)
+    pitched_roofs, flat_roofs = (SYDNEY_PITCHED_ROOF, SYDNEY_FLAT_ROOF) if profile == "sydney" else (PITCHED_ROOF, FLAT_ROOF)
+    tagged_roof = linear_colour(props.get("roof:colour", "")) if profile == "sydney" else None
+    roof = tagged_roof or _choose(pitched_roofs if pitched else flat_roofs, (random * 1.61803398875) % 1)
     return facade, roof, category
 
 

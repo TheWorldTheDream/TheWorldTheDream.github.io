@@ -761,9 +761,17 @@ export async function mountWorldDemo(container, options = {}) {
   };
   const cityCatalog = await client.loadCatalog().catch(() => null);
   const metroEntry = cityCatalog?.metros?.find((entry) => entry.id === regionId);
+  let lastTileLod = initialLod;
   if (metroEntry || regionId === SHANGHAI_METRO || regionId === CHONGQING_METRO) {
     region = await client.loadMetroCluster([], {
-      ...loadOptions, clusterId: regionId, contextManifest: metroEntry?.manifest || 'metro.json', onTilesChanged: markShadowDirty,
+      ...loadOptions, clusterId: regionId, contextManifest: metroEntry?.manifest || 'metro.json',
+      onTilesChanged() {
+        markShadowDirty();
+        if (region?.beginStreaming && region.lod !== lastTileLod) {
+          lastTileLod = region.lod;
+          hooks.onLodChange?.(region.lod, region.countVisibleStats());
+        }
+      },
     });
   } else if (regionId === HANGZHOU_METRO) {
     const ready = cityCatalog?.regions?.filter(r => r.status === 'ready' && r.id.startsWith(regionId + '/'));
@@ -1270,6 +1278,7 @@ export async function mountWorldDemo(container, options = {}) {
         fxMode,
         fps,
         lod: region.lod,
+        pendingLod: region.pendingLod,
         mode: currentMode,
         lon: gps.lon,
         lat: gps.lat,
@@ -1284,6 +1293,12 @@ export async function mountWorldDemo(container, options = {}) {
   }
 
   syncLoopState();
+
+  if (region.beginStreaming) {
+    lastTileLod = region.lod;
+    hooks.onLodChange?.(region.lod, region.countVisibleStats());
+    region.beginStreaming().catch(err => console.warn('Unable to finish initial city streaming:', err));
+  }
 
   return {
     get region() {
