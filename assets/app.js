@@ -13,7 +13,7 @@
  */
 
 import { DICT, detectInitialLang, saveLang } from './i18n.js';
-import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=3';
+import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=10';
 
 const HANGZHOU_METRO='asia/china/zhejiang/hangzhou';
 const SHANGHAI_METRO='asia/china/shanghai/shanghai';
@@ -369,10 +369,19 @@ const cityLabel = city => currentLang === 'zh' ? city.nameZh : city.nameEn;
 let citySelectionInitialized = false;
 let recommendationSignature = '';
 
+function districtLabel(region) {
+  const raw = currentLang === 'zh' ? region.name : region.nameEn || region.name;
+  const short = raw.split(/[（(·—]/)[0].trim();
+  return currentLang === 'zh'
+    ? short.replace(/^.+?(?:市|特别行政区)/u, '') || short
+    : short.split(',')[0].trim();
+}
+
 function populateRegionSelect(catalog, reset = '') {
   const continentSelect = document.getElementById('continent-select');
   const countrySelect = document.getElementById('country-select');
   const citySelect = document.getElementById('region-select');
+  const districtSelect = document.getElementById('district-select');
   if (!catalog || !continentSelect || !countrySelect || !citySelect) return;
   const cities = buildCityCatalog(catalog, LEGACY_METROS).filter(city=>city.ready);
   const requested = new URLSearchParams(location.search).get('region') || HANGZHOU_METRO;
@@ -392,6 +401,21 @@ function populateRegionSelect(catalog, reset = '') {
   const continentCities=cities.filter(city=>city.continent===continentSelect.value);
   fill(countrySelect,[...new Set(continentCities.map(city=>city.country))],geographicName,reset==='continent'?'':previousCountry);
   fill(citySelect,continentCities.filter(city=>city.country===countrySelect.value),cityLabel,reset?'':previous,t('cityPicker'));
+
+  if (districtSelect) {
+    const pickedCity = cities.find(city => city.target === citySelect.value) || active;
+    districtSelect.replaceChildren();
+    const readyDistricts = pickedCity?.regions || [];
+    districtSelect.append(
+      new Option(t('allDistrictsOpt').replace('{count}', String(readyDistricts.length || 1)), pickedCity.target),
+    );
+    for (const reg of readyDistricts) {
+      districtSelect.append(new Option(districtLabel(reg), reg.id));
+    }
+    const exactDistrict = readyDistricts.find(reg => reg.id === requested);
+    districtSelect.value = (!reset && exactDistrict) ? exactDistrict.id : pickedCity.target;
+    if (districtSelect.selectedIndex < 0) districtSelect.selectedIndex = 0;
+  }
   citySelectionInitialized=true;
 }
 
@@ -488,15 +512,36 @@ function renderMaterialsSwatchGrid(matCatalog) {
   }
 }
 
-const CITY_PREVIEWS = {hangzhou:'hangzhou-city.webp',chongqing:'chongqing-city.webp',shanghai:'shanghai-city.webp','san-francisco':'san-francisco-city.webp',sydney:'sydney-city.webp'};
+const CITY_PREVIEWS = {
+  hangzhou: 'hangzhou-city.webp',
+  'hong-kong': 'hong-kong-city.webp',
+  shenzhen: 'shenzhen-city.webp',
+  guangzhou: 'guangzhou-city.webp',
+  suzhou: 'suzhou-city.webp',
+  xian: 'xian-city.webp',
+  macau: 'macau-city.webp',
+  zhuhai: 'zhuhai-city.webp',
+  chongqing: 'chongqing-city.webp',
+  shanghai: 'shanghai-city.webp',
+  'san-francisco': 'san-francisco-city.webp',
+  sydney: 'sydney-city.webp',
+};
 const FEATURED_LANDMARKS = [
   {city:'hangzhou',id:'hangzhou-gate',zh:'杭州之门',en:'Hangzhou Gate',image:'hangzhou-gate.webp'},
+  {city:'hong-kong',id:'bank-of-china-tower',zh:'香港中银大厦',en:'Bank of China Tower',image:'hong-kong-boc.webp'},
+  {city:'shenzhen',id:'ping-an-finance-centre',zh:'深圳平安金融中心',en:'Ping An Finance Centre',image:'shenzhen-pafc.webp'},
+  {city:'guangzhou',id:'canton-tower',zh:'广州塔（小蛮腰）',en:'Canton Tower',image:'guangzhou-canton-tower.webp'},
+  {city:'suzhou',id:'gate-of-the-orient',zh:'苏州东方之门',en:'Gate of the Orient',image:'suzhou-orient-gate.webp'},
+  {city:'xian',id:'xian-bell-tower',zh:'西安钟楼',en:"Xi'an Bell Tower",image:'xian-bell-tower.webp'},
+  {city:'macau',id:'grand-lisboa',zh:'澳门新葡京酒店',en:'Grand Lisboa Macau',image:'macau-grand-lisboa.webp'},
+  {city:'zhuhai',id:'zhuhai-opera-house-shells',zh:'珠海大剧院（日月贝）',en:'Zhuhai Opera House',image:'zhuhai-opera-shells.webp'},
   {city:'chongqing',id:'raffles-city',zh:'重庆来福士',en:'Raffles City Chongqing',image:'chongqing-raffles.webp'},
   {city:'shanghai',id:'shanghai-tower',zh:'上海中心大厦',en:'Shanghai Tower',image:'shanghai-tower.webp'},
   {city:'san-francisco',id:'golden-gate-bridge',zh:'金门大桥',en:'Golden Gate Bridge',image:'san-francisco-bridge.webp'},
   {city:'sydney',id:'sydney-opera-house',zh:'悉尼歌剧院',en:'Sydney Opera House',image:'sydney-opera.webp'},
 ];
 function previewImage(file,alt) {
+  if(!file)return document.createDocumentFragment();
   const img=document.createElement('img');img.src=`./assets/media/cities/${file}`;img.alt=alt;img.loading='lazy';img.decoding='async';
   img.addEventListener('error',()=>img.remove(),{once:true});return img;
 }
@@ -628,7 +673,7 @@ export async function initWorldExperience(options = {}) {
   }
 
   await Promise.all([
-    fetch('./catalog.json?v=9', { cache: 'no-cache' })
+    fetch('./catalog.json?v=11', { cache: 'no-cache' })
       .then((r) => (r?.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -649,40 +694,49 @@ export async function initWorldExperience(options = {}) {
   ]);
 
   if (viewport && activeCatalog) {
-    const requestedCity = buildCityCatalog(activeCatalog, LEGACY_METROS).find(city => city.ready &&
-      (initialRegion === city.id || initialRegion.startsWith(city.id + '/')));
-    if (requestedCity && initialRegion !== requestedCity.id) {
-      initialRegion = requestedCity.id;
-      const url = new URL(location.href);
-      url.searchParams.set('region', initialRegion);
-      history.replaceState(null, '', url);
+    const exactReadyRegion = (activeCatalog.regions || []).some(r => r.status === 'ready' && r.id === initialRegion);
+    if (!exactReadyRegion) {
+      const requestedCity = buildCityCatalog(activeCatalog, LEGACY_METROS).find(city => city.ready &&
+        (initialRegion === city.id || initialRegion.startsWith(city.id + '/')));
+      if (requestedCity && initialRegion !== requestedCity.id) {
+        initialRegion = requestedCity.id;
+        const url = new URL(location.href);
+        url.searchParams.set('region', initialRegion);
+        history.replaceState(null, '', url);
+      }
     }
   }
   cityGlobe = mountCityGlobe(document.getElementById('city-globe'), activeCatalog, currentLang, LEGACY_METROS);
   applyTranslations();
   document.getElementById('city-sort')?.addEventListener('change', () => renderRegionCatalogCards(activeCatalog));
   if (!viewport) return;
-  const { mountWorldDemo } = await import('./world-demo.js?v=9');
+  const { mountWorldDemo } = await import('./world-demo.js?v=12');
   document.getElementById('continent-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'continent'));
   document.getElementById('country-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'country'));
   document.getElementById('landmark-sort')?.addEventListener('change', () => renderLandmarkChipsAndGallery(activeRegion, true));
 
+  const navigateToRegion = (nextRegionId) => {
+    if (!nextRegionId) return;
+    const url = new URL(location.href);
+    url.searchParams.delete('landmark');
+    url.searchParams.set('region', nextRegionId);
+    url.searchParams.set('lang', currentLang);
+    const fxButton = document.getElementById('btn-fx-toggle');
+    if (fxButton) url.searchParams.set('fx', fxButton.getAttribute('aria-pressed') === 'true' ? 'ultra' : 'fast');
+    for (const attr of ['mode', 'lod', 'theme', 'light']) {
+      const selected = document.querySelector(`[data-${attr}][aria-pressed="true"]`);
+      if (selected) url.searchParams.set(attr, selected.dataset[attr]);
+    }
+    location.assign(url);
+  };
+
   const regionSelect = document.getElementById('region-select');
   if (regionSelect) {
-    regionSelect.addEventListener('change', () => {
-      if (!regionSelect.value) return;
-      const url = new URL(location.href);
-      url.searchParams.delete('landmark');
-      url.searchParams.set('region', regionSelect.value);
-      url.searchParams.set('lang', currentLang);
-      const fxButton = document.getElementById('btn-fx-toggle');
-      if (fxButton) url.searchParams.set('fx', fxButton.getAttribute('aria-pressed') === 'true' ? 'ultra' : 'fast');
-      for (const attr of ['mode', 'lod', 'theme', 'light']) {
-        const selected = document.querySelector(`[data-${attr}][aria-pressed="true"]`);
-        if (selected) url.searchParams.set(attr, selected.dataset[attr]);
-      }
-      location.assign(url);
-    });
+    regionSelect.addEventListener('change', () => navigateToRegion(regionSelect.value));
+  }
+  const districtSelect = document.getElementById('district-select');
+  if (districtSelect) {
+    districtSelect.addEventListener('change', () => navigateToRegion(districtSelect.value));
   }
 
   const setPressedGroup = (attr, value) => {

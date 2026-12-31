@@ -2,7 +2,7 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2026-12-31T17:54:42.874Z",
+  "updatedAt": "2026-12-31T19:02:22.709Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "submodules": {
     "asia/china/zhejiang/hangzhou": {
@@ -39,6 +39,55 @@
       "commit": "443f174d201c876d529d24f7f1efbbe1fae96418",
       "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney/443f174d201c876d529d24f7f1efbbe1fae96418",
       "pagesRootUrl": "https://theworldthedream.github.io/oceania-australia-new-south-wales-sydney"
+    },
+    "asia/china/jiangsu/suzhou": {
+      "repo": "TheWorldTheDream/asia-china-jiangsu-suzhou",
+      "branch": "main",
+      "commit": "eaf98eb903304916dcd7df349272d0b05f0e160e",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou"
+    },
+    "asia/china/shaanxi/xian": {
+      "repo": "TheWorldTheDream/asia-china-shaanxi-xian",
+      "branch": "main",
+      "commit": "fc2968421b90c8fa5a26dfbf952a044da64c5f21",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian"
+    },
+    "asia/china/hong-kong/hong-kong": {
+      "repo": "TheWorldTheDream/asia-china-hong-kong-hong-kong",
+      "branch": "main",
+      "commit": "6ce430a67657bc389e5eb0b41163824bda9986af",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong"
+    },
+    "asia/china/macau/macau": {
+      "repo": "TheWorldTheDream/asia-china-macau-macau",
+      "branch": "main",
+      "commit": "9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-macau-macau"
+    },
+    "asia/china/guangdong/zhuhai": {
+      "repo": "TheWorldTheDream/asia-china-guangdong-zhuhai",
+      "branch": "main",
+      "commit": "bc008507fc9c45750b183b135600db70c89a5a0b",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-zhuhai/bc008507fc9c45750b183b135600db70c89a5a0b",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-guangdong-zhuhai"
+    },
+    "asia/china/guangdong/shenzhen": {
+      "repo": "TheWorldTheDream/asia-china-guangdong-shenzhen",
+      "branch": "main",
+      "commit": "eb48bd830d2348ba4c0d9d6253f37ccf2397a867",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen"
+    },
+    "asia/china/guangdong/guangzhou": {
+      "repo": "TheWorldTheDream/asia-china-guangdong-guangzhou",
+      "branch": "main",
+      "commit": "50fe2f9d267441c99fac2fc189e72ba69a3170c9",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9",
+      "pagesRootUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou"
     }
   },
   "regions": [
@@ -697,6 +746,5695 @@
         },
         "refinedHighRiseCount": 18,
         "unmodeledOver100mCount": 0
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/baiyun",
+      "name": "广州市白云区（白云山风景名胜区 · 白云新城 · 白云机场南区）",
+      "nameEn": "Baiyun District, Guangzhou (Baiyun Mountain Scenic Area · Baiyun New Town · Airport South)",
+      "adcode": "440111",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "baiyun",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/baiyun",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/baiyun",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/baiyun",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.15428,
+        23.13533,
+        113.48928,
+        23.443
+      ],
+      "origin": {
+        "lon": 113.2725,
+        "lat": 23.192,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5508,
+        "buildingsMidCount": 5184,
+        "landmarkCutouts": 324,
+        "landmarksCount": 338,
+        "landmarkBuildingsCount": 338,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 551,
+          "dsm": 192,
+          "typology": 4765
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 2765,
+          "industrial_depot": 50,
+          "modern_curtain_tower": 1591,
+          "tech_headquarters": 34,
+          "financial_gold_tower": 38,
+          "academic_campus": 551,
+          "jiangnan_heritage": 155
+        },
+        "maxBuildingHeightM": 108.8,
+        "elevationRangeM": [
+          -0.53,
+          459.77
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 1595076,
+          "roads": 4988612,
+          "buildingsLow": 9410848,
+          "buildingsMid": 23640300
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 31281,
+          "roads": 82154,
+          "buildingsLow": 100800,
+          "buildingsMid": 319074
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/conghua",
+      "name": "广州市从化区（流溪河温泉山水 · 从化主城）",
+      "nameEn": "Conghua District, Guangzhou (Liuxi River Hot Springs · Conghua Urban Core)",
+      "adcode": "440117",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "conghua",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/conghua",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/conghua",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/conghua",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.35397,
+        23.407,
+        114.053,
+        23.93939
+      ],
+      "origin": {
+        "lon": 113.5865,
+        "lat": 23.5485,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1214,
+        "buildingsMidCount": 1141,
+        "landmarkCutouts": 73,
+        "landmarksCount": 73,
+        "landmarkBuildingsCount": 73,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 13,
+          "dsm": 34,
+          "typology": 1167
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 569,
+          "industrial_depot": 12,
+          "modern_curtain_tower": 329,
+          "jiangnan_heritage": 75,
+          "academic_campus": 147,
+          "tech_headquarters": 7,
+          "financial_gold_tower": 2
+        },
+        "maxBuildingHeightM": 118.4,
+        "elevationRangeM": [
+          6.98,
+          1093.65
+        ],
+        "bytes": {
+          "terrainLow": 535124,
+          "terrainMid": 3645952,
+          "water": 1186996,
+          "roads": 5728860,
+          "buildingsLow": 1799328,
+          "buildingsMid": 4443380
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 19848,
+          "roads": 97204,
+          "buildingsLow": 18983,
+          "buildingsMid": 59274
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/haizhu",
+      "name": "广州市海珠区（广州塔小蛮腰 · 琶洲广交会与人工智能试验区）",
+      "nameEn": "Haizhu District, Guangzhou (Canton Tower · Pazhou Canton Fair & AI Digital Zone)",
+      "adcode": "440105",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "haizhu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/haizhu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/haizhu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/haizhu",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.227,
+        23.01487,
+        113.41169,
+        23.126
+      ],
+      "origin": {
+        "lon": 113.3191,
+        "lat": 23.1088,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5578,
+        "buildingsMidCount": 5248,
+        "landmarkCutouts": 330,
+        "landmarksCount": 332,
+        "landmarkBuildingsCount": 332,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1789,
+          "dsm": 223,
+          "typology": 3566
+        },
+        "buildingArchetypes": {
+          "academic_campus": 561,
+          "modern_curtain_tower": 1660,
+          "residential_balcony_tower": 2654,
+          "financial_gold_tower": 80,
+          "jiangnan_heritage": 180,
+          "industrial_depot": 61,
+          "tech_headquarters": 52
+        },
+        "maxBuildingHeightM": 311,
+        "elevationRangeM": [
+          -0.55,
+          55.48
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1350260,
+          "roads": 6487700,
+          "buildingsLow": 9312396,
+          "buildingsMid": 24494408
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 33258,
+          "roads": 107962,
+          "buildingsLow": 99526,
+          "buildingsMid": 330580
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/huadu",
+      "name": "广州市花都区（广州白云国际机场T1/T2 · 广州北站）",
+      "nameEn": "Huadu District, Guangzhou (Guangzhou Baiyun International Airport T1/T2 · Guangzhou North Station)",
+      "adcode": "440114",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "huadu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/huadu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/huadu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/huadu",
+      "manifest": "manifest.json",
+      "bounds": [
+        112.957,
+        23.287,
+        113.46111,
+        23.633
+      ],
+      "origin": {
+        "lon": 113.2205,
+        "lat": 23.4045,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1483,
+        "buildingsMidCount": 1393,
+        "landmarkCutouts": 90,
+        "landmarksCount": 92,
+        "landmarkBuildingsCount": 92,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 128,
+          "dsm": 54,
+          "typology": 1301
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 392,
+          "residential_balcony_tower": 669,
+          "jiangnan_heritage": 144,
+          "academic_campus": 161,
+          "industrial_depot": 17,
+          "tech_headquarters": 6,
+          "financial_gold_tower": 4
+        },
+        "maxBuildingHeightM": 110.2,
+        "elevationRangeM": [
+          -0.31,
+          475.99
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 1374448,
+          "roads": 5556032,
+          "buildingsLow": 2054508,
+          "buildingsMid": 5329848
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 27360,
+          "roads": 91540,
+          "buildingsLow": 21511,
+          "buildingsMid": 70829
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/huangpu",
+      "name": "广州市黄埔区（广州科学城 · 知识城 · 黄埔军校长洲岛）",
+      "nameEn": "Huangpu District, Guangzhou (Guangzhou Science City · Knowledge City · Whampoa Military Academy)",
+      "adcode": "440112",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "huangpu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/huangpu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/huangpu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/huangpu",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.377,
+        23.04321,
+        113.633,
+        23.41571
+      ],
+      "origin": {
+        "lon": 113.4595,
+        "lat": 23.181,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3766,
+        "buildingsMidCount": 3547,
+        "landmarkCutouts": 219,
+        "landmarksCount": 223,
+        "landmarkBuildingsCount": 223,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 238,
+          "dsm": 275,
+          "typology": 3253
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1702,
+          "modern_curtain_tower": 1072,
+          "industrial_depot": 176,
+          "academic_campus": 349,
+          "jiangnan_heritage": 175,
+          "financial_gold_tower": 27,
+          "tech_headquarters": 46
+        },
+        "maxBuildingHeightM": 250,
+        "elevationRangeM": [
+          -0.55,
+          464.27
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1659620,
+          "roads": 5225168,
+          "buildingsLow": 8597360,
+          "buildingsMid": 18836836
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 34356,
+          "roads": 86080,
+          "buildingsLow": 94261,
+          "buildingsMid": 258141
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/liwan",
+      "name": "广州市荔湾区（陈家祠 · 永庆坊骑楼 · 沙面欧陆风情岛 · 白鹅潭）",
+      "nameEn": "Liwan District, Guangzhou (Chen Clan Ancestral Hall · Yongqing Fang · Shamian Island · Baietan)",
+      "adcode": "440103",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "liwan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/liwan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/liwan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/liwan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.15975,
+        23.03625,
+        113.27601,
+        23.165
+      ],
+      "origin": {
+        "lon": 113.2395,
+        "lat": 23.1255,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5572,
+        "buildingsMidCount": 5211,
+        "landmarkCutouts": 361,
+        "landmarksCount": 363,
+        "landmarkBuildingsCount": 363,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2287,
+          "dsm": 213,
+          "typology": 3072
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 82,
+          "residential_balcony_tower": 2493,
+          "modern_curtain_tower": 1574,
+          "academic_campus": 706,
+          "jiangnan_heritage": 276,
+          "tech_headquarters": 37,
+          "financial_gold_tower": 43
+        },
+        "maxBuildingHeightM": 250,
+        "elevationRangeM": [
+          -0.53,
+          77.7
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 833776,
+          "roads": 6742436,
+          "buildingsLow": 8843044,
+          "buildingsMid": 21302168
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 22781,
+          "roads": 111400,
+          "buildingsLow": 94036,
+          "buildingsMid": 286324
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/nansha",
+      "name": "广州市南沙区（明珠湾灵山岛尖CBD · 南沙港 · 珠江出海口）",
+      "nameEn": "Nansha District, Guangzhou (Pearl Bay Lingshan CBD · Port of Nansha · Pearl River Estuary)",
+      "adcode": "440115",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "nansha",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/nansha",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/nansha",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/nansha",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.277,
+        22.58,
+        114.02318,
+        22.943
+      ],
+      "origin": {
+        "lon": 113.525,
+        "lat": 22.7985,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5579,
+        "buildingsMidCount": 5044,
+        "landmarkCutouts": 535,
+        "landmarksCount": 538,
+        "landmarkBuildingsCount": 538,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 899,
+          "dsm": 211,
+          "typology": 4469
+        },
+        "buildingArchetypes": {
+          "academic_campus": 564,
+          "industrial_depot": 219,
+          "residential_balcony_tower": 2520,
+          "modern_curtain_tower": 1448,
+          "jiangnan_heritage": 170,
+          "financial_gold_tower": 63,
+          "tech_headquarters": 60
+        },
+        "maxBuildingHeightM": 307,
+        "elevationRangeM": [
+          -0.55,
+          473.61
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 1768388,
+          "roads": 6127956,
+          "buildingsLow": 10238836,
+          "buildingsMid": 26881904
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 42745,
+          "roads": 102952,
+          "buildingsLow": 110381,
+          "buildingsMid": 365073
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/panyu",
+      "name": "广州市番禺区（广州南站 · 万博CBD · 大学城小谷围岛 · 长隆）",
+      "nameEn": "Panyu District, Guangzhou (Guangzhou South HSR Station · Wanbo CBD · University Town · Chimelong)",
+      "adcode": "440113",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "panyu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/panyu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/panyu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/panyu",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.23188,
+        22.877,
+        113.54558,
+        23.086
+      ],
+      "origin": {
+        "lon": 113.3415,
+        "lat": 22.9985,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5574,
+        "buildingsMidCount": 5154,
+        "landmarkCutouts": 420,
+        "landmarksCount": 423,
+        "landmarkBuildingsCount": 423,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1674,
+          "dsm": 138,
+          "typology": 3762
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 2617,
+          "modern_curtain_tower": 1477,
+          "industrial_depot": 233,
+          "academic_campus": 573,
+          "jiangnan_heritage": 203,
+          "financial_gold_tower": 35,
+          "tech_headquarters": 16
+        },
+        "maxBuildingHeightM": 273.8,
+        "elevationRangeM": [
+          -0.55,
+          151.6
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1906480,
+          "roads": 4478568,
+          "buildingsLow": 10508012,
+          "buildingsMid": 24845460
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 45626,
+          "roads": 71398,
+          "buildingsLow": 113544,
+          "buildingsMid": 336291
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/tianhe",
+      "name": "广州市天河区（珠江新城CBD · 东西双塔 · 中信广场 · 海心沙）",
+      "nameEn": "Tianhe District, Guangzhou (Zhujiang New Town CBD · Twin Supertalls · CITIC Plaza · Haixinsha)",
+      "adcode": "440106",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "tianhe",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/tianhe",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/tianhe",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/tianhe",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.28798,
+        23.087,
+        113.44461,
+        23.243
+      ],
+      "origin": {
+        "lon": 113.3245,
+        "lat": 23.1195,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5016,
+        "buildingsMidCount": 4674,
+        "landmarkCutouts": 342,
+        "landmarksCount": 345,
+        "landmarkBuildingsCount": 344,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 763,
+          "dsm": 308,
+          "typology": 3945
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1449,
+          "residential_balcony_tower": 2293,
+          "academic_campus": 575,
+          "tech_headquarters": 64,
+          "financial_gold_tower": 72,
+          "industrial_depot": 83,
+          "jiangnan_heritage": 138
+        },
+        "maxBuildingHeightM": 530,
+        "elevationRangeM": [
+          -0.54,
+          334.26
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 912756,
+          "roads": 6811656,
+          "buildingsLow": 8584000,
+          "buildingsMid": 21012188
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 19307,
+          "roads": 112834,
+          "buildingsLow": 91956,
+          "buildingsMid": 283956
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/yuexiu",
+      "name": "广州市越秀区（中山纪念堂 · 北京路 · 越秀山镇海楼 · 环市东CBD）",
+      "nameEn": "Yuexiu District, Guangzhou (Sun Yat-sen Memorial Hall · Beijing Rd · Zhenhai Tower · Huanshi East CBD)",
+      "adcode": "440104",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "yuexiu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/yuexiu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/yuexiu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/yuexiu",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.22916,
+        23.1,
+        113.32114,
+        23.17843
+      ],
+      "origin": {
+        "lon": 113.2644,
+        "lat": 23.1328,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5563,
+        "buildingsMidCount": 5247,
+        "landmarkCutouts": 316,
+        "landmarksCount": 325,
+        "landmarkBuildingsCount": 325,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1264,
+          "dsm": 519,
+          "typology": 3780
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1565,
+          "academic_campus": 685,
+          "residential_balcony_tower": 2703,
+          "jiangnan_heritage": 198,
+          "financial_gold_tower": 34,
+          "industrial_depot": 27,
+          "tech_headquarters": 35
+        },
+        "maxBuildingHeightM": 260,
+        "elevationRangeM": [
+          -0.51,
+          321.7
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645960,
+          "water": 402840,
+          "roads": 6326284,
+          "buildingsLow": 8498172,
+          "buildingsMid": 22755820
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 10688,
+          "roads": 103252,
+          "buildingsLow": 90010,
+          "buildingsMid": 305810
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/guangzhou/zengcheng",
+      "name": "广州市增城区（新塘东部枢纽 · 荔湖新城）",
+      "nameEn": "Zengcheng District, Guangzhou (Xintang Eastern TOD Hub · Lihu New Town)",
+      "adcode": "440118",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "guangzhou",
+      "district": "zengcheng",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/guangzhou/zengcheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-guangzhou/50fe2f9d267441c99fac2fc189e72ba69a3170c9/zengcheng",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-guangzhou/zengcheng",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.527,
+        23.08645,
+        114.003,
+        23.623
+      ],
+      "origin": {
+        "lon": 113.811,
+        "lat": 23.2615,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 5578,
+        "buildingsMidCount": 5196,
+        "landmarkCutouts": 382,
+        "landmarksCount": 385,
+        "landmarkBuildingsCount": 385,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 615,
+          "dsm": 710,
+          "typology": 4253
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1510,
+          "residential_balcony_tower": 2307,
+          "academic_campus": 699,
+          "jiangnan_heritage": 633,
+          "tech_headquarters": 4,
+          "industrial_depot": 40,
+          "financial_gold_tower": 3
+        },
+        "maxBuildingHeightM": 251.9,
+        "elevationRangeM": [
+          -0.55,
+          1115.62
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645948,
+          "water": 1490204,
+          "roads": 6044884,
+          "buildingsLow": 8656784,
+          "buildingsMid": 21175064
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 29233,
+          "roads": 101048,
+          "buildingsLow": 91843,
+          "buildingsMid": 284143
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/baoan",
+      "name": "深圳市宝安区（宝安中心湾区之光 · 深圳宝安国际机场T3）",
+      "nameEn": "Bao'an District, Shenzhen (Bao'an Center Oh Bay Ferris Wheel · Shenzhen Bao'an Airport T3)",
+      "adcode": "440306",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "baoan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/baoan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/baoan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/baoan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.742,
+        22.527,
+        113.97569,
+        22.84842
+      ],
+      "origin": {
+        "lon": 113.8825,
+        "lat": 22.5515,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3095,
+        "buildingsMidCount": 2533,
+        "landmarkCutouts": 562,
+        "landmarksCount": 562,
+        "landmarkBuildingsCount": 562,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1487,
+          "dsm": 64,
+          "typology": 1544
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 638,
+          "tech_headquarters": 146,
+          "residential_balcony_tower": 689,
+          "financial_gold_tower": 128,
+          "academic_campus": 59,
+          "industrial_depot": 866,
+          "jiangnan_heritage": 7
+        },
+        "maxBuildingHeightM": 240,
+        "elevationRangeM": [
+          -0.55,
+          521.26
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1982352,
+          "roads": 5082356,
+          "buildingsLow": 8432472,
+          "buildingsMid": 16560276
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 47229,
+          "roads": 83500,
+          "buildingsLow": 93482,
+          "buildingsMid": 229762
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/dapeng",
+      "name": "深圳市大鹏新区（大鹏所城 · 桔钓沙 · 南澳半岛海岸）",
+      "nameEn": "Dapeng New District, Shenzhen (Dapeng Ming Fortress · Judiaosha · Nan'ao Peninsula Coast)",
+      "adcode": "440343",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "dapeng",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/dapeng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/dapeng",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/dapeng",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.33611,
+        22.437,
+        114.636,
+        22.67941
+      ],
+      "origin": {
+        "lon": 114.475,
+        "lat": 22.595,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3096,
+        "buildingsMidCount": 2919,
+        "landmarkCutouts": 177,
+        "landmarksCount": 177,
+        "landmarkBuildingsCount": 177,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 141,
+          "dsm": 232,
+          "typology": 2723
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1301,
+          "modern_curtain_tower": 704,
+          "jiangnan_heritage": 494,
+          "academic_campus": 409,
+          "tech_headquarters": 5,
+          "financial_gold_tower": 2,
+          "industrial_depot": 4
+        },
+        "maxBuildingHeightM": 102.4,
+        "elevationRangeM": [
+          -0.55,
+          814.49
+        ],
+        "bytes": {
+          "terrainLow": 535132,
+          "terrainMid": 3645952,
+          "water": 1826072,
+          "roads": 1267140,
+          "buildingsLow": 4603700,
+          "buildingsMid": 10302452
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 56112,
+          "roads": 20532,
+          "buildingsLow": 48612,
+          "buildingsMid": 136806
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/futian",
+      "name": "深圳市福田区（平安金融中心CBD · 市民中心 · 香蜜湖 · 河套）",
+      "nameEn": "Futian District, Shenzhen (Ping An Finance Centre CBD · Civic Center · Xiangmihu · Hetao)",
+      "adcode": "440304",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "futian",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/futian",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/futian",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/futian",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.98057,
+        22.494,
+        114.118,
+        22.59
+      ],
+      "origin": {
+        "lon": 114.0558,
+        "lat": 22.5342,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3097,
+        "buildingsMidCount": 2460,
+        "landmarkCutouts": 637,
+        "landmarksCount": 636,
+        "landmarkBuildingsCount": 636,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2330,
+          "dsm": 48,
+          "typology": 719
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1108,
+          "tech_headquarters": 128,
+          "industrial_depot": 43,
+          "modern_curtain_tower": 862,
+          "jiangnan_heritage": 3,
+          "financial_gold_tower": 144,
+          "academic_campus": 172
+        },
+        "maxBuildingHeightM": 599.1,
+        "elevationRangeM": [
+          -0.55,
+          376.75
+        ],
+        "bytes": {
+          "terrainLow": 535148,
+          "terrainMid": 3645956,
+          "water": 998784,
+          "roads": 6279264,
+          "buildingsLow": 9529384,
+          "buildingsMid": 19706944
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 27139,
+          "roads": 104636,
+          "buildingsLow": 106333,
+          "buildingsMid": 275518
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/guangming",
+      "name": "深圳市光明区（光明科学城 · 文化艺术中心）",
+      "nameEn": "Guangming District, Shenzhen (Guangming Science City · Culture & Art Center)",
+      "adcode": "440311",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "guangming",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/guangming",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/guangming",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/guangming",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.84667,
+        22.68779,
+        114.05294,
+        22.863
+      ],
+      "origin": {
+        "lon": 113.936,
+        "lat": 22.7485,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2559,
+        "buildingsMidCount": 2177,
+        "landmarkCutouts": 382,
+        "landmarksCount": 383,
+        "landmarkBuildingsCount": 383,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 829,
+          "dsm": 45,
+          "typology": 1685
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 972,
+          "industrial_depot": 91,
+          "academic_campus": 224,
+          "modern_curtain_tower": 686,
+          "jiangnan_heritage": 98,
+          "tech_headquarters": 63,
+          "financial_gold_tower": 43
+        },
+        "maxBuildingHeightM": 212.8,
+        "elevationRangeM": [
+          1.26,
+          303.22
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645952,
+          "water": 951384,
+          "roads": 8785060,
+          "buildingsLow": 5460888,
+          "buildingsMid": 10295292
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 21190,
+          "roads": 149208,
+          "buildingsLow": 59580,
+          "buildingsMid": 140354
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/longgang",
+      "name": "深圳市龙岗区（大运中心水晶石 · 坂田科技城 · 龙岗中心城）",
+      "nameEn": "Longgang District, Shenzhen (Universiade Crystal Center · Bantian Tech City · Longgang CBD)",
+      "adcode": "440307",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "longgang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/longgang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/longgang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/longgang",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.037,
+        22.577,
+        114.368,
+        22.82372
+      ],
+      "origin": {
+        "lon": 114.2465,
+        "lat": 22.7195,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3083,
+        "buildingsMidCount": 2521,
+        "landmarkCutouts": 562,
+        "landmarksCount": 556,
+        "landmarkBuildingsCount": 556,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1279,
+          "dsm": 74,
+          "typology": 1730
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 973,
+          "modern_curtain_tower": 886,
+          "academic_campus": 165,
+          "financial_gold_tower": 141,
+          "tech_headquarters": 152,
+          "industrial_depot": 168,
+          "jiangnan_heritage": 36
+        },
+        "maxBuildingHeightM": 200,
+        "elevationRangeM": [
+          -0.55,
+          871.77
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1978436,
+          "roads": 5570352,
+          "buildingsLow": 8721784,
+          "buildingsMid": 17169064
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 38526,
+          "roads": 92274,
+          "buildingsLow": 96893,
+          "buildingsMid": 239089
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/longhua",
+      "name": "深圳市龙华区（深圳北站商务中心 · 观澜）",
+      "nameEn": "Longhua District, Shenzhen (Shenzhen North HSR CBD · Guanlan)",
+      "adcode": "440309",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "longhua",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/longhua",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/longhua",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/longhua",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.95855,
+        22.58344,
+        114.116,
+        22.783
+      ],
+      "origin": {
+        "lon": 114.029,
+        "lat": 22.6095,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3094,
+        "buildingsMidCount": 2510,
+        "landmarkCutouts": 584,
+        "landmarksCount": 584,
+        "landmarkBuildingsCount": 584,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1340,
+          "dsm": 53,
+          "typology": 1701
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 790,
+          "residential_balcony_tower": 1042,
+          "industrial_depot": 256,
+          "academic_campus": 185,
+          "jiangnan_heritage": 31,
+          "financial_gold_tower": 88,
+          "tech_headquarters": 118
+        },
+        "maxBuildingHeightM": 369,
+        "elevationRangeM": [
+          13.48,
+          479.24
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645944,
+          "water": 970132,
+          "roads": 7637952,
+          "buildingsLow": 7685744,
+          "buildingsMid": 15059560
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 20613,
+          "roads": 128776,
+          "buildingsLow": 84733,
+          "buildingsMid": 207801
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/luohu",
+      "name": "深圳市罗湖区（蔡屋围京基100 · 地王大厦 · 国贸 · 梧桐山）",
+      "nameEn": "Luohu District, Shenzhen (Caiwuwei KK100 · Shun Hing Diwang · Guomao · Wutong Mountain)",
+      "adcode": "440303",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "luohu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/luohu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/luohu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/luohu",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.06287,
+        22.517,
+        114.23,
+        22.626
+      ],
+      "origin": {
+        "lon": 114.1065,
+        "lat": 22.5435,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3088,
+        "buildingsMidCount": 2828,
+        "landmarkCutouts": 260,
+        "landmarksCount": 256,
+        "landmarkBuildingsCount": 256,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1155,
+          "dsm": 149,
+          "typology": 1784
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1415,
+          "academic_campus": 237,
+          "modern_curtain_tower": 927,
+          "financial_gold_tower": 79,
+          "tech_headquarters": 92,
+          "jiangnan_heritage": 37,
+          "industrial_depot": 41
+        },
+        "maxBuildingHeightM": 441.8,
+        "elevationRangeM": [
+          -0.55,
+          889.66
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 778020,
+          "roads": 6583944,
+          "buildingsLow": 9357828,
+          "buildingsMid": 18817864
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 18196,
+          "roads": 109984,
+          "buildingsLow": 104338,
+          "buildingsMid": 261931
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/nanshan",
+      "name": "深圳市南山区（深圳湾超级总部 · 后海春笋 · 前海 · 科技园）",
+      "nameEn": "Nanshan District, Shenzhen (Shenzhen Bay Super HQ · Houhai Spring Bamboo · Qianhai · Hi-Tech Park)",
+      "adcode": "440305",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "nanshan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/nanshan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/nanshan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/nanshan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.86,
+        22.46365,
+        114.02318,
+        22.64892
+      ],
+      "origin": {
+        "lon": 113.9435,
+        "lat": 22.518,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3100,
+        "buildingsMidCount": 2176,
+        "landmarkCutouts": 924,
+        "landmarksCount": 920,
+        "landmarkBuildingsCount": 920,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2583,
+          "dsm": 26,
+          "typology": 491
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 877,
+          "tech_headquarters": 230,
+          "residential_balcony_tower": 769,
+          "industrial_depot": 36,
+          "financial_gold_tower": 194,
+          "academic_campus": 66,
+          "jiangnan_heritage": 4
+        },
+        "maxBuildingHeightM": 392.5,
+        "elevationRangeM": [
+          -0.55,
+          381.91
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 1367040,
+          "roads": 6547936,
+          "buildingsLow": 8942816,
+          "buildingsMid": 19271584
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 37782,
+          "roads": 109712,
+          "buildingsLow": 99454,
+          "buildingsMid": 268957
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/pingshan",
+      "name": "深圳市坪山区（燕子湖会展中心 · 新能源智造基地）",
+      "nameEn": "Pingshan District, Shenzhen (Yanzihu Convention Center · NEV Smart Manufacturing Base)",
+      "adcode": "440310",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "pingshan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/pingshan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/pingshan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/pingshan",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.25801,
+        22.6235,
+        114.463,
+        22.79634
+      ],
+      "origin": {
+        "lon": 114.3465,
+        "lat": 22.6915,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2692,
+        "buildingsMidCount": 2279,
+        "landmarkCutouts": 413,
+        "landmarksCount": 416,
+        "landmarkBuildingsCount": 416,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 594,
+          "dsm": 17,
+          "typology": 2081
+        },
+        "buildingArchetypes": {
+          "academic_campus": 271,
+          "residential_balcony_tower": 1026,
+          "industrial_depot": 223,
+          "modern_curtain_tower": 617,
+          "jiangnan_heritage": 79,
+          "financial_gold_tower": 39,
+          "tech_headquarters": 24
+        },
+        "maxBuildingHeightM": 190.5,
+        "elevationRangeM": [
+          18.26,
+          643.79
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1084416,
+          "roads": 8582640,
+          "buildingsLow": 5343000,
+          "buildingsMid": 10836948
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 22369,
+          "roads": 145656,
+          "buildingsLow": 57970,
+          "buildingsMid": 146970
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/shenzhen/yantian",
+      "name": "深圳市盐田区（盐田国际集装箱港 · 大小梅沙海滨 · 东部华侨城）",
+      "nameEn": "Yantian District, Shenzhen (Yantian International Container Port · Dameisha Beach · OCT East)",
+      "adcode": "440308",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "shenzhen",
+      "district": "yantian",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/shenzhen/yantian",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-shenzhen/eb48bd830d2348ba4c0d9d6253f37ccf2397a867/yantian",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-shenzhen/yantian",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.197,
+        22.53324,
+        114.363,
+        22.66184
+      ],
+      "origin": {
+        "lon": 114.2365,
+        "lat": 22.558,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1492,
+        "buildingsMidCount": 1365,
+        "landmarkCutouts": 127,
+        "landmarksCount": 128,
+        "landmarkBuildingsCount": 128,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 348,
+          "dsm": 42,
+          "typology": 1102
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 445,
+          "residential_balcony_tower": 644,
+          "jiangnan_heritage": 72,
+          "academic_campus": 145,
+          "industrial_depot": 14,
+          "financial_gold_tower": 23,
+          "tech_headquarters": 22
+        },
+        "maxBuildingHeightM": 200,
+        "elevationRangeM": [
+          -0.55,
+          884.52
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645948,
+          "water": 1109660,
+          "roads": 4461788,
+          "buildingsLow": 3203992,
+          "buildingsMid": 6876332
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 32830,
+          "roads": 75412,
+          "buildingsLow": 34966,
+          "buildingsMid": 93954
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/zhuhai/doumen",
+      "name": "珠海市斗门区（黄杨河一河两岸 · 尖峰山 · 斗门古街）",
+      "nameEn": "Doumen District, Zhuhai",
+      "adcode": "440403",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "zhuhai",
+      "district": "doumen",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/zhuhai/doumen",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-zhuhai/bc008507fc9c45750b183b135600db70c89a5a0b/doumen",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-zhuhai/doumen",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.1,
+        22.11611,
+        113.433,
+        22.443
+      ],
+      "origin": {
+        "lon": 113.2925,
+        "lat": 22.212,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4998,
+        "buildingsMidCount": 4716,
+        "landmarkCutouts": 282,
+        "landmarksCount": 285,
+        "landmarkBuildingsCount": 285,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 168,
+          "dsm": 172,
+          "typology": 4658
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1443,
+          "residential_balcony_tower": 2302,
+          "academic_campus": 677,
+          "jiangnan_heritage": 276,
+          "industrial_depot": 16,
+          "financial_gold_tower": 2
+        },
+        "maxBuildingHeightM": 105.6,
+        "elevationRangeM": [
+          -0.55,
+          533.13
+        ],
+        "bytes": {
+          "terrainLow": 535132,
+          "terrainMid": 3645948,
+          "water": 2300336,
+          "roads": 3995632,
+          "buildingsLow": 6083052,
+          "buildingsMid": 14473004
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 46850,
+          "roads": 64118,
+          "buildingsLow": 62679,
+          "buildingsMid": 191648
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/zhuhai/hengqin",
+      "name": "横琴粤澳深度合作区（十字门金融岛 · 横琴IFC · 横琴口岸 · 长隆海洋王国）",
+      "nameEn": "Hengqin Guangdong-Macao In-Depth Cooperation Zone, Zhuhai",
+      "adcode": "440499",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "zhuhai",
+      "district": "hengqin",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/zhuhai/hengqin",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-zhuhai/bc008507fc9c45750b183b135600db70c89a5a0b/hengqin",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-zhuhai/hengqin",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.41704,
+        22.057,
+        113.583,
+        22.22281
+      ],
+      "origin": {
+        "lon": 113.532,
+        "lat": 22.1485,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1638,
+        "buildingsMidCount": 1508,
+        "landmarkCutouts": 130,
+        "landmarksCount": 128,
+        "landmarkBuildingsCount": 128,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 686,
+          "dsm": 34,
+          "typology": 918
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 514,
+          "academic_campus": 161,
+          "residential_balcony_tower": 613,
+          "jiangnan_heritage": 89,
+          "industrial_depot": 31,
+          "financial_gold_tower": 52,
+          "tech_headquarters": 48
+        },
+        "maxBuildingHeightM": 339,
+        "elevationRangeM": [
+          -0.55,
+          409.51
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645956,
+          "water": 1674576,
+          "roads": 6759460,
+          "buildingsLow": 3860200,
+          "buildingsMid": 7805520
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 51608,
+          "roads": 110274,
+          "buildingsLow": 42405,
+          "buildingsMid": 106959
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/zhuhai/jinwan",
+      "name": "珠海市金湾区（航空新城金湾艺术中心 · 珠海金湾机场 · 高栏港）",
+      "nameEn": "Jinwan District, Zhuhai",
+      "adcode": "440404",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "zhuhai",
+      "district": "jinwan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/zhuhai/jinwan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-zhuhai/bc008507fc9c45750b183b135600db70c89a5a0b/jinwan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-zhuhai/jinwan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.10134,
+        21.95,
+        113.453,
+        22.193
+      ],
+      "origin": {
+        "lon": 113.3685,
+        "lat": 22.118,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1485,
+        "buildingsMidCount": 1341,
+        "landmarkCutouts": 144,
+        "landmarksCount": 144,
+        "landmarkBuildingsCount": 144,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 309,
+          "dsm": 20,
+          "typology": 1156
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 380,
+          "residential_balcony_tower": 629,
+          "academic_campus": 130,
+          "industrial_depot": 113,
+          "jiangnan_heritage": 68,
+          "tech_headquarters": 10,
+          "financial_gold_tower": 11
+        },
+        "maxBuildingHeightM": 210,
+        "elevationRangeM": [
+          -0.55,
+          359.63
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 2377276,
+          "roads": 3134324,
+          "buildingsLow": 2551356,
+          "buildingsMid": 5680280
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 58120,
+          "roads": 49806,
+          "buildingsLow": 27330,
+          "buildingsMid": 76078
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/guangdong/zhuhai/xiangzhou",
+      "name": "珠海市香洲区（情侣路海湾 · 日月贝大剧院 · 十字门珠海中心 · 港珠澳大桥口岸 · 唐家湾）",
+      "nameEn": "Xiangzhou District, Zhuhai",
+      "adcode": "440402",
+      "continent": "asia",
+      "country": "china",
+      "province": "guangdong",
+      "city": "zhuhai",
+      "district": "xiangzhou",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/guangdong/zhuhai/xiangzhou",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-guangdong-zhuhai/bc008507fc9c45750b183b135600db70c89a5a0b/xiangzhou",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-guangdong-zhuhai/xiangzhou",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.437,
+        22.157,
+        113.728,
+        22.433
+      ],
+      "origin": {
+        "lon": 113.5815,
+        "lat": 22.2725,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4982,
+        "buildingsMidCount": 4563,
+        "landmarkCutouts": 419,
+        "landmarksCount": 425,
+        "landmarkBuildingsCount": 423,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3005,
+          "dsm": 134,
+          "typology": 1843
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1473,
+          "residential_balcony_tower": 2181,
+          "financial_gold_tower": 110,
+          "tech_headquarters": 120,
+          "academic_campus": 498,
+          "industrial_depot": 69,
+          "jiangnan_heritage": 112
+        },
+        "maxBuildingHeightM": 328.8,
+        "elevationRangeM": [
+          -0.55,
+          482.67
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 2039712,
+          "roads": 4269828,
+          "buildingsLow": 10773616,
+          "buildingsMid": 23909016
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 57955,
+          "roads": 65722,
+          "buildingsLow": 117674,
+          "buildingsMid": 327287
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/central-and-western",
+      "name": "中西区（中环金融核心 · 太平山顶 · 西环）",
+      "nameEn": "Central and Western District (Central CBD · Victoria Peak · Western)",
+      "adcode": "810001",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "central-and-western",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/central-and-western",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/central-and-western",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/central-and-western",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.1029,
+        22.25026,
+        114.176,
+        22.303
+      ],
+      "origin": {
+        "lon": 114.1588,
+        "lat": 22.2819,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4435,
+        "buildingsMidCount": 4124,
+        "landmarkCutouts": 311,
+        "landmarksCount": 310,
+        "landmarkBuildingsCount": 310,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2542,
+          "dsm": 224,
+          "typology": 1669
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1217,
+          "residential_balcony_tower": 1344,
+          "tech_headquarters": 202,
+          "financial_gold_tower": 203,
+          "academic_campus": 372,
+          "jiangnan_heritage": 778,
+          "industrial_depot": 8
+        },
+        "maxBuildingHeightM": 415.8,
+        "elevationRangeM": [
+          -0.55,
+          529.95
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1282740,
+          "roads": 3446440,
+          "buildingsLow": 8512188,
+          "buildingsMid": 19195440
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 42714,
+          "roads": 52532,
+          "buildingsLow": 92113,
+          "buildingsMid": 259397
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/eastern",
+      "name": "东区（太古坊 · 北角 · 筲箕湾 · 柴湾）",
+      "nameEn": "Eastern District (Taikoo Place · North Point · Shau Kei Wan · Chai Wan)",
+      "adcode": "810003",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "eastern",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/eastern",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/eastern",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/eastern",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.18,
+        22.237,
+        114.266,
+        22.304
+      ],
+      "origin": {
+        "lon": 114.2125,
+        "lat": 22.2865,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2513,
+        "buildingsMidCount": 2308,
+        "landmarkCutouts": 205,
+        "landmarksCount": 206,
+        "landmarkBuildingsCount": 206,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1922,
+          "dsm": 87,
+          "typology": 504
+        },
+        "buildingArchetypes": {
+          "tech_headquarters": 204,
+          "financial_gold_tower": 193,
+          "modern_curtain_tower": 889,
+          "residential_balcony_tower": 694,
+          "jiangnan_heritage": 114,
+          "academic_campus": 197,
+          "industrial_depot": 17
+        },
+        "maxBuildingHeightM": 298.4,
+        "elevationRangeM": [
+          -0.55,
+          510.4
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645956,
+          "water": 1077616,
+          "roads": 3831792,
+          "buildingsLow": 7591916,
+          "buildingsMid": 14651588
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 34743,
+          "roads": 59388,
+          "buildingsLow": 84632,
+          "buildingsMid": 203079
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/islands",
+      "name": "离岛区（大屿山 · 香港国际机场赤鱲角 · 东涌 · 南丫岛）",
+      "nameEn": "Islands District (Lantau Island · HKIA Chek Lap Kok · Tung Chung · Lamma Island)",
+      "adcode": "810018",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "islands",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/islands",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/islands",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/islands",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.827,
+        22.145,
+        114.31166,
+        22.353
+      ],
+      "origin": {
+        "lon": 113.935,
+        "lat": 22.308,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4796,
+        "buildingsMidCount": 4507,
+        "landmarkCutouts": 289,
+        "landmarksCount": 286,
+        "landmarkBuildingsCount": 286,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1884,
+          "dsm": 743,
+          "typology": 2169
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1285,
+          "academic_campus": 751,
+          "jiangnan_heritage": 658,
+          "residential_balcony_tower": 1800,
+          "industrial_depot": 6,
+          "tech_headquarters": 4,
+          "financial_gold_tower": 3
+        },
+        "maxBuildingHeightM": 185.6,
+        "elevationRangeM": [
+          -0.55,
+          810.22
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1950544,
+          "roads": 2488516,
+          "buildingsLow": 8720604,
+          "buildingsMid": 15369852
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 60829,
+          "roads": 35286,
+          "buildingsLow": 93935,
+          "buildingsMid": 204625
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/kowloon-city",
+      "name": "九龙城区（启德体育园 · 红磡 · 九龙塘）",
+      "nameEn": "Kowloon City District (Kai Tak Sports Park · Hung Hom · Kowloon Tong)",
+      "adcode": "810007",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "kowloon-city",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/kowloon-city",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/kowloon-city",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/kowloon-city",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.16517,
+        22.29,
+        114.226,
+        22.35405
+      ],
+      "origin": {
+        "lon": 114.1915,
+        "lat": 22.3185,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3742,
+        "buildingsMidCount": 3521,
+        "landmarkCutouts": 221,
+        "landmarksCount": 221,
+        "landmarkBuildingsCount": 221,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3136,
+          "dsm": 48,
+          "typology": 558
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1211,
+          "financial_gold_tower": 212,
+          "tech_headquarters": 166,
+          "residential_balcony_tower": 1363,
+          "academic_campus": 361,
+          "jiangnan_heritage": 207,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 223,
+        "elevationRangeM": [
+          -0.55,
+          574.36
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 688464,
+          "roads": 4568092,
+          "buildingsLow": 10333880,
+          "buildingsMid": 20844228
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 22330,
+          "roads": 69450,
+          "buildingsLow": 114652,
+          "buildingsMid": 287452
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/kwai-tsing",
+      "name": "葵青区（葵涌货柜码头 · 青衣 · 昂船洲大桥）",
+      "nameEn": "Kwai Tsing District (Kwai Chung Container Terminals · Tsing Yi · Stonecutters Bridge)",
+      "adcode": "810010",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "kwai-tsing",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/kwai-tsing",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/kwai-tsing",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/kwai-tsing",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.07296,
+        22.31,
+        114.158,
+        22.39139
+      ],
+      "origin": {
+        "lon": 114.116,
+        "lat": 22.355,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2706,
+        "buildingsMidCount": 2476,
+        "landmarkCutouts": 230,
+        "landmarksCount": 232,
+        "landmarkBuildingsCount": 231,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1276,
+          "dsm": 226,
+          "typology": 1204
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 749,
+          "academic_campus": 320,
+          "industrial_depot": 5,
+          "residential_balcony_tower": 888,
+          "jiangnan_heritage": 333,
+          "financial_gold_tower": 93,
+          "tech_headquarters": 88
+        },
+        "maxBuildingHeightM": 174,
+        "elevationRangeM": [
+          -0.55,
+          451.58
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 968136,
+          "roads": 5350028,
+          "buildingsLow": 6656720,
+          "buildingsMid": 11607588
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 31095,
+          "roads": 83432,
+          "buildingsLow": 73341,
+          "buildingsMid": 158019
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/kwun-tong",
+      "name": "观塘区（九龙东CBD2 · 观塘商贸区 · 油塘）",
+      "nameEn": "Kwun Tong District (Kowloon East CBD2 · Kwun Tong Business Area · Yau Tong)",
+      "adcode": "810009",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "kwun-tong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/kwun-tong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/kwun-tong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/kwun-tong",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.19554,
+        22.27788,
+        114.256,
+        22.344
+      ],
+      "origin": {
+        "lon": 114.2255,
+        "lat": 22.312,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2390,
+        "buildingsMidCount": 2031,
+        "landmarkCutouts": 359,
+        "landmarksCount": 361,
+        "landmarkBuildingsCount": 361,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1718,
+          "dsm": 24,
+          "typology": 648
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 718,
+          "residential_balcony_tower": 727,
+          "financial_gold_tower": 132,
+          "tech_headquarters": 126,
+          "academic_campus": 197,
+          "jiangnan_heritage": 131
+        },
+        "maxBuildingHeightM": 190,
+        "elevationRangeM": [
+          -0.55,
+          573.31
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645960,
+          "water": 756676,
+          "roads": 4702532,
+          "buildingsLow": 7858804,
+          "buildingsMid": 11591404
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 24862,
+          "roads": 71904,
+          "buildingsLow": 87971,
+          "buildingsMid": 159802
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/north",
+      "name": "北区（上水 · 粉岭 · 罗湖香园围口岸）",
+      "nameEn": "North District (Sheung Shui · Fanling · Lo Wu & Heung Yuen Wai Ports)",
+      "adcode": "810014",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "north",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/north",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/north",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/north",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.06934,
+        22.46534,
+        114.323,
+        22.565
+      ],
+      "origin": {
+        "lon": 114.1385,
+        "lat": 22.498,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4796,
+        "buildingsMidCount": 4510,
+        "landmarkCutouts": 286,
+        "landmarksCount": 286,
+        "landmarkBuildingsCount": 286,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3536,
+          "dsm": 62,
+          "typology": 1198
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1290,
+          "residential_balcony_tower": 1587,
+          "academic_campus": 766,
+          "jiangnan_heritage": 842,
+          "industrial_depot": 10,
+          "financial_gold_tower": 9,
+          "tech_headquarters": 6
+        },
+        "maxBuildingHeightM": 155.8,
+        "elevationRangeM": [
+          -0.55,
+          592.08
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645956,
+          "water": 1172648,
+          "roads": 927172,
+          "buildingsLow": 9141220,
+          "buildingsMid": 15463204
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 33172,
+          "roads": 14040,
+          "buildingsLow": 98864,
+          "buildingsMid": 205994
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/sai-kung",
+      "name": "西贡区（将军澳新城 · 清水湾 · 西贡海岛）",
+      "nameEn": "Sai Kung District (Tseung Kwan O New Town · Clear Water Bay · Sai Kung Islands)",
+      "adcode": "810017",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "sai-kung",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/sai-kung",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/sai-kung",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/sai-kung",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.21885,
+        22.23042,
+        114.445,
+        22.453
+      ],
+      "origin": {
+        "lon": 114.2605,
+        "lat": 22.3085,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4797,
+        "buildingsMidCount": 4433,
+        "landmarkCutouts": 364,
+        "landmarksCount": 365,
+        "landmarkBuildingsCount": 365,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3106,
+          "dsm": 716,
+          "typology": 975
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1159,
+          "jiangnan_heritage": 1768,
+          "modern_curtain_tower": 914,
+          "academic_campus": 490,
+          "tech_headquarters": 39,
+          "financial_gold_tower": 32,
+          "industrial_depot": 31
+        },
+        "maxBuildingHeightM": 214.4,
+        "elevationRangeM": [
+          -0.55,
+          591.6
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1764324,
+          "roads": 6918920,
+          "buildingsLow": 9954760,
+          "buildingsMid": 13830200
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 57273,
+          "roads": 111740,
+          "buildingsLow": 108396,
+          "buildingsMid": 183841
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/sha-tin",
+      "name": "沙田区（城门河两岸 · 香港科学园 · 马鞍山）",
+      "nameEn": "Sha Tin District (Shing Mun River · Hong Kong Science Park · Ma On Shan)",
+      "adcode": "810016",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "sha-tin",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/sha-tin",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/sha-tin",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/sha-tin",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.13404,
+        22.33805,
+        114.273,
+        22.446
+      ],
+      "origin": {
+        "lon": 114.195,
+        "lat": 22.3855,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3818,
+        "buildingsMidCount": 3420,
+        "landmarkCutouts": 398,
+        "landmarksCount": 398,
+        "landmarkBuildingsCount": 398,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2590,
+          "dsm": 386,
+          "typology": 842
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 976,
+          "financial_gold_tower": 112,
+          "tech_headquarters": 107,
+          "residential_balcony_tower": 1136,
+          "academic_campus": 431,
+          "industrial_depot": 33,
+          "jiangnan_heritage": 625
+        },
+        "maxBuildingHeightM": 182.4,
+        "elevationRangeM": [
+          -0.55,
+          757.11
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645952,
+          "water": 706404,
+          "roads": 6505112,
+          "buildingsLow": 10339472,
+          "buildingsMid": 15899112
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 20012,
+          "roads": 104346,
+          "buildingsLow": 114587,
+          "buildingsMid": 217066
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/sham-shui-po",
+      "name": "深水埗区（长沙湾 · 荔枝角 · 昂船洲）",
+      "nameEn": "Sham Shui Po District (Cheung Sha Wan · Lai Chi Kok · Stonecutters Island)",
+      "adcode": "810006",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "sham-shui-po",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/sham-shui-po",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/sham-shui-po",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/sham-shui-po",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.12,
+        22.304,
+        114.18456,
+        22.356
+      ],
+      "origin": {
+        "lon": 114.1585,
+        "lat": 22.3308,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4003,
+        "buildingsMidCount": 3759,
+        "landmarkCutouts": 244,
+        "landmarksCount": 244,
+        "landmarkBuildingsCount": 244,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2085,
+          "dsm": 232,
+          "typology": 1686
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1773,
+          "academic_campus": 396,
+          "modern_curtain_tower": 1204,
+          "financial_gold_tower": 110,
+          "jiangnan_heritage": 162,
+          "tech_headquarters": 113,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 180,
+        "elevationRangeM": [
+          -0.55,
+          439.97
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645960,
+          "water": 741344,
+          "roads": 4781660,
+          "buildingsLow": 9341504,
+          "buildingsMid": 18101588
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 24070,
+          "roads": 73130,
+          "buildingsLow": 102574,
+          "buildingsMid": 246509
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/southern",
+      "name": "南区（浅水湾 · 香港仔 · 赤柱 · 数码港）",
+      "nameEn": "Southern District (Repulse Bay · Aberdeen · Stanley · Cyberport)",
+      "adcode": "810004",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "southern",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/southern",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/southern",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/southern",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.11082,
+        22.187,
+        114.27,
+        22.28268
+      ],
+      "origin": {
+        "lon": 114.155,
+        "lat": 22.2475,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4590,
+        "buildingsMidCount": 4320,
+        "landmarkCutouts": 270,
+        "landmarksCount": 270,
+        "landmarkBuildingsCount": 270,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1069,
+          "dsm": 1528,
+          "typology": 1993
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1763,
+          "academic_campus": 562,
+          "modern_curtain_tower": 1174,
+          "financial_gold_tower": 24,
+          "tech_headquarters": 25,
+          "jiangnan_heritage": 765,
+          "industrial_depot": 7
+        },
+        "maxBuildingHeightM": 166.4,
+        "elevationRangeM": [
+          -0.55,
+          511.47
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1600040,
+          "roads": 6009700,
+          "buildingsLow": 8859700,
+          "buildingsMid": 17115444
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 51313,
+          "roads": 95190,
+          "buildingsLow": 95919,
+          "buildingsMid": 229912
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/tai-po",
+      "name": "大埔区（吐露港 · 白石角科学园北 · 大埔墟）",
+      "nameEn": "Tai Po District (Tolo Harbour · Pak Shek Kok · Tai Po Market)",
+      "adcode": "810015",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "tai-po",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/tai-po",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/tai-po",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/tai-po",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.10972,
+        22.39186,
+        114.44336,
+        22.55302
+      ],
+      "origin": {
+        "lon": 114.1695,
+        "lat": 22.4508,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4796,
+        "buildingsMidCount": 4523,
+        "landmarkCutouts": 273,
+        "landmarksCount": 274,
+        "landmarkBuildingsCount": 274,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3803,
+          "dsm": 187,
+          "typology": 806
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1769,
+          "modern_curtain_tower": 1256,
+          "academic_campus": 760,
+          "tech_headquarters": 13,
+          "jiangnan_heritage": 709,
+          "financial_gold_tower": 10,
+          "industrial_depot": 6
+        },
+        "maxBuildingHeightM": 166.4,
+        "elevationRangeM": [
+          -0.55,
+          906.64
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1605748,
+          "roads": 1626436,
+          "buildingsLow": 8963036,
+          "buildingsMid": 16611804
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 47378,
+          "roads": 24140,
+          "buildingsLow": 96776,
+          "buildingsMid": 222549
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/tsuen-wan",
+      "name": "荃湾区（如心广场 · 荃湾西海滨 · 马湾青马大桥）",
+      "nameEn": "Tsuen Wan District (Nina Tower · Tsuen Wan West Waterfront · Ma Wan Tsing Ma Bridge)",
+      "adcode": "810011",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "tsuen-wan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/tsuen-wan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/tsuen-wan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/tsuen-wan",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.98899,
+        22.30497,
+        114.16724,
+        22.423
+      ],
+      "origin": {
+        "lon": 114.1138,
+        "lat": 22.3688,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4448,
+        "buildingsMidCount": 4184,
+        "landmarkCutouts": 264,
+        "landmarksCount": 263,
+        "landmarkBuildingsCount": 262,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2087,
+          "dsm": 299,
+          "typology": 2062
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1415,
+          "modern_curtain_tower": 1129,
+          "academic_campus": 655,
+          "jiangnan_heritage": 844,
+          "tech_headquarters": 52,
+          "financial_gold_tower": 70,
+          "industrial_depot": 19
+        },
+        "maxBuildingHeightM": 318,
+        "elevationRangeM": [
+          -0.55,
+          919.08
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 1148456,
+          "roads": 4926280,
+          "buildingsLow": 7663488,
+          "buildingsMid": 13898112
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 32441,
+          "roads": 75928,
+          "buildingsLow": 82145,
+          "buildingsMid": 185504
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/tuen-mun",
+      "name": "屯门区（黄金海岸 · 屯门市中心 · 青山湾）",
+      "nameEn": "Tuen Mun District (Gold Coast · Tuen Mun Town Centre · Castle Peak Bay)",
+      "adcode": "810012",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "tuen-mun",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/tuen-mun",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/tuen-mun",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/tuen-mun",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.87575,
+        22.31645,
+        114.06839,
+        22.45
+      ],
+      "origin": {
+        "lon": 113.9765,
+        "lat": 22.3915,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4689,
+        "buildingsMidCount": 4400,
+        "landmarkCutouts": 289,
+        "landmarksCount": 291,
+        "landmarkBuildingsCount": 291,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3380,
+          "dsm": 189,
+          "typology": 1120
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 1357,
+          "financial_gold_tower": 92,
+          "tech_headquarters": 99,
+          "residential_balcony_tower": 1462,
+          "academic_campus": 661,
+          "industrial_depot": 21,
+          "jiangnan_heritage": 708
+        },
+        "maxBuildingHeightM": 156.8,
+        "elevationRangeM": [
+          -0.55,
+          492.18
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645956,
+          "water": 1317116,
+          "roads": 6663732,
+          "buildingsLow": 10489052,
+          "buildingsMid": 17264640
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 40072,
+          "roads": 107430,
+          "buildingsLow": 114843,
+          "buildingsMid": 233844
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/wan-chai",
+      "name": "湾仔区（会展中心 · 铜锣湾 · 跑马地）",
+      "nameEn": "Wan Chai District (HKCEC · Causeway Bay · Happy Valley)",
+      "adcode": "810002",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "wan-chai",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/wan-chai",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/wan-chai",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/wan-chai",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.15535,
+        22.247,
+        114.21116,
+        22.296
+      ],
+      "origin": {
+        "lon": 114.1735,
+        "lat": 22.2808,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3256,
+        "buildingsMidCount": 3066,
+        "landmarkCutouts": 190,
+        "landmarksCount": 188,
+        "landmarkBuildingsCount": 188,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1704,
+          "dsm": 79,
+          "typology": 1473
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 989,
+          "residential_balcony_tower": 1079,
+          "tech_headquarters": 184,
+          "academic_campus": 238,
+          "jiangnan_heritage": 390,
+          "financial_gold_tower": 186
+        },
+        "maxBuildingHeightM": 309,
+        "elevationRangeM": [
+          -0.55,
+          466.62
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645960,
+          "water": 723876,
+          "roads": 3390496,
+          "buildingsLow": 6475332,
+          "buildingsMid": 16589192
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 22793,
+          "roads": 51258,
+          "buildingsLow": 70270,
+          "buildingsMid": 225312
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/wong-tai-sin",
+      "name": "黄大仙区（狮子山麓 · 啬色园黄大仙祠 · 钻石山）",
+      "nameEn": "Wong Tai Sin District (Lion Rock · Sik Sik Yuen Temple · Diamond Hill)",
+      "adcode": "810008",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "wong-tai-sin",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/wong-tai-sin",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/wong-tai-sin",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/wong-tai-sin",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.17363,
+        22.32,
+        114.23097,
+        22.37
+      ],
+      "origin": {
+        "lon": 114.1935,
+        "lat": 22.342,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1339,
+        "buildingsMidCount": 1138,
+        "landmarkCutouts": 201,
+        "landmarksCount": 186,
+        "landmarkBuildingsCount": 186,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 857,
+          "dsm": 28,
+          "typology": 454
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 356,
+          "residential_balcony_tower": 419,
+          "tech_headquarters": 53,
+          "financial_gold_tower": 53,
+          "academic_campus": 152,
+          "jiangnan_heritage": 105
+        },
+        "maxBuildingHeightM": 172.8,
+        "elevationRangeM": [
+          -0.48,
+          578.29
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 267020,
+          "roads": 3547228,
+          "buildingsLow": 4257016,
+          "buildingsMid": 6552576
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 7453,
+          "roads": 54132,
+          "buildingsLow": 47569,
+          "buildingsMid": 89988
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/yau-tsim-mong",
+      "name": "油尖旺区（尖沙咀 · 西九文化区 · 环球贸易广场 · 旺角）",
+      "nameEn": "Yau Tsim Mong District (Tsim Sha Tsui · West Kowloon · ICC · Mong Kok)",
+      "adcode": "810005",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "yau-tsim-mong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/yau-tsim-mong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/yau-tsim-mong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/yau-tsim-mong",
+      "manifest": "manifest.json",
+      "bounds": [
+        114.142,
+        22.284,
+        114.19443,
+        22.338
+      ],
+      "origin": {
+        "lon": 114.1605,
+        "lat": 22.3032,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4735,
+        "buildingsMidCount": 4443,
+        "landmarkCutouts": 292,
+        "landmarksCount": 290,
+        "landmarkBuildingsCount": 290,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3179,
+          "dsm": 266,
+          "typology": 1290
+        },
+        "buildingArchetypes": {
+          "academic_campus": 514,
+          "modern_curtain_tower": 1514,
+          "residential_balcony_tower": 1796,
+          "tech_headquarters": 214,
+          "financial_gold_tower": 225,
+          "industrial_depot": 1,
+          "jiangnan_heritage": 179
+        },
+        "maxBuildingHeightM": 484,
+        "elevationRangeM": [
+          -0.55,
+          121.28
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645952,
+          "water": 916900,
+          "roads": 4397192,
+          "buildingsLow": 9032860,
+          "buildingsMid": 20531944
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 30953,
+          "roads": 66376,
+          "buildingsLow": 97699,
+          "buildingsMid": 277555
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/hong-kong/hong-kong/yuen-long",
+      "name": "元朗区（元朗市中心 · 天水围 · 深圳湾口岸南岸）",
+      "nameEn": "Yuen Long District (Yuen Long Town · Tin Shui Wai · Shenzhen Bay Port South)",
+      "adcode": "810013",
+      "continent": "asia",
+      "country": "china",
+      "province": "hong-kong",
+      "city": "hong-kong",
+      "district": "yuen-long",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/hong-kong/hong-kong/yuen-long",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-hong-kong-hong-kong/6ce430a67657bc389e5eb0b41163824bda9986af/yuen-long",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-hong-kong-hong-kong/yuen-long",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.93484,
+        22.38888,
+        114.12101,
+        22.528
+      ],
+      "origin": {
+        "lon": 114.028,
+        "lat": 22.4445,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4797,
+        "buildingsMidCount": 4515,
+        "landmarkCutouts": 282,
+        "landmarksCount": 284,
+        "landmarkBuildingsCount": 284,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 4214,
+          "dsm": 83,
+          "typology": 500
+        },
+        "buildingArchetypes": {
+          "financial_gold_tower": 55,
+          "tech_headquarters": 74,
+          "modern_curtain_tower": 1315,
+          "residential_balcony_tower": 1488,
+          "academic_campus": 684,
+          "industrial_depot": 25,
+          "jiangnan_heritage": 874
+        },
+        "maxBuildingHeightM": 189,
+        "elevationRangeM": [
+          -0.55,
+          755.94
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 926768,
+          "roads": 7572172,
+          "buildingsLow": 10364104,
+          "buildingsMid": 16245752
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 25437,
+          "roads": 123932,
+          "buildingsLow": 113193,
+          "buildingsMid": 218968
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/gusu",
+      "name": "姑苏区",
+      "nameEn": "Gusu District",
+      "adcode": "320508",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "gusu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/gusu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/gusu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/gusu",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.45824,
+        31.25002,
+        120.663,
+        31.45846
+      ],
+      "origin": {
+        "lon": 120.6195,
+        "lat": 31.3125,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 6492,
+        "buildingsMidCount": 6105,
+        "landmarkCutouts": 387,
+        "landmarksCount": 367,
+        "landmarkBuildingsCount": 367,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 58,
+          "dsm": 40,
+          "typology": 6394
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 3323,
+          "academic_campus": 758,
+          "modern_curtain_tower": 1758,
+          "jiangnan_heritage": 249,
+          "tech_headquarters": 8,
+          "financial_gold_tower": 9
+        },
+        "maxBuildingHeightM": 151,
+        "elevationRangeM": [
+          -0.55,
+          274.25
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645956,
+          "water": 1143808,
+          "roads": 7903844,
+          "buildingsLow": 8191712,
+          "buildingsMid": 21590884
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 26758,
+          "roads": 134380,
+          "buildingsLow": 84822,
+          "buildingsMid": 286177
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/huqiu",
+      "name": "虎丘区（苏州高新区）",
+      "nameEn": "Huqiu District (Suzhou New District)",
+      "adcode": "320505",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "huqiu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/huqiu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/huqiu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/huqiu",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.30597,
+        31.23911,
+        120.59662,
+        31.433
+      ],
+      "origin": {
+        "lon": 120.552,
+        "lat": 31.298,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1276,
+        "buildingsMidCount": 1193,
+        "landmarkCutouts": 83,
+        "landmarksCount": 76,
+        "landmarkBuildingsCount": 76,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 96,
+          "dsm": 35,
+          "typology": 1145
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 664,
+          "modern_curtain_tower": 358,
+          "academic_campus": 122,
+          "financial_gold_tower": 2,
+          "tech_headquarters": 5,
+          "jiangnan_heritage": 36,
+          "industrial_depot": 6
+        },
+        "maxBuildingHeightM": 128,
+        "elevationRangeM": [
+          -0.55,
+          294.22
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 1444288,
+          "roads": 4653812,
+          "buildingsLow": 1748176,
+          "buildingsMid": 4902916
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 37478,
+          "roads": 76234,
+          "buildingsLow": 18277,
+          "buildingsMid": 65221
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/sip",
+      "name": "苏州工业园区",
+      "nameEn": "Suzhou Industrial Park (SIP)",
+      "adcode": "320571",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "sip",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/sip",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/sip",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/sip",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.56659,
+        31.13929,
+        120.92,
+        31.48188
+      ],
+      "origin": {
+        "lon": 120.6815,
+        "lat": 31.3185,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 6408,
+        "buildingsMidCount": 6041,
+        "landmarkCutouts": 367,
+        "landmarksCount": 365,
+        "landmarkBuildingsCount": 365,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 192,
+          "dsm": 19,
+          "typology": 6197
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 3384,
+          "modern_curtain_tower": 2031,
+          "financial_gold_tower": 60,
+          "academic_campus": 452,
+          "industrial_depot": 22,
+          "tech_headquarters": 73,
+          "jiangnan_heritage": 19
+        },
+        "maxBuildingHeightM": 450,
+        "elevationRangeM": [
+          -0.55,
+          109.96
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1909920,
+          "roads": 7071616,
+          "buildingsLow": 10529212,
+          "buildingsMid": 29423908
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 49379,
+          "roads": 113876,
+          "buildingsLow": 112359,
+          "buildingsMid": 396992
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/wujiang",
+      "name": "吴江区",
+      "nameEn": "Wujiang District",
+      "adcode": "320509",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "wujiang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/wujiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/wujiang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/wujiang",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.28,
+        30.822,
+        120.90675,
+        31.23608
+      ],
+      "origin": {
+        "lon": 120.638,
+        "lat": 31.1585,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1661,
+        "buildingsMidCount": 1509,
+        "landmarkCutouts": 152,
+        "landmarksCount": 149,
+        "landmarkBuildingsCount": 149,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 22,
+          "dsm": 1,
+          "typology": 1638
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 742,
+          "modern_curtain_tower": 430,
+          "academic_campus": 202,
+          "industrial_depot": 15,
+          "jiangnan_heritage": 117,
+          "tech_headquarters": 3
+        },
+        "maxBuildingHeightM": 358,
+        "elevationRangeM": [
+          -0.55,
+          221.07
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1658972,
+          "roads": 6067820,
+          "buildingsLow": 1957048,
+          "buildingsMid": 4929504
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 45569,
+          "roads": 98912,
+          "buildingsLow": 20063,
+          "buildingsMid": 64753
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/wuzhong",
+      "name": "吴中区",
+      "nameEn": "Wuzhong District",
+      "adcode": "320506",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "wuzhong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/wuzhong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/wuzhong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/wuzhong",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.28,
+        31.01186,
+        120.87647,
+        31.30463
+      ],
+      "origin": {
+        "lon": 120.625,
+        "lat": 31.261,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 6498,
+        "buildingsMidCount": 6134,
+        "landmarkCutouts": 364,
+        "landmarksCount": 367,
+        "landmarkBuildingsCount": 367,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 17,
+          "dsm": 37,
+          "typology": 6444
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 3264,
+          "modern_curtain_tower": 1868,
+          "financial_gold_tower": 30,
+          "tech_headquarters": 13,
+          "academic_campus": 734,
+          "jiangnan_heritage": 225
+        },
+        "maxBuildingHeightM": 86.4,
+        "elevationRangeM": [
+          -0.55,
+          265.6
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 1931816,
+          "roads": 7743952,
+          "buildingsLow": 7718728,
+          "buildingsMid": 21439736
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 54191,
+          "roads": 126418,
+          "buildingsLow": 79269,
+          "buildingsMid": 283905
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/jiangsu/suzhou/xiangcheng",
+      "name": "相城区",
+      "nameEn": "Xiangcheng District",
+      "adcode": "320507",
+      "continent": "asia",
+      "country": "china",
+      "province": "jiangsu",
+      "city": "suzhou",
+      "district": "xiangcheng",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/jiangsu/suzhou/xiangcheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-jiangsu-suzhou/eaf98eb903304916dcd7df349272d0b05f0e160e/xiangcheng",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-jiangsu-suzhou/xiangcheng",
+      "manifest": "manifest.json",
+      "bounds": [
+        120.39744,
+        31.33033,
+        120.793,
+        31.53583
+      ],
+      "origin": {
+        "lon": 120.6425,
+        "lat": 31.372,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 579,
+        "buildingsMidCount": 543,
+        "landmarkCutouts": 36,
+        "landmarksCount": 36,
+        "landmarkBuildingsCount": 36,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1,
+          "dsm": 1,
+          "typology": 577
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 293,
+          "academic_campus": 67,
+          "modern_curtain_tower": 165,
+          "jiangnan_heritage": 17,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 56,
+        "elevationRangeM": [
+          -0.55,
+          268.92
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1400696,
+          "roads": 7076864,
+          "buildingsLow": 665896,
+          "buildingsMid": 1844860
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 36037,
+          "roads": 114732,
+          "buildingsLow": 6792,
+          "buildingsMid": 24077
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/coloane",
+      "name": "圣方济各堂区（路环市区 · 黑沙海滩 · 叠石塘山）",
+      "nameEn": "São Francisco Xavier / Coloane Parish (Coloane Village · Hac Sa Beach · Alto de Coloane)",
+      "adcode": "820008",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "coloane",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/coloane",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/coloane",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/coloane",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.54,
+        22.1,
+        113.603,
+        22.15068
+      ],
+      "origin": {
+        "lon": 113.5645,
+        "lat": 22.123,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1221,
+        "buildingsMidCount": 1135,
+        "landmarkCutouts": 86,
+        "landmarksCount": 82,
+        "landmarkBuildingsCount": 82,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 476,
+          "dsm": 44,
+          "typology": 701
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 521,
+          "modern_curtain_tower": 353,
+          "jiangnan_heritage": 101,
+          "academic_campus": 157,
+          "financial_gold_tower": 3
+        },
+        "maxBuildingHeightM": 155.9,
+        "elevationRangeM": [
+          -0.55,
+          152.77
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1287212,
+          "roads": 1376248,
+          "buildingsLow": 1972224,
+          "buildingsMid": 4069716
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 43687,
+          "roads": 21916,
+          "buildingsLow": 20997,
+          "buildingsMid": 54111
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/cotai",
+      "name": "路氹填海区（金光大道 · 威尼斯人 · 巴黎人 · 摩珀斯 · 银河）",
+      "nameEn": "Cotai Reclamation Zone (Cotai Strip · The Venetian · The Parisian · Morpheus · Galaxy Macau)",
+      "adcode": "820007",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "cotai",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/cotai",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/cotai",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/cotai",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.53263,
+        22.11228,
+        113.6057,
+        22.162
+      ],
+      "origin": {
+        "lon": 113.5662,
+        "lat": 22.1465,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 739,
+        "buildingsMidCount": 682,
+        "landmarkCutouts": 57,
+        "landmarksCount": 52,
+        "landmarkBuildingsCount": 52,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 315,
+          "dsm": 4,
+          "typology": 420
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 295,
+          "modern_curtain_tower": 214,
+          "academic_campus": 121,
+          "jiangnan_heritage": 41,
+          "financial_gold_tower": 6,
+          "tech_headquarters": 4,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 169.6,
+        "elevationRangeM": [
+          -0.55,
+          193.73
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645960,
+          "water": 1193284,
+          "roads": 2088840,
+          "buildingsLow": 1398064,
+          "buildingsMid": 2611224
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 40006,
+          "roads": 33170,
+          "buildingsLow": 15097,
+          "buildingsMid": 34898
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/nossa-senhora-de-fatima",
+      "name": "花地玛堂区（关闸 · 青洲 · 黑沙环 · 港珠澳口岸）",
+      "nameEn": "Nossa Senhora de Fátima Parish (Portas do Cerco · Ilha Verde · Areia Preta · HZMB Port)",
+      "adcode": "820001",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "nossa-senhora-de-fatima",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/nossa-senhora-de-fatima",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/nossa-senhora-de-fatima",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/nossa-senhora-de-fatima",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.525,
+        22.191,
+        113.593,
+        22.225
+      ],
+      "origin": {
+        "lon": 113.5515,
+        "lat": 22.2082,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1288,
+        "buildingsMidCount": 1181,
+        "landmarkCutouts": 107,
+        "landmarksCount": 105,
+        "landmarkBuildingsCount": 105,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 990,
+          "dsm": 17,
+          "typology": 281
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 426,
+          "residential_balcony_tower": 435,
+          "tech_headquarters": 94,
+          "financial_gold_tower": 81,
+          "academic_campus": 110,
+          "jiangnan_heritage": 35
+        },
+        "maxBuildingHeightM": 158.1,
+        "elevationRangeM": [
+          -0.55,
+          83.54
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 613908,
+          "roads": 1686940,
+          "buildingsLow": 2845880,
+          "buildingsMid": 6566024
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 20506,
+          "roads": 25668,
+          "buildingsLow": 31120,
+          "buildingsMid": 89967
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/santo-antonio",
+      "name": "圣安多尼堂区/花王堂区（大三巴 · 大炮台 · 新桥）",
+      "nameEn": "Santo António Parish (Ruins of St. Paul's · Monte Fort · Patane)",
+      "adcode": "820002",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "santo-antonio",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/santo-antonio",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/santo-antonio",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/santo-antonio",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.526,
+        22.187,
+        113.55798,
+        22.21573
+      ],
+      "origin": {
+        "lon": 113.5408,
+        "lat": 22.1982,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3259,
+        "buildingsMidCount": 3059,
+        "landmarkCutouts": 200,
+        "landmarksCount": 200,
+        "landmarkBuildingsCount": 200,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 2038,
+          "dsm": 33,
+          "typology": 1188
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 900,
+          "residential_balcony_tower": 1504,
+          "academic_campus": 546,
+          "jiangnan_heritage": 109
+        },
+        "maxBuildingHeightM": 224.3,
+        "elevationRangeM": [
+          -0.55,
+          90.15
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 586340,
+          "roads": 1632716,
+          "buildingsLow": 4043508,
+          "buildingsMid": 9376612
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 19294,
+          "roads": 24448,
+          "buildingsLow": 41767,
+          "buildingsMid": 124037
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/sao-lazaro",
+      "name": "望德堂区（东望洋山 · 塔石广场 · 荷兰园）",
+      "nameEn": "São Lázaro Parish (Guia Hill & Lighthouse · Tap Seac Square · Flora)",
+      "adcode": "820003",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "sao-lazaro",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/sao-lazaro",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/sao-lazaro",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/sao-lazaro",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.535,
+        22.18409,
+        113.58187,
+        22.21136
+      ],
+      "origin": {
+        "lon": 113.5488,
+        "lat": 22.1985,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 817,
+        "buildingsMidCount": 759,
+        "landmarkCutouts": 58,
+        "landmarksCount": 53,
+        "landmarkBuildingsCount": 53,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 587,
+          "dsm": 5,
+          "typology": 225
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 266,
+          "residential_balcony_tower": 362,
+          "tech_headquarters": 16,
+          "academic_campus": 91,
+          "jiangnan_heritage": 12,
+          "financial_gold_tower": 12
+        },
+        "maxBuildingHeightM": 127.4,
+        "elevationRangeM": [
+          -0.55,
+          88.48
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645960,
+          "water": 936724,
+          "roads": 1815420,
+          "buildingsLow": 1101792,
+          "buildingsMid": 2998200
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 31786,
+          "roads": 27640,
+          "buildingsLow": 11491,
+          "buildingsMid": 39892
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/sao-lourenco",
+      "name": "风顺堂区（妈阁庙 · 西湾湖 · 主教山）",
+      "nameEn": "São Lourenço Parish (A-Ma Temple · Sai Van Lake · Penha Hill)",
+      "adcode": "820005",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "sao-lourenco",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/sao-lourenco",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/sao-lourenco",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/sao-lourenco",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.52,
+        22.172,
+        113.549,
+        22.20446
+      ],
+      "origin": {
+        "lon": 113.5342,
+        "lat": 22.1878,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1885,
+        "buildingsMidCount": 1768,
+        "landmarkCutouts": 117,
+        "landmarksCount": 117,
+        "landmarkBuildingsCount": 117,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1191,
+          "dsm": 1,
+          "typology": 693
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 528,
+          "academic_campus": 281,
+          "residential_balcony_tower": 895,
+          "jiangnan_heritage": 64
+        },
+        "maxBuildingHeightM": 147.5,
+        "elevationRangeM": [
+          -0.55,
+          173.5
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645956,
+          "water": 966780,
+          "roads": 961652,
+          "buildingsLow": 2493380,
+          "buildingsMid": 5936768
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 33136,
+          "roads": 14412,
+          "buildingsLow": 25963,
+          "buildingsMid": 78940
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/se",
+      "name": "大堂区（新葡京 · 南湾湖 · 澳门旅游塔 · 科学馆 · 外港）",
+      "nameEn": "Sé Parish (Grand Lisboa · Nam Van Lake · Macau Tower · Macao Science Center · Outer Harbour)",
+      "adcode": "820004",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "se",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/se",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/se",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/se",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.524,
+        22.166,
+        113.573,
+        22.20789
+      ],
+      "origin": {
+        "lon": 113.5445,
+        "lat": 22.1875,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1823,
+        "buildingsMidCount": 1697,
+        "landmarkCutouts": 126,
+        "landmarksCount": 123,
+        "landmarkBuildingsCount": 122,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 1152,
+          "dsm": 19,
+          "typology": 652
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 539,
+          "residential_balcony_tower": 796,
+          "academic_campus": 218,
+          "financial_gold_tower": 36,
+          "tech_headquarters": 44,
+          "jiangnan_heritage": 64
+        },
+        "maxBuildingHeightM": 240,
+        "elevationRangeM": [
+          -0.55,
+          84.11
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 1219600,
+          "roads": 1682664,
+          "buildingsLow": 2664852,
+          "buildingsMid": 6355868
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 41796,
+          "roads": 25568,
+          "buildingsLow": 28079,
+          "buildingsMid": 85053
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/macau/macau/taipa",
+      "name": "嘉模堂区（氹仔官也街 · 龙环葡韵 · 澳门国际机场）",
+      "nameEn": "Nossa Senhora do Carmo / Taipa Parish (Cunha Street · Taipa Houses · Macau International Airport)",
+      "adcode": "820006",
+      "continent": "asia",
+      "country": "china",
+      "province": "macau",
+      "city": "macau",
+      "district": "taipa",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/macau/macau/taipa",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-macau-macau/9e9fb2f6dc798ce21d25a6f0ab65ebb860ba51d8/taipa",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-macau-macau/taipa",
+      "manifest": "manifest.json",
+      "bounds": [
+        113.528,
+        22.141,
+        113.608,
+        22.183
+      ],
+      "origin": {
+        "lon": 113.5585,
+        "lat": 22.1595,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 650,
+        "buildingsMidCount": 595,
+        "landmarkCutouts": 55,
+        "landmarksCount": 50,
+        "landmarkBuildingsCount": 50,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 422,
+          "dsm": 23,
+          "typology": 205
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 223,
+          "residential_balcony_tower": 216,
+          "academic_campus": 65,
+          "tech_headquarters": 29,
+          "jiangnan_heritage": 29,
+          "financial_gold_tower": 33
+        },
+        "maxBuildingHeightM": 163.8,
+        "elevationRangeM": [
+          -0.55,
+          140.7
+        ],
+        "bytes": {
+          "terrainLow": 535144,
+          "terrainMid": 3645952,
+          "water": 1404748,
+          "roads": 1664852,
+          "buildingsLow": 1404300,
+          "buildingsMid": 2945412
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 48345,
+          "roads": 26364,
+          "buildingsLow": 15323,
+          "buildingsMid": 39894
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/baqiao",
+      "name": "灞桥区（浐灞生态区 · 西安奥体中心 · 长安塔世博园 · 国际会展中心）",
+      "nameEn": "Baqiao District (Chanba Ecological Zone, Xi'an Olympic Sports Center, Chang'an Pagoda & Silk Road Expo)",
+      "adcode": "610111",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "baqiao",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/baqiao",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/baqiao",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/baqiao",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.95638,
+        34.18375,
+        109.213,
+        34.4872
+      ],
+      "origin": {
+        "lon": 109.0485,
+        "lat": 34.362,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2667,
+        "buildingsMidCount": 2517,
+        "landmarkCutouts": 150,
+        "landmarksCount": 160,
+        "landmarkBuildingsCount": 160,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 22,
+          "dsm": 2,
+          "typology": 2643
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 5,
+          "modern_curtain_tower": 798,
+          "residential_balcony_tower": 1402,
+          "jiangnan_heritage": 52,
+          "academic_campus": 258,
+          "financial_gold_tower": 2
+        },
+        "maxBuildingHeightM": 100,
+        "elevationRangeM": [
+          349.15,
+          1000.44
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 494248,
+          "roads": 3653516,
+          "buildingsLow": 10577528,
+          "buildingsMid": 15073148
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 10871,
+          "roads": 62096,
+          "buildingsLow": 119355,
+          "buildingsMid": 212728
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/beilin",
+      "name": "碑林区（钟楼南轴 · 永宁门南门城墙 · 小雁塔 · 碑林博物馆）",
+      "nameEn": "Beilin District (Bell Tower South Axis, Yongning Gate, Small Wild Goose Pagoda & Stele Forest)",
+      "adcode": "610103",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "beilin",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/beilin",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/beilin",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/beilin",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.897,
+        34.214,
+        109.02,
+        34.27804
+      ],
+      "origin": {
+        "lon": 108.947,
+        "lat": 34.2485,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2688,
+        "buildingsMidCount": 2530,
+        "landmarkCutouts": 158,
+        "landmarksCount": 159,
+        "landmarkBuildingsCount": 159,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 56,
+          "dsm": 17,
+          "typology": 2615
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1420,
+          "modern_curtain_tower": 798,
+          "academic_campus": 246,
+          "tech_headquarters": 17,
+          "jiangnan_heritage": 37,
+          "financial_gold_tower": 12
+        },
+        "maxBuildingHeightM": 228,
+        "elevationRangeM": [
+          396.59,
+          519.35
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645956,
+          "water": 127824,
+          "roads": 5622624,
+          "buildingsLow": 10638468,
+          "buildingsMid": 16569408
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 3208,
+          "roads": 93748,
+          "buildingsLow": 120033,
+          "buildingsMid": 233103
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/changan",
+      "name": "长安区（大学城 · 兴教寺塔 · 秦岭翠华山北麓）",
+      "nameEn": "Chang'an District (University Town, Xingjiao Temple Pagoda & Northern Qinling Foothills)",
+      "adcode": "610116",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "changan",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/changan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/changan",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/changan",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.63655,
+        33.85029,
+        109.173,
+        34.30782
+      ],
+      "origin": {
+        "lon": 108.941,
+        "lat": 34.1565,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 4495,
+        "buildingsMidCount": 4235,
+        "landmarkCutouts": 260,
+        "landmarksCount": 267,
+        "landmarkBuildingsCount": 267,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 103,
+          "dsm": 27,
+          "typology": 4365
+        },
+        "buildingArchetypes": {
+          "industrial_depot": 101,
+          "residential_balcony_tower": 2359,
+          "modern_curtain_tower": 1251,
+          "tech_headquarters": 20,
+          "academic_campus": 306,
+          "jiangnan_heritage": 180,
+          "financial_gold_tower": 18
+        },
+        "maxBuildingHeightM": 105.6,
+        "elevationRangeM": [
+          382.02,
+          2820.91
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645944,
+          "water": 1902128,
+          "roads": 3262936,
+          "buildingsLow": 6725132,
+          "buildingsMid": 20162648
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 29053,
+          "roads": 55924,
+          "buildingsLow": 71068,
+          "buildingsMid": 271130
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/gaoling",
+      "name": "高陵区（泾渭分明交汇口 · 渭北智造新城）",
+      "nameEn": "Gaoling District (Jing-Wei River Confluence & Weibei Smart Manufacturing New City)",
+      "adcode": "610117",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "gaoling",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/gaoling",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/gaoling",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/gaoling",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.88194,
+        34.417,
+        109.223,
+        34.70398
+      ],
+      "origin": {
+        "lon": 109.0885,
+        "lat": 34.535,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2328,
+        "buildingsMidCount": 2179,
+        "landmarkCutouts": 149,
+        "landmarksCount": 140,
+        "landmarkBuildingsCount": 140,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 3,
+          "dsm": 0,
+          "typology": 2325
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 882,
+          "modern_curtain_tower": 452,
+          "jiangnan_heritage": 610,
+          "industrial_depot": 9,
+          "academic_campus": 224,
+          "financial_gold_tower": 1,
+          "tech_headquarters": 1
+        },
+        "maxBuildingHeightM": 70.5,
+        "elevationRangeM": [
+          348.94,
+          582.74
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645948,
+          "water": 360648,
+          "roads": 3044276,
+          "buildingsLow": 3420968,
+          "buildingsMid": 6823344
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 7357,
+          "roads": 52422,
+          "buildingsLow": 36072,
+          "buildingsMid": 90393
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/huyi",
+      "name": "鄠邑区（渼陂湖 · 草堂寺 · 终南山北麓）",
+      "nameEn": "Huyi District (Meibei Lake, Caotang Temple & Mount Zhongnan Foothills)",
+      "adcode": "610118",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "huyi",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/huyi",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/huyi",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/huyi",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.45,
+        33.87151,
+        108.773,
+        34.34278
+      ],
+      "origin": {
+        "lon": 108.605,
+        "lat": 34.1085,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1329,
+        "buildingsMidCount": 1211,
+        "landmarkCutouts": 118,
+        "landmarksCount": 120,
+        "landmarkBuildingsCount": 120,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 75,
+          "dsm": 1,
+          "typology": 1253
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 556,
+          "modern_curtain_tower": 312,
+          "academic_campus": 112,
+          "jiangnan_heritage": 155,
+          "industrial_depot": 73,
+          "financial_gold_tower": 1,
+          "tech_headquarters": 2
+        },
+        "maxBuildingHeightM": 77.7,
+        "elevationRangeM": [
+          377.18,
+          2552.65
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645948,
+          "water": 1108708,
+          "roads": 3032128,
+          "buildingsLow": 1548756,
+          "buildingsMid": 4113004
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 17468,
+          "roads": 51886,
+          "buildingsLow": 15849,
+          "buildingsMid": 53894
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/lianhu",
+      "name": "莲湖区（钟鼓楼广场 · 回民街 · 明城墙西门安定门）",
+      "nameEn": "Lianhu District (Bell & Drum Tower Square, Muslim Quarter & Anding West Gate)",
+      "adcode": "610104",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "lianhu",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/lianhu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/lianhu",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/lianhu",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.7472,
+        34.23427,
+        108.963,
+        34.3752
+      ],
+      "origin": {
+        "lon": 108.9388,
+        "lat": 34.2612,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 3182,
+        "buildingsMidCount": 2993,
+        "landmarkCutouts": 189,
+        "landmarksCount": 188,
+        "landmarkBuildingsCount": 188,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 33,
+          "dsm": 16,
+          "typology": 3133
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 955,
+          "residential_balcony_tower": 1693,
+          "financial_gold_tower": 9,
+          "tech_headquarters": 7,
+          "academic_campus": 286,
+          "jiangnan_heritage": 34,
+          "industrial_depot": 9
+        },
+        "maxBuildingHeightM": 98.5,
+        "elevationRangeM": [
+          370.34,
+          422.36
+        ],
+        "bytes": {
+          "terrainLow": 535132,
+          "terrainMid": 3645948,
+          "water": 370152,
+          "roads": 6985512,
+          "buildingsLow": 10495532,
+          "buildingsMid": 17603492
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 7914,
+          "roads": 120898,
+          "buildingsLow": 117509,
+          "buildingsMid": 245472
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/lintong",
+      "name": "临潼区（秦始皇兵马俑博物馆 · 华清宫 · 骊山）",
+      "nameEn": "Lintong District (Terracotta Army Museum, Huaqing Palace & Mount Li)",
+      "adcode": "610115",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "lintong",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/lintong",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/lintong",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/lintong",
+      "manifest": "manifest.json",
+      "bounds": [
+        109.09115,
+        34.19918,
+        109.463,
+        34.62821
+      ],
+      "origin": {
+        "lon": 109.2735,
+        "lat": 34.385,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 1449,
+        "buildingsMidCount": 1346,
+        "landmarkCutouts": 103,
+        "landmarksCount": 89,
+        "landmarkBuildingsCount": 89,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 36,
+          "dsm": 23,
+          "typology": 1390
+        },
+        "buildingArchetypes": {
+          "jiangnan_heritage": 325,
+          "residential_balcony_tower": 575,
+          "tech_headquarters": 3,
+          "academic_campus": 114,
+          "modern_curtain_tower": 323,
+          "financial_gold_tower": 1,
+          "industrial_depot": 5
+        },
+        "maxBuildingHeightM": 71.5,
+        "elevationRangeM": [
+          341.37,
+          1249.52
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645948,
+          "water": 706352,
+          "roads": 3132672,
+          "buildingsLow": 2332056,
+          "buildingsMid": 5091328
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 11224,
+          "roads": 53856,
+          "buildingsLow": 24822,
+          "buildingsMid": 67962
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/weiyang",
+      "name": "未央区（大明宫国家遗址公园 · 西安北站 · 市政府经开CBD · 汉长安城）",
+      "nameEn": "Weiyang District (Daming Palace Heritage Park, Xi'an North HSR Hub, Civic Center CBD & Han Chang'an)",
+      "adcode": "610112",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "weiyang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/weiyang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/weiyang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/weiyang",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.65457,
+        34.2442,
+        109.056,
+        34.51184
+      ],
+      "origin": {
+        "lon": 108.9465,
+        "lat": 34.342,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2411,
+        "buildingsMidCount": 2124,
+        "landmarkCutouts": 287,
+        "landmarksCount": 298,
+        "landmarkBuildingsCount": 298,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 73,
+          "dsm": 15,
+          "typology": 2323
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1071,
+          "industrial_depot": 83,
+          "modern_curtain_tower": 750,
+          "academic_campus": 103,
+          "jiangnan_heritage": 6,
+          "financial_gold_tower": 58,
+          "tech_headquarters": 53
+        },
+        "maxBuildingHeightM": 270,
+        "elevationRangeM": [
+          357.72,
+          514.19
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 717668,
+          "roads": 3473712,
+          "buildingsLow": 10639728,
+          "buildingsMid": 14747844
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 14569,
+          "roads": 58976,
+          "buildingsLow": 120524,
+          "buildingsMid": 209071
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/xincheng",
+      "name": "新城区（大明宫丹凤门南 · 西安站 · 明城墙长乐门）",
+      "nameEn": "Xincheng District (Danfeng Gate South Plaza, Xi'an Station & Changle East Gate)",
+      "adcode": "610102",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "xincheng",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/xincheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/xincheng",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/xincheng",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.9346,
+        34.22836,
+        109.053,
+        34.316
+      ],
+      "origin": {
+        "lon": 108.9615,
+        "lat": 34.2725,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2953,
+        "buildingsMidCount": 2777,
+        "landmarkCutouts": 176,
+        "landmarksCount": 176,
+        "landmarkBuildingsCount": 176,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 18,
+          "dsm": 15,
+          "typology": 2920
+        },
+        "buildingArchetypes": {
+          "residential_balcony_tower": 1589,
+          "modern_curtain_tower": 870,
+          "financial_gold_tower": 20,
+          "academic_campus": 246,
+          "tech_headquarters": 12,
+          "jiangnan_heritage": 39,
+          "industrial_depot": 1
+        },
+        "maxBuildingHeightM": 77.5,
+        "elevationRangeM": [
+          381.96,
+          472.99
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645952,
+          "water": 163160,
+          "roads": 6057148,
+          "buildingsLow": 10554796,
+          "buildingsMid": 17385404
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 4566,
+          "roads": 101988,
+          "buildingsLow": 118597,
+          "buildingsMid": 243472
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/yanliang",
+      "name": "阎良区（中国航空城）",
+      "nameEn": "Yanliang District (China Aviation City)",
+      "adcode": "610114",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "yanliang",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/yanliang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/yanliang",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/yanliang",
+      "manifest": "manifest.json",
+      "bounds": [
+        109.04695,
+        34.572,
+        109.443,
+        34.753
+      ],
+      "origin": {
+        "lon": 109.2265,
+        "lat": 34.662,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 464,
+        "buildingsMidCount": 429,
+        "landmarkCutouts": 35,
+        "landmarksCount": 31,
+        "landmarkBuildingsCount": 31,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 168,
+          "dsm": 0,
+          "typology": 296
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 115,
+          "residential_balcony_tower": 180,
+          "jiangnan_heritage": 89,
+          "academic_campus": 36,
+          "tech_headquarters": 2,
+          "industrial_depot": 1,
+          "financial_gold_tower": 6
+        },
+        "maxBuildingHeightM": 68.8,
+        "elevationRangeM": [
+          348.56,
+          552.93
+        ],
+        "bytes": {
+          "terrainLow": 535136,
+          "terrainMid": 3645952,
+          "water": 280064,
+          "roads": 1808860,
+          "buildingsLow": 743916,
+          "buildingsMid": 1587396
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 4572,
+          "roads": 31048,
+          "buildingsLow": 7904,
+          "buildingsMid": 20829
+        }
+      },
+      "tags": [
+        "threejs",
+        "glb",
+        "terrain",
+        "lod1",
+        "lod2",
+        "lod3-landmarks"
+      ]
+    },
+    {
+      "id": "asia/china/shaanxi/xian/yanta",
+      "name": "雁塔区（大雁塔 · 大唐不夜城 · 高新锦业路摩天CBD · 陕西历史博物馆）",
+      "nameEn": "Yanta District (Giant Wild Goose Pagoda, Grand Tang Mall, High-Tech Jinye CBD & Shaanxi History Museum)",
+      "adcode": "610113",
+      "continent": "asia",
+      "country": "china",
+      "province": "shaanxi",
+      "city": "xian",
+      "district": "yanta",
+      "status": "ready",
+      "mount": "submodule",
+      "path": "asia/china/shaanxi/xian/yanta",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-shaanxi-xian/fc2968421b90c8fa5a26dfbf952a044da64c5f21/yanta",
+      "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-shaanxi-xian/yanta",
+      "manifest": "manifest.json",
+      "bounds": [
+        108.79567,
+        34.154,
+        109.053,
+        34.26372
+      ],
+      "origin": {
+        "lon": 108.9594,
+        "lat": 34.2183,
+        "altM": 0
+      },
+      "lods": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "stats": {
+        "buildingsCount": 2403,
+        "buildingsMidCount": 2209,
+        "landmarkCutouts": 194,
+        "landmarksCount": 198,
+        "landmarkBuildingsCount": 198,
+        "unmodeledOver100mCount": 0,
+        "heightSources": {
+          "osm": 111,
+          "dsm": 4,
+          "typology": 2288
+        },
+        "buildingArchetypes": {
+          "modern_curtain_tower": 704,
+          "residential_balcony_tower": 1301,
+          "tech_headquarters": 36,
+          "academic_campus": 109,
+          "industrial_depot": 26,
+          "financial_gold_tower": 30,
+          "jiangnan_heritage": 3
+        },
+        "maxBuildingHeightM": 800,
+        "elevationRangeM": [
+          391.59,
+          620.73
+        ],
+        "bytes": {
+          "terrainLow": 535140,
+          "terrainMid": 3645948,
+          "water": 297808,
+          "roads": 3604984,
+          "buildingsLow": 10655796,
+          "buildingsMid": 16160348
+        },
+        "triangles": {
+          "terrainLow": 15470,
+          "terrainMid": 106594,
+          "water": 6421,
+          "roads": 60692,
+          "buildingsLow": 120726,
+          "buildingsMid": 228985
+        }
       },
       "tags": [
         "threejs",
@@ -4998,42 +10736,6 @@
         "lod1",
         "lod2",
         "lod3-landmarks"
-      ]
-    },
-    {
-      "id": "asia/china/guangdong/shenzhen/nanshan",
-      "name": "深圳市南山区（深圳湾超级总部 · 后海）",
-      "nameEn": "Nanshan District, Shenzhen (Shenzhen Bay Super HQ & Houhai)",
-      "adcode": "440305",
-      "continent": "asia",
-      "country": "china",
-      "province": "guangdong",
-      "city": "shenzhen",
-      "district": "nanshan",
-      "status": "open-bounty",
-      "mount": "submodule",
-      "path": "asia/china/guangdong/shenzhen/nanshan",
-      "manifest": "manifest.json",
-      "bounds": [
-        113.88,
-        22.48,
-        114.01,
-        22.58
-      ],
-      "origin": {
-        "lon": 113.948,
-        "lat": 22.518,
-        "altM": 0
-      },
-      "lods": [
-        "low",
-        "mid",
-        "high"
-      ],
-      "tags": [
-        "bounty",
-        "harbor-skyline",
-        "tech-bay"
       ]
     },
     {

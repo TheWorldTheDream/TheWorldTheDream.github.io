@@ -263,6 +263,13 @@ function main() {
     { id: "asia/china/zhejiang/hangzhou", name: "杭州市", nameEn: "Hangzhou, Zhejiang, China", adcode: "330100" },
     { id: "asia/china/shanghai/shanghai", name: "上海市", nameEn: "Shanghai, China", adcode: "310100" },
     { id: "asia/china/chongqing/chongqing", name: "重庆市", nameEn: "Chongqing, China", adcode: "500000" },
+    { id: "asia/china/jiangsu/suzhou", name: "苏州市", nameEn: "Suzhou, Jiangsu, China", adcode: "320500" },
+    { id: "asia/china/guangdong/shenzhen", name: "深圳市", nameEn: "Shenzhen, Guangdong, China", adcode: "440300" },
+    { id: "asia/china/shaanxi/xian", name: "西安市", nameEn: "Xi'an, Shaanxi, China", adcode: "610100" },
+    { id: "asia/china/hong-kong/hong-kong", name: "香港特别行政区", nameEn: "Hong Kong SAR, China", adcode: "810000" },
+    { id: "asia/china/guangdong/guangzhou", name: "广州市", nameEn: "Guangzhou, Guangdong, China", adcode: "440100" },
+    { id: "asia/china/macau/macau", name: "澳门特别行政区", nameEn: "Macau SAR, China", adcode: "820000" },
+    { id: "asia/china/guangdong/zhuhai", name: "珠海市", nameEn: "Zhuhai, Guangdong, China", adcode: "440400" },
     { id: "north-america/united-states/california/san-francisco", name: "旧金山市", nameEn: "San Francisco, California, USA", adcode: "06075" },
     { id: "oceania/australia/new-south-wales/sydney", name: "悉尼", nameEn: "Sydney, New South Wales, Australia", adcode: "1GSYD" },
   ];
@@ -305,6 +312,7 @@ function main() {
     if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
     const file = path.join(ROOT, city.id, "index.json");
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+    if (prev.summary && Array.isArray(prev.districts) && prev.districts.length === districts.length) continue;
     const cityIndex = { schemaVersion: "theworld.city-index/v1", ...city, updatedAt: prev.updatedAt, districts };
     if (JSON.stringify(prev) === JSON.stringify(cityIndex)) continue;
     cityIndex.updatedAt = catalog.updatedAt;

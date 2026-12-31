@@ -31,8 +31,23 @@ export function buildCityCatalog(catalog, legacyMetroIds = []) {
     const representative = regions.find(region => region.id === catalog.defaultRegion) ||
       [...regions].sort((a, b) => (b.stats?.landmarksCount || 0) - (a.stats?.landmarksCount || 0))[0];
     const [continent, country, , slug] = id.split('/');
-    const names = { hangzhou:'杭州', chongqing:'重庆', shanghai:'上海', 'san-francisco':'旧金山', sydney:'悉尼', shenzhen:'深圳', wuhan:'武汉' };
-    const nameEn = titleCase(slug);
+    const names = {
+      hangzhou: '杭州',
+      chongqing: '重庆',
+      shanghai: '上海',
+      'san-francisco': '旧金山',
+      sydney: '悉尼',
+      suzhou: '苏州',
+      shenzhen: '深圳',
+      xian: '西安',
+      'hong-kong': '香港',
+      guangzhou: '广州',
+      macau: '澳门',
+      zhuhai: '珠海',
+      wuhan: '武汉',
+    };
+    const enNames = { xian: "Xi'an", 'hong-kong': 'Hong Kong', macau: 'Macau' };
+    const nameEn = enNames[slug] || titleCase(slug);
     const localName = (metro?.name || representative.name || nameEn).split(/[·（—]/)[0].trim();
     const nameZh = names[slug] || (localName.match(/^.+?市/u)?.[0] || localName).replace(/市$/, '');
     const sum = regions.reduce((total, region) => {
@@ -43,7 +58,10 @@ export function buildCityCatalog(catalog, legacyMetroIds = []) {
     const lat = metro?.origin?.lat ?? Math.atan2(sum[1], Math.hypot(sum[0], sum[2])) / RAD;
     const useMetro = Boolean(metro || legacyMetroIds.includes(id) || ready.length > 1);
     const lod = useMetro ? 'high' : ['high','mid','low'].find(level => representative.lods?.includes(level)) || 'high';
-    const priority = ['hangzhou','chongqing','shanghai','san-francisco','sydney','shenzhen','wuhan'].indexOf(slug);
+    const priority = [
+      'hangzhou', 'hong-kong', 'shenzhen', 'guangzhou', 'suzhou', 'xian', 'macau', 'zhuhai',
+      'chongqing', 'shanghai', 'san-francisco', 'sydney', 'wuhan',
+    ].indexOf(slug);
     cities.push({ id, slug, continent, country, nameZh, nameEn, lon, lat, vector: globeVector(lon, lat),
       count: ready.length, ready: ready.length > 0, regions: ready, representative, metro,
       target: id, lod, repo: catalog.submodules?.[id]?.repo,

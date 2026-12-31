@@ -15,7 +15,7 @@ import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
 import { bloom } from '../vendor/three/addons/tsl/display/BloomNode.js';
 import { ao } from '../vendor/three/addons/tsl/display/GTAONode.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=9';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=10';
 import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs';
 
 const {
@@ -92,8 +92,15 @@ const DISTRICT_SHOWCASE_TOURS = {
   },
 };
 
-function getOverview(region) {
-  const preset = DISTRICT_SHOWCASE_TOURS[region.id]?.overview;
+const CITY_OVERVIEW_PRESETS = {
+  'asia/china/shaanxi/xian': { lon: 108.9416, lat: 34.2608, altM: 430, yaw: 0.56, pitch: 0.27, distance: 860 },
+  'asia/china/shaanxi/xian/lianhu': { lon: 108.9416, lat: 34.2608, altM: 430, yaw: 0.56, pitch: 0.27, distance: 860 },
+  'asia/china/guangdong/zhuhai': { lon: 113.5812, lat: 22.2852, altM: 22, yaw: 0.68, pitch: 0.24, distance: 760 },
+  'asia/china/guangdong/zhuhai/xiangzhou': { lon: 113.5812, lat: 22.2852, altM: 22, yaw: 0.68, pitch: 0.24, distance: 760 },
+};
+
+function getOverview(region, sampleElevation = null) {
+  const preset = DISTRICT_SHOWCASE_TOURS[region.id]?.overview || CITY_OVERVIEW_PRESETS[region.id];
   if (preset) {
     const target = new THREE.Vector3().copy(region.wgs84ToLocal(preset.lon, preset.lat, preset.altM));
     return { target, yaw: preset.yaw, pitch: preset.pitch, distance: preset.distance };
@@ -103,10 +110,19 @@ function getOverview(region) {
 
   const yaw = -THREE.MathUtils.degToRad(point.headingDeg ?? 0);
   const pitch = -THREE.MathUtils.degToRad(point.pitchDeg ?? -20);
-  const eye = region.wgs84ToLocal(point.lon, point.lat, point.altM);
-  const distance = point.distanceM ?? (pitch > 0 && eye.y > 0 ? eye.y / Math.sin(pitch) : 1500);
+  const eye = new THREE.Vector3().copy(region.wgs84ToLocal(point.lon, point.lat, point.altM));
+  const groundAtEye = sampleElevation ? (sampleElevation(eye.x, eye.z) ?? 0) : 0;
+  if (!point.distanceM && eye.y - groundAtEye < 220) {
+    eye.y = groundAtEye + Math.max(380, point.altM > 120 && point.altM < 600 ? 420 : (point.altM || 420));
+  }
+  const effectiveAgl = Math.max(180, eye.y - groundAtEye);
+  const distance = point.distanceM ?? (pitch > 0.05 ? effectiveAgl / Math.sin(pitch) : 1500);
   const offset = new THREE.Vector3().setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw);
   const target = new THREE.Vector3().subVectors(eye, offset);
+  if (!point.distanceM && sampleElevation) {
+    const groundAtTarget = sampleElevation(target.x, target.z);
+    if (groundAtTarget !== null) target.y = groundAtTarget + 18;
+  }
   return { target, yaw, pitch, distance };
 }
 
@@ -344,8 +360,10 @@ export async function mountWorldDemo(container, options = {}) {
 
   const groundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 12);
   groundProbe.layers.enable(1);
-  const droneGroundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 1400);
+  const droneGroundProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 3200);
   droneGroundProbe.layers.enable(1);
+  const elevationProbe = new THREE.Raycaster(new THREE.Vector3(0, 2600, 0), new THREE.Vector3(0, -1, 0), 0, 3400);
+  elevationProbe.layers.enable(1);
   const waterProbe = new THREE.Raycaster(new THREE.Vector3(Infinity, 0, Infinity), new THREE.Vector3(0, -1, 0), 0, 120);
 
   const keys = new Set();
@@ -561,7 +579,7 @@ export async function mountWorldDemo(container, options = {}) {
         }
         sampleDroneGround();
         const deltaAlt = clampNum(-e.deltaY * 0.14, -28, 28);
-        player.pos.y = clampNum(player.pos.y + deltaAlt, Math.max(3.0, player.groundY + 2.5), 1150);
+        player.pos.y = clampNum(player.pos.y + deltaAlt, Math.max(3.0, player.groundY + 2.5), Math.max(1150, player.groundY + 1150));
         return;
       }
       if (currentMode !== 'map') return;
@@ -629,8 +647,33 @@ export async function mountWorldDemo(container, options = {}) {
     if (currentMode !== 'map') setMode('map', { keepGoal: true });
   }
 
+  function sampleSurfaceElevationAt(x, z, includeWater = true) {
+    const surfaces = getRegionSurfaces(includeWater);
+    if (!surfaces.length) return null;
+    elevationProbe.ray.origin.set(x, 2600, z);
+    const hit = elevationProbe.intersectObjects(surfaces, true)[0];
+    return hit ? hit.point.y : null;
+  }
+
+  function liftToTerrainClearance(vec, mode, rawAltM) {
+    const gY = sampleSurfaceElevationAt(vec.x, vec.z, mode === 'cruise');
+    if (gY === null) return vec;
+    if (mode === 'drone') {
+      if (vec.y < gY + 45) vec.y = gY + Math.max(105, rawAltM > 0 && rawAltM < 300 ? rawAltM : 120);
+    } else if (mode === 'cruise') {
+      if (vec.y < gY - 1.5 || Math.abs(vec.y - gY) > 25) vec.y = gY;
+    } else if (vec.y < gY || Math.abs(vec.y - gY) > 25) {
+      vec.y = gY + 0.12;
+    }
+    return vec;
+  }
+
   function startTourLeg(mode, point) {
-    const start = new THREE.Vector3().copy(region.wgs84ToLocal(point.lon, point.lat, point.altM));
+    const start = liftToTerrainClearance(
+      new THREE.Vector3().copy(region.wgs84ToLocal(point.lon, point.lat, point.altM)),
+      mode,
+      point.altM,
+    );
     player.pos.copy(start);
     player.groundY = start.y;
     player.targetWaterY = start.y;
@@ -640,7 +683,9 @@ export async function mountWorldDemo(container, options = {}) {
     player.speed = 0;
     if (Array.isArray(point.path) && point.path.length > 1 &&
         point.path.every(p => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) {
-      const points = point.path.map(([lon, lat, alt]) => new THREE.Vector3().copy(region.wgs84ToLocal(lon, lat, alt)));
+      const points = point.path.map(([lon, lat, alt]) =>
+        liftToTerrainClearance(new THREE.Vector3().copy(region.wgs84ToLocal(lon, lat, alt)), mode, alt),
+      );
       const distances = [0];
       for (let i = 1; i < points.length; i++) distances.push(distances[i - 1] + points[i - 1].distanceTo(points[i]));
       const length = distances.at(-1);
@@ -661,7 +706,12 @@ export async function mountWorldDemo(container, options = {}) {
     }
     if (!Number.isFinite(point.endLon) || !Number.isFinite(point.endLat)) return;
 
-    const end = region.wgs84ToLocal(point.endLon, point.endLat, point.endAltM ?? point.altM);
+    const endAlt = point.endAltM ?? point.altM;
+    const end = liftToTerrainClearance(
+      new THREE.Vector3().copy(region.wgs84ToLocal(point.endLon, point.endLat, endAlt)),
+      mode,
+      endAlt,
+    );
     const length = start.distanceTo(end);
     if (!length) return;
     const speed = Math.min({ walk: 2.1, cruise: 11.5, drone: 40, drive: 15 }[mode], length / 20);
@@ -780,20 +830,35 @@ export async function mountWorldDemo(container, options = {}) {
   } else {
     const ready = cityCatalog?.regions?.filter(r => r.status === 'ready' && r.id.startsWith(regionId + '/')) || [];
     if (ready.length > 1) {
-      region = await client.loadMetroCluster(ready.map(r => r.id), {
-        ...loadOptions, clusterId: regionId, worldAnchor: ready[0].origin,
-        clusterName: ready[0].city || regionId.split('/').at(-1),
+      const preferredDistrict = {
+        'asia/china/jiangsu/suzhou': 'sip',
+        'asia/china/guangdong/shenzhen': 'futian',
+        'asia/china/shaanxi/xian': 'lianhu',
+        'asia/china/hong-kong/hong-kong': 'central-and-western',
+        'asia/china/guangdong/guangzhou': 'tianhe',
+        'asia/china/macau/macau': 'se',
+        'asia/china/guangdong/zhuhai': 'xiangzhou',
+      }[regionId];
+      const ordered = [...ready].sort((a, b) => {
+        if (a.district === preferredDistrict) return -1;
+        if (b.district === preferredDistrict) return 1;
+        return (b.stats?.landmarksCount || 0) - (a.stats?.landmarksCount || 0);
+      });
+      region = await client.loadMetroCluster(ordered.map(r => r.id), {
+        ...loadOptions, clusterId: regionId, worldAnchor: ordered[0].origin,
+        clusterName: ordered[0].city || regionId.split('/').at(-1),
       });
     } else {
       region = await client.loadRegion(ready[0]?.id || regionId, loadOptions);
     }
   }
   scene.add(region.group);
+  region.group.updateMatrixWorld(true);
   region.bindMainCamera?.(camera);
   region.setReflectorEnabled?.(fxMode === 'ultra');
   applyAtmosphere(initialTheme);
 
-  const overview = getOverview(region);
+  const overview = getOverview(region, sampleSurfaceElevationAt);
   Object.assign(orbit, overview, { target: overview.target.clone() });
 
   if (initialMode !== 'map') {
@@ -1003,7 +1068,7 @@ export async function mountWorldDemo(container, options = {}) {
     const { x, y, z } = player.pos;
     const origin = droneGroundProbe.ray.origin;
     if (Math.hypot(x - origin.x, z - origin.z) < 4) return;
-    origin.set(x, Math.max(y + 40, 450), z);
+    origin.set(x, Math.max(y + 120, 2200), z);
     const surfaces = getRegionSurfaces(true);
     const hit = droneGroundProbe.intersectObjects(surfaces, true)[0];
     if (hit) player.groundY = hit.point.y;
@@ -1095,7 +1160,7 @@ export async function mountWorldDemo(container, options = {}) {
 
       sampleDroneGround();
       const minSafeAlt = Math.max(3.0, player.groundY + 2.5);
-      player.pos.y = clampNum(player.pos.y, minSafeAlt, 1150);
+      player.pos.y = clampNum(player.pos.y, minSafeAlt, Math.max(1150, player.groundY + 1150));
     } else {
       player.pos.addScaledVector(forward, player.speed * dt);
       if (currentMode === 'drive') {

@@ -3,7 +3,7 @@
   "licenseModel": "Public Non-Commercial (PolyForm-Noncommercial-1.0.0 + CC-BY-NC-SA-4.0) / Reciprocal Contributor Commercial Grant (>=50% of 1 Qualifying City unlocks Worldwide Commercial Use)",
   "licenseDoc": "LICENSE-COMMERCIAL-RECIPROCITY.md",
   "claDoc": "CLA.md",
-  "updatedAt": "2026-12-31T15:20:09.765Z",
+  "updatedAt": "2026-12-31T19:02:23.078Z",
   "authorizedCommercialEntities": [
     {
       "contributor": "@TheWorldTheDream",
@@ -12,18 +12,21 @@
       "grantType": "steward-and-builder",
       "qualifyingCities": [],
       "totalDistrictsBuilt": 5,
-      "totalBuildingsBuilt": 19391,
-      "totalLandmarksBuilt": 967
+      "totalBuildingsBuilt": 21328,
+      "totalLandmarksBuilt": 1562
     },
     {
       "contributor": "TheWorld contributors (Codex)",
       "role": "Community City Builder",
-      "commercialStatus": "pending-50pct-threshold",
+      "commercialStatus": "unlocked",
       "grantType": "reciprocal-50pct-city",
-      "qualifyingCities": [],
-      "totalDistrictsBuilt": 3,
-      "totalBuildingsBuilt": 622,
-      "totalLandmarksBuilt": 20
+      "qualifyingCities": [
+        "north-america/united-states/california/san-francisco",
+        "oceania/australia/new-south-wales/sydney"
+      ],
+      "totalDistrictsBuilt": 32,
+      "totalBuildingsBuilt": 3155,
+      "totalLandmarksBuilt": 269
     },
     {
       "contributor": "TheWorld Contributors (Codex)",
@@ -34,9 +37,103 @@
         "asia/china/chongqing/chongqing",
         "asia/china/shanghai/shanghai"
       ],
-      "totalDistrictsBuilt": 15,
-      "totalBuildingsBuilt": 3296,
-      "totalLandmarksBuilt": 50
+      "totalDistrictsBuilt": 20,
+      "totalBuildingsBuilt": 3637,
+      "totalLandmarksBuilt": 82
+    },
+    {
+      "contributor": "TheWorld Guangzhou Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/guangdong/guangzhou"
+      ],
+      "totalDistrictsBuilt": 11,
+      "totalBuildingsBuilt": 50431,
+      "totalLandmarksBuilt": 3437
+    },
+    {
+      "contributor": "TheWorld Shenzhen Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/guangdong/shenzhen"
+      ],
+      "totalDistrictsBuilt": 10,
+      "totalBuildingsBuilt": 28396,
+      "totalLandmarksBuilt": 4618
+    },
+    {
+      "contributor": "TheWorld Zhuhai Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/guangdong/zhuhai"
+      ],
+      "totalDistrictsBuilt": 4,
+      "totalBuildingsBuilt": 13103,
+      "totalLandmarksBuilt": 982
+    },
+    {
+      "contributor": "TheWorld Hong Kong SAR Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/hong-kong/hong-kong"
+      ],
+      "totalDistrictsBuilt": 18,
+      "totalBuildingsBuilt": 70646,
+      "totalLandmarksBuilt": 4955
+    },
+    {
+      "contributor": "TheWorld Suzhou Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/jiangsu/suzhou"
+      ],
+      "totalDistrictsBuilt": 6,
+      "totalBuildingsBuilt": 22914,
+      "totalLandmarksBuilt": 1360
+    },
+    {
+      "contributor": "TheWorld Macau SAR Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/macau/macau"
+      ],
+      "totalDistrictsBuilt": 8,
+      "totalBuildingsBuilt": 11682,
+      "totalLandmarksBuilt": 782
+    },
+    {
+      "contributor": "TheWorld Xi'an Subagent",
+      "role": "Community City Builder",
+      "commercialStatus": "unlocked",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [
+        "asia/china/shaanxi/xian"
+      ],
+      "totalDistrictsBuilt": 11,
+      "totalBuildingsBuilt": 26369,
+      "totalLandmarksBuilt": 1826
+    },
+    {
+      "contributor": "TheWorld contributors",
+      "role": "Community City Builder",
+      "commercialStatus": "pending-50pct-threshold",
+      "grantType": "reciprocal-50pct-city",
+      "qualifyingCities": [],
+      "totalDistrictsBuilt": 3,
+      "totalBuildingsBuilt": 152,
+      "totalLandmarksBuilt": 10
     }
   ],
   "cityCompletionAudits": [
@@ -156,6 +253,725 @@
       ]
     },
     {
+      "cityId": "asia/china/guangdong/guangzhou",
+      "name": "广州市",
+      "nameEn": "Guangzhou, Guangdong, China",
+      "adcode": "440100",
+      "totalDistricts": 11,
+      "totalBuildingsBaseline": 78319,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Guangzhou Subagent",
+          "completedDistricts": 11,
+          "totalCityDistricts": 11,
+          "districtCompletionPct": 100,
+          "completedBuildings": 50431,
+          "cityBuildingsBaseline": 78319,
+          "buildingCompletionPct": 64.39,
+          "completedLandmarks": 3437,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/guangdong/guangzhou/baiyun",
+              "name": "广州市白云区（白云山风景名胜区 · 白云新城 · 白云机场南区）",
+              "adcode": "440111",
+              "buildingsCount": 5508,
+              "landmarksCount": 338,
+              "landmarkRatioPct": 6.14
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/conghua",
+              "name": "广州市从化区（流溪河温泉山水 · 从化主城）",
+              "adcode": "440117",
+              "buildingsCount": 1214,
+              "landmarksCount": 73,
+              "landmarkRatioPct": 6.01
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/haizhu",
+              "name": "广州市海珠区（广州塔小蛮腰 · 琶洲广交会与人工智能试验区）",
+              "adcode": "440105",
+              "buildingsCount": 5578,
+              "landmarksCount": 332,
+              "landmarkRatioPct": 5.95
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/huadu",
+              "name": "广州市花都区（广州白云国际机场T1/T2 · 广州北站）",
+              "adcode": "440114",
+              "buildingsCount": 1483,
+              "landmarksCount": 92,
+              "landmarkRatioPct": 6.2
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/huangpu",
+              "name": "广州市黄埔区（广州科学城 · 知识城 · 黄埔军校长洲岛）",
+              "adcode": "440112",
+              "buildingsCount": 3766,
+              "landmarksCount": 223,
+              "landmarkRatioPct": 5.92
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/liwan",
+              "name": "广州市荔湾区（陈家祠 · 永庆坊骑楼 · 沙面欧陆风情岛 · 白鹅潭）",
+              "adcode": "440103",
+              "buildingsCount": 5572,
+              "landmarksCount": 363,
+              "landmarkRatioPct": 6.51
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/nansha",
+              "name": "广州市南沙区（明珠湾灵山岛尖CBD · 南沙港 · 珠江出海口）",
+              "adcode": "440115",
+              "buildingsCount": 5579,
+              "landmarksCount": 538,
+              "landmarkRatioPct": 9.64
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/panyu",
+              "name": "广州市番禺区（广州南站 · 万博CBD · 大学城小谷围岛 · 长隆）",
+              "adcode": "440113",
+              "buildingsCount": 5574,
+              "landmarksCount": 423,
+              "landmarkRatioPct": 7.59
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/tianhe",
+              "name": "广州市天河区（珠江新城CBD · 东西双塔 · 中信广场 · 海心沙）",
+              "adcode": "440106",
+              "buildingsCount": 5016,
+              "landmarksCount": 345,
+              "landmarkRatioPct": 6.88
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/yuexiu",
+              "name": "广州市越秀区（中山纪念堂 · 北京路 · 越秀山镇海楼 · 环市东CBD）",
+              "adcode": "440104",
+              "buildingsCount": 5563,
+              "landmarksCount": 325,
+              "landmarkRatioPct": 5.84
+            },
+            {
+              "id": "asia/china/guangdong/guangzhou/zengcheng",
+              "name": "广州市增城区（新塘东部枢纽 · 荔湖新城）",
+              "adcode": "440118",
+              "buildingsCount": 5578,
+              "landmarksCount": 385,
+              "landmarkRatioPct": 6.9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/guangdong/shenzhen",
+      "name": "深圳市",
+      "nameEn": "Shenzhen, Guangdong, China",
+      "adcode": "440300",
+      "totalDistricts": 10,
+      "totalBuildingsBaseline": 84199,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Shenzhen Subagent",
+          "completedDistricts": 10,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 100,
+          "completedBuildings": 28396,
+          "cityBuildingsBaseline": 84199,
+          "buildingCompletionPct": 33.72,
+          "completedLandmarks": 4618,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/guangdong/shenzhen/baoan",
+              "name": "深圳市宝安区（宝安中心湾区之光 · 深圳宝安国际机场T3）",
+              "adcode": "440306",
+              "buildingsCount": 3095,
+              "landmarksCount": 562,
+              "landmarkRatioPct": 18.16
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/dapeng",
+              "name": "深圳市大鹏新区（大鹏所城 · 桔钓沙 · 南澳半岛海岸）",
+              "adcode": "440343",
+              "buildingsCount": 3096,
+              "landmarksCount": 177,
+              "landmarkRatioPct": 5.72
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/futian",
+              "name": "深圳市福田区（平安金融中心CBD · 市民中心 · 香蜜湖 · 河套）",
+              "adcode": "440304",
+              "buildingsCount": 3097,
+              "landmarksCount": 636,
+              "landmarkRatioPct": 20.54
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/guangming",
+              "name": "深圳市光明区（光明科学城 · 文化艺术中心）",
+              "adcode": "440311",
+              "buildingsCount": 2559,
+              "landmarksCount": 383,
+              "landmarkRatioPct": 14.97
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/longgang",
+              "name": "深圳市龙岗区（大运中心水晶石 · 坂田科技城 · 龙岗中心城）",
+              "adcode": "440307",
+              "buildingsCount": 3083,
+              "landmarksCount": 556,
+              "landmarkRatioPct": 18.03
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/longhua",
+              "name": "深圳市龙华区（深圳北站商务中心 · 观澜）",
+              "adcode": "440309",
+              "buildingsCount": 3094,
+              "landmarksCount": 584,
+              "landmarkRatioPct": 18.88
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/luohu",
+              "name": "深圳市罗湖区（蔡屋围京基100 · 地王大厦 · 国贸 · 梧桐山）",
+              "adcode": "440303",
+              "buildingsCount": 3088,
+              "landmarksCount": 256,
+              "landmarkRatioPct": 8.29
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/nanshan",
+              "name": "深圳市南山区（深圳湾超级总部 · 后海春笋 · 前海 · 科技园）",
+              "adcode": "440305",
+              "buildingsCount": 3100,
+              "landmarksCount": 920,
+              "landmarkRatioPct": 29.68
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/pingshan",
+              "name": "深圳市坪山区（燕子湖会展中心 · 新能源智造基地）",
+              "adcode": "440310",
+              "buildingsCount": 2692,
+              "landmarksCount": 416,
+              "landmarkRatioPct": 15.45
+            },
+            {
+              "id": "asia/china/guangdong/shenzhen/yantian",
+              "name": "深圳市盐田区（盐田国际集装箱港 · 大小梅沙海滨 · 东部华侨城）",
+              "adcode": "440308",
+              "buildingsCount": 1492,
+              "landmarksCount": 128,
+              "landmarkRatioPct": 8.58
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/guangdong/zhuhai",
+      "name": "珠海市",
+      "nameEn": "Zhuhai, Guangdong, China",
+      "adcode": "440400",
+      "totalDistricts": 4,
+      "totalBuildingsBaseline": 13103,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Zhuhai Subagent",
+          "completedDistricts": 4,
+          "totalCityDistricts": 4,
+          "districtCompletionPct": 100,
+          "completedBuildings": 13103,
+          "cityBuildingsBaseline": 13103,
+          "buildingCompletionPct": 100,
+          "completedLandmarks": 982,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/guangdong/zhuhai/doumen",
+              "name": "珠海市斗门区（黄杨河一河两岸 · 尖峰山 · 斗门古街）",
+              "adcode": "440403",
+              "buildingsCount": 4998,
+              "landmarksCount": 285,
+              "landmarkRatioPct": 5.7
+            },
+            {
+              "id": "asia/china/guangdong/zhuhai/hengqin",
+              "name": "横琴粤澳深度合作区（十字门金融岛 · 横琴IFC · 横琴口岸 · 长隆海洋王国）",
+              "adcode": "440499",
+              "buildingsCount": 1638,
+              "landmarksCount": 128,
+              "landmarkRatioPct": 7.81
+            },
+            {
+              "id": "asia/china/guangdong/zhuhai/jinwan",
+              "name": "珠海市金湾区（航空新城金湾艺术中心 · 珠海金湾机场 · 高栏港）",
+              "adcode": "440404",
+              "buildingsCount": 1485,
+              "landmarksCount": 144,
+              "landmarkRatioPct": 9.7
+            },
+            {
+              "id": "asia/china/guangdong/zhuhai/xiangzhou",
+              "name": "珠海市香洲区（情侣路海湾 · 日月贝大剧院 · 十字门珠海中心 · 港珠澳大桥口岸 · 唐家湾）",
+              "adcode": "440402",
+              "buildingsCount": 4982,
+              "landmarksCount": 425,
+              "landmarkRatioPct": 8.53
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/hong-kong/hong-kong",
+      "name": "香港特别行政区",
+      "nameEn": "Hong Kong SAR, China",
+      "adcode": "810000",
+      "totalDistricts": 18,
+      "totalBuildingsBaseline": 70646,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Hong Kong SAR Subagent",
+          "completedDistricts": 18,
+          "totalCityDistricts": 18,
+          "districtCompletionPct": 100,
+          "completedBuildings": 70646,
+          "cityBuildingsBaseline": 70646,
+          "buildingCompletionPct": 100,
+          "completedLandmarks": 4955,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/hong-kong/hong-kong/central-and-western",
+              "name": "中西区（中环金融核心 · 太平山顶 · 西环）",
+              "adcode": "810001",
+              "buildingsCount": 4435,
+              "landmarksCount": 310,
+              "landmarkRatioPct": 6.99
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/eastern",
+              "name": "东区（太古坊 · 北角 · 筲箕湾 · 柴湾）",
+              "adcode": "810003",
+              "buildingsCount": 2513,
+              "landmarksCount": 206,
+              "landmarkRatioPct": 8.2
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/islands",
+              "name": "离岛区（大屿山 · 香港国际机场赤鱲角 · 东涌 · 南丫岛）",
+              "adcode": "810018",
+              "buildingsCount": 4796,
+              "landmarksCount": 286,
+              "landmarkRatioPct": 5.96
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/kowloon-city",
+              "name": "九龙城区（启德体育园 · 红磡 · 九龙塘）",
+              "adcode": "810007",
+              "buildingsCount": 3742,
+              "landmarksCount": 221,
+              "landmarkRatioPct": 5.91
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/kwai-tsing",
+              "name": "葵青区（葵涌货柜码头 · 青衣 · 昂船洲大桥）",
+              "adcode": "810010",
+              "buildingsCount": 2706,
+              "landmarksCount": 232,
+              "landmarkRatioPct": 8.57
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/kwun-tong",
+              "name": "观塘区（九龙东CBD2 · 观塘商贸区 · 油塘）",
+              "adcode": "810009",
+              "buildingsCount": 2390,
+              "landmarksCount": 361,
+              "landmarkRatioPct": 15.1
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/north",
+              "name": "北区（上水 · 粉岭 · 罗湖香园围口岸）",
+              "adcode": "810014",
+              "buildingsCount": 4796,
+              "landmarksCount": 286,
+              "landmarkRatioPct": 5.96
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/sai-kung",
+              "name": "西贡区（将军澳新城 · 清水湾 · 西贡海岛）",
+              "adcode": "810017",
+              "buildingsCount": 4797,
+              "landmarksCount": 365,
+              "landmarkRatioPct": 7.61
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/sha-tin",
+              "name": "沙田区（城门河两岸 · 香港科学园 · 马鞍山）",
+              "adcode": "810016",
+              "buildingsCount": 3818,
+              "landmarksCount": 398,
+              "landmarkRatioPct": 10.42
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/sham-shui-po",
+              "name": "深水埗区（长沙湾 · 荔枝角 · 昂船洲）",
+              "adcode": "810006",
+              "buildingsCount": 4003,
+              "landmarksCount": 244,
+              "landmarkRatioPct": 6.1
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/southern",
+              "name": "南区（浅水湾 · 香港仔 · 赤柱 · 数码港）",
+              "adcode": "810004",
+              "buildingsCount": 4590,
+              "landmarksCount": 270,
+              "landmarkRatioPct": 5.88
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/tai-po",
+              "name": "大埔区（吐露港 · 白石角科学园北 · 大埔墟）",
+              "adcode": "810015",
+              "buildingsCount": 4796,
+              "landmarksCount": 274,
+              "landmarkRatioPct": 5.71
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/tsuen-wan",
+              "name": "荃湾区（如心广场 · 荃湾西海滨 · 马湾青马大桥）",
+              "adcode": "810011",
+              "buildingsCount": 4448,
+              "landmarksCount": 263,
+              "landmarkRatioPct": 5.91
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/tuen-mun",
+              "name": "屯门区（黄金海岸 · 屯门市中心 · 青山湾）",
+              "adcode": "810012",
+              "buildingsCount": 4689,
+              "landmarksCount": 291,
+              "landmarkRatioPct": 6.21
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/wan-chai",
+              "name": "湾仔区（会展中心 · 铜锣湾 · 跑马地）",
+              "adcode": "810002",
+              "buildingsCount": 3256,
+              "landmarksCount": 188,
+              "landmarkRatioPct": 5.77
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/wong-tai-sin",
+              "name": "黄大仙区（狮子山麓 · 啬色园黄大仙祠 · 钻石山）",
+              "adcode": "810008",
+              "buildingsCount": 1339,
+              "landmarksCount": 186,
+              "landmarkRatioPct": 13.89
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/yau-tsim-mong",
+              "name": "油尖旺区（尖沙咀 · 西九文化区 · 环球贸易广场 · 旺角）",
+              "adcode": "810005",
+              "buildingsCount": 4735,
+              "landmarksCount": 290,
+              "landmarkRatioPct": 6.12
+            },
+            {
+              "id": "asia/china/hong-kong/hong-kong/yuen-long",
+              "name": "元朗区（元朗市中心 · 天水围 · 深圳湾口岸南岸）",
+              "adcode": "810013",
+              "buildingsCount": 4797,
+              "landmarksCount": 284,
+              "landmarkRatioPct": 5.92
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/jiangsu/suzhou",
+      "name": "苏州市",
+      "nameEn": "Suzhou, Jiangsu, China",
+      "adcode": "320500",
+      "totalDistricts": 6,
+      "totalBuildingsBaseline": 22914,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Suzhou Subagent",
+          "completedDistricts": 6,
+          "totalCityDistricts": 6,
+          "districtCompletionPct": 100,
+          "completedBuildings": 22914,
+          "cityBuildingsBaseline": 22914,
+          "buildingCompletionPct": 100,
+          "completedLandmarks": 1360,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/jiangsu/suzhou/gusu",
+              "name": "姑苏区",
+              "adcode": "320508",
+              "buildingsCount": 6492,
+              "landmarksCount": 367,
+              "landmarkRatioPct": 5.65
+            },
+            {
+              "id": "asia/china/jiangsu/suzhou/huqiu",
+              "name": "虎丘区（苏州高新区）",
+              "adcode": "320505",
+              "buildingsCount": 1276,
+              "landmarksCount": 76,
+              "landmarkRatioPct": 5.96
+            },
+            {
+              "id": "asia/china/jiangsu/suzhou/sip",
+              "name": "苏州工业园区",
+              "adcode": "320571",
+              "buildingsCount": 6408,
+              "landmarksCount": 365,
+              "landmarkRatioPct": 5.7
+            },
+            {
+              "id": "asia/china/jiangsu/suzhou/wujiang",
+              "name": "吴江区",
+              "adcode": "320509",
+              "buildingsCount": 1661,
+              "landmarksCount": 149,
+              "landmarkRatioPct": 8.97
+            },
+            {
+              "id": "asia/china/jiangsu/suzhou/wuzhong",
+              "name": "吴中区",
+              "adcode": "320506",
+              "buildingsCount": 6498,
+              "landmarksCount": 367,
+              "landmarkRatioPct": 5.65
+            },
+            {
+              "id": "asia/china/jiangsu/suzhou/xiangcheng",
+              "name": "相城区",
+              "adcode": "320507",
+              "buildingsCount": 579,
+              "landmarksCount": 36,
+              "landmarkRatioPct": 6.22
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/macau/macau",
+      "name": "澳门特别行政区",
+      "nameEn": "Macau SAR, China",
+      "adcode": "820000",
+      "totalDistricts": 8,
+      "totalBuildingsBaseline": 11682,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Macau SAR Subagent",
+          "completedDistricts": 8,
+          "totalCityDistricts": 8,
+          "districtCompletionPct": 100,
+          "completedBuildings": 11682,
+          "cityBuildingsBaseline": 11682,
+          "buildingCompletionPct": 100,
+          "completedLandmarks": 782,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/macau/macau/coloane",
+              "name": "圣方济各堂区（路环市区 · 黑沙海滩 · 叠石塘山）",
+              "adcode": "820008",
+              "buildingsCount": 1221,
+              "landmarksCount": 82,
+              "landmarkRatioPct": 6.72
+            },
+            {
+              "id": "asia/china/macau/macau/cotai",
+              "name": "路氹填海区（金光大道 · 威尼斯人 · 巴黎人 · 摩珀斯 · 银河）",
+              "adcode": "820007",
+              "buildingsCount": 739,
+              "landmarksCount": 52,
+              "landmarkRatioPct": 7.04
+            },
+            {
+              "id": "asia/china/macau/macau/nossa-senhora-de-fatima",
+              "name": "花地玛堂区（关闸 · 青洲 · 黑沙环 · 港珠澳口岸）",
+              "adcode": "820001",
+              "buildingsCount": 1288,
+              "landmarksCount": 105,
+              "landmarkRatioPct": 8.15
+            },
+            {
+              "id": "asia/china/macau/macau/santo-antonio",
+              "name": "圣安多尼堂区/花王堂区（大三巴 · 大炮台 · 新桥）",
+              "adcode": "820002",
+              "buildingsCount": 3259,
+              "landmarksCount": 200,
+              "landmarkRatioPct": 6.14
+            },
+            {
+              "id": "asia/china/macau/macau/sao-lazaro",
+              "name": "望德堂区（东望洋山 · 塔石广场 · 荷兰园）",
+              "adcode": "820003",
+              "buildingsCount": 817,
+              "landmarksCount": 53,
+              "landmarkRatioPct": 6.49
+            },
+            {
+              "id": "asia/china/macau/macau/sao-lourenco",
+              "name": "风顺堂区（妈阁庙 · 西湾湖 · 主教山）",
+              "adcode": "820005",
+              "buildingsCount": 1885,
+              "landmarksCount": 117,
+              "landmarkRatioPct": 6.21
+            },
+            {
+              "id": "asia/china/macau/macau/se",
+              "name": "大堂区（新葡京 · 南湾湖 · 澳门旅游塔 · 科学馆 · 外港）",
+              "adcode": "820004",
+              "buildingsCount": 1823,
+              "landmarksCount": 123,
+              "landmarkRatioPct": 6.75
+            },
+            {
+              "id": "asia/china/macau/macau/taipa",
+              "name": "嘉模堂区（氹仔官也街 · 龙环葡韵 · 澳门国际机场）",
+              "adcode": "820006",
+              "buildingsCount": 650,
+              "landmarksCount": 50,
+              "landmarkRatioPct": 7.69
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "asia/china/shaanxi/xian",
+      "name": "西安市",
+      "nameEn": "Xi'an, Shaanxi, China",
+      "adcode": "610100",
+      "totalDistricts": 11,
+      "totalBuildingsBaseline": 136771,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld Xi'an Subagent",
+          "completedDistricts": 11,
+          "totalCityDistricts": 11,
+          "districtCompletionPct": 100,
+          "completedBuildings": 26369,
+          "cityBuildingsBaseline": 136771,
+          "buildingCompletionPct": 19.28,
+          "completedLandmarks": 1826,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "asia/china/shaanxi/xian/baqiao",
+              "name": "灞桥区（浐灞生态区 · 西安奥体中心 · 长安塔世博园 · 国际会展中心）",
+              "adcode": "610111",
+              "buildingsCount": 2667,
+              "landmarksCount": 160,
+              "landmarkRatioPct": 6
+            },
+            {
+              "id": "asia/china/shaanxi/xian/beilin",
+              "name": "碑林区（钟楼南轴 · 永宁门南门城墙 · 小雁塔 · 碑林博物馆）",
+              "adcode": "610103",
+              "buildingsCount": 2688,
+              "landmarksCount": 159,
+              "landmarkRatioPct": 5.92
+            },
+            {
+              "id": "asia/china/shaanxi/xian/changan",
+              "name": "长安区（大学城 · 兴教寺塔 · 秦岭翠华山北麓）",
+              "adcode": "610116",
+              "buildingsCount": 4495,
+              "landmarksCount": 267,
+              "landmarkRatioPct": 5.94
+            },
+            {
+              "id": "asia/china/shaanxi/xian/gaoling",
+              "name": "高陵区（泾渭分明交汇口 · 渭北智造新城）",
+              "adcode": "610117",
+              "buildingsCount": 2328,
+              "landmarksCount": 140,
+              "landmarkRatioPct": 6.01
+            },
+            {
+              "id": "asia/china/shaanxi/xian/huyi",
+              "name": "鄠邑区（渼陂湖 · 草堂寺 · 终南山北麓）",
+              "adcode": "610118",
+              "buildingsCount": 1329,
+              "landmarksCount": 120,
+              "landmarkRatioPct": 9.03
+            },
+            {
+              "id": "asia/china/shaanxi/xian/lianhu",
+              "name": "莲湖区（钟鼓楼广场 · 回民街 · 明城墙西门安定门）",
+              "adcode": "610104",
+              "buildingsCount": 3182,
+              "landmarksCount": 188,
+              "landmarkRatioPct": 5.91
+            },
+            {
+              "id": "asia/china/shaanxi/xian/lintong",
+              "name": "临潼区（秦始皇兵马俑博物馆 · 华清宫 · 骊山）",
+              "adcode": "610115",
+              "buildingsCount": 1449,
+              "landmarksCount": 89,
+              "landmarkRatioPct": 6.14
+            },
+            {
+              "id": "asia/china/shaanxi/xian/weiyang",
+              "name": "未央区（大明宫国家遗址公园 · 西安北站 · 市政府经开CBD · 汉长安城）",
+              "adcode": "610112",
+              "buildingsCount": 2411,
+              "landmarksCount": 298,
+              "landmarkRatioPct": 12.36
+            },
+            {
+              "id": "asia/china/shaanxi/xian/xincheng",
+              "name": "新城区（大明宫丹凤门南 · 西安站 · 明城墙长乐门）",
+              "adcode": "610102",
+              "buildingsCount": 2953,
+              "landmarksCount": 176,
+              "landmarkRatioPct": 5.96
+            },
+            {
+              "id": "asia/china/shaanxi/xian/yanliang",
+              "name": "阎良区（中国航空城）",
+              "adcode": "610114",
+              "buildingsCount": 464,
+              "landmarksCount": 31,
+              "landmarkRatioPct": 6.68
+            },
+            {
+              "id": "asia/china/shaanxi/xian/yanta",
+              "name": "雁塔区（大雁塔 · 大唐不夜城 · 高新锦业路摩天CBD · 陕西历史博物馆）",
+              "adcode": "610113",
+              "buildingsCount": 2403,
+              "landmarksCount": 198,
+              "landmarkRatioPct": 8.24
+            }
+          ]
+        }
+      ]
+    },
+    {
       "cityId": "asia/china/shanghai/shanghai",
       "name": "上海市",
       "nameEn": "Shanghai, China",
@@ -259,10 +1075,10 @@
           "completedDistricts": 4,
           "totalCityDistricts": 10,
           "districtCompletionPct": 40,
-          "completedBuildings": 19058,
+          "completedBuildings": 20995,
           "cityBuildingsBaseline": 56347,
-          "buildingCompletionPct": 33.82,
-          "completedLandmarks": 963,
+          "buildingCompletionPct": 37.26,
+          "completedLandmarks": 1558,
           "meets50PctThreshold": false,
           "districts": [
             {
@@ -283,11 +1099,11 @@
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xiaoshan",
-              "name": "杭州市萧山区（钱江世纪城 · 奥体博览城 · 湘湖）",
+              "name": "杭州市萧山区（钱江世纪城 · 萧山国际机场 · 亚运村 · 湘湖 · 全域）",
               "adcode": "330109",
-              "buildingsCount": 1976,
-              "landmarksCount": 650,
-              "landmarkRatioPct": 32.89
+              "buildingsCount": 3913,
+              "landmarksCount": 1245,
+              "landmarkRatioPct": 31.82
             },
             {
               "id": "asia/china/zhejiang/hangzhou/xihu",
@@ -313,14 +1129,14 @@
       "contributors": [
         {
           "contributor": "TheWorld contributors (Codex)",
-          "completedDistricts": 2,
+          "completedDistricts": 7,
           "totalCityDistricts": 10,
-          "districtCompletionPct": 20,
-          "completedBuildings": 184,
+          "districtCompletionPct": 70,
+          "completedBuildings": 1170,
           "cityBuildingsBaseline": 50000,
-          "buildingCompletionPct": 0.37,
-          "completedLandmarks": 15,
-          "meets50PctThreshold": false,
+          "buildingCompletionPct": 2.34,
+          "completedLandmarks": 107,
+          "meets50PctThreshold": true,
           "districts": [
             {
               "id": "north-america/united-states/california/san-francisco/civic-plaza",
@@ -335,20 +1151,60 @@
               "name": "旧金山市 · 渡轮大厦与内河码头金融区",
               "adcode": "06075",
               "buildingsCount": 130,
-              "landmarksCount": 8,
-              "landmarkRatioPct": 6.15
+              "landmarksCount": 16,
+              "landmarkRatioPct": 12.31
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/montgomery-market",
+              "name": "旧金山 · 蒙哥马利街与市场街金融区",
+              "adcode": "06075",
+              "buildingsCount": 195,
+              "landmarksCount": 17,
+              "landmarkRatioPct": 8.72
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/salesforce-transbay",
+              "name": "旧金山市 · Salesforce与Transbay金融区",
+              "adcode": "06075",
+              "buildingsCount": 188,
+              "landmarksCount": 32,
+              "landmarkRatioPct": 17.02
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/transamerica",
+              "name": "旧金山 · 泛美金字塔与北金融区",
+              "adcode": "06075",
+              "buildingsCount": 205,
+              "landmarksCount": 13,
+              "landmarkRatioPct": 6.34
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/union-square",
+              "name": "美国旧金山市（联合广场 · 剧院街）",
+              "adcode": "06075",
+              "buildingsCount": 227,
+              "landmarksCount": 13,
+              "landmarkRatioPct": 5.73
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/yerba-buena",
+              "name": "旧金山 · 芳草地（Yerba Buena）",
+              "adcode": "06075",
+              "buildingsCount": 171,
+              "landmarksCount": 9,
+              "landmarkRatioPct": 5.26
             }
           ]
         },
         {
           "contributor": "TheWorld Contributors (Codex)",
-          "completedDistricts": 1,
+          "completedDistricts": 4,
           "totalCityDistricts": 10,
-          "districtCompletionPct": 10,
-          "completedBuildings": 112,
+          "districtCompletionPct": 40,
+          "completedBuildings": 259,
           "cityBuildingsBaseline": 50000,
-          "buildingCompletionPct": 0.22,
-          "completedLandmarks": 7,
+          "buildingCompletionPct": 0.52,
+          "completedLandmarks": 21,
           "meets50PctThreshold": false,
           "districts": [
             {
@@ -358,6 +1214,326 @@
               "buildingsCount": 112,
               "landmarksCount": 7,
               "landmarkRatioPct": 6.25
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/lombard-street",
+              "name": "美国旧金山市（俄罗斯山 · 九曲花街）",
+              "adcode": "06075",
+              "buildingsCount": 67,
+              "landmarksCount": 5,
+              "landmarkRatioPct": 7.46
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/pier-39",
+              "name": "美国旧金山市（渔人码头 · 39 号码头）",
+              "adcode": "06075",
+              "buildingsCount": 42,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 7.14
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/rincon-hill",
+              "name": "旧金山市 · 林康山（斯皮尔街与比尔街）",
+              "adcode": "06075",
+              "buildingsCount": 38,
+              "landmarksCount": 6,
+              "landmarkRatioPct": 15.79
+            }
+          ]
+        },
+        {
+          "contributor": "TheWorld contributors",
+          "completedDistricts": 2,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 20,
+          "completedBuildings": 107,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 0.21,
+          "completedLandmarks": 7,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "north-america/united-states/california/san-francisco/market-van-ness",
+              "name": "旧金山市 · 市场街与范尼斯大道",
+              "adcode": "06075",
+              "buildingsCount": 70,
+              "landmarksCount": 5,
+              "landmarkRatioPct": 7.14
+            },
+            {
+              "id": "north-america/united-states/california/san-francisco/russian-hill",
+              "name": "旧金山市 · 俄国山格林街",
+              "adcode": "06075",
+              "buildingsCount": 37,
+              "landmarksCount": 2,
+              "landmarkRatioPct": 5.41
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cityId": "oceania/australia/new-south-wales/sydney",
+      "name": "sydney",
+      "nameEn": "oceania/australia/new-south-wales/sydney",
+      "adcode": "",
+      "totalDistricts": 10,
+      "totalBuildingsBaseline": 50000,
+      "isQualifyingCity": true,
+      "unlockRule": "districtCompletionPct >= 50.0 || buildingCompletionPct >= 50.0 (with per-district LoD3 >= 1.00%)",
+      "contributors": [
+        {
+          "contributor": "TheWorld contributors (Codex)",
+          "completedDistricts": 24,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 240,
+          "completedBuildings": 1547,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 3.09,
+          "completedLandmarks": 157,
+          "meets50PctThreshold": true,
+          "districts": [
+            {
+              "id": "oceania/australia/new-south-wales/sydney/australia-square-wynyard",
+              "name": "悉尼 · 澳大利亚广场与温亚德",
+              "adcode": "17200",
+              "buildingsCount": 44,
+              "landmarksCount": 6,
+              "landmarkRatioPct": 13.64
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/barangaroo-south",
+              "name": "悉尼市 · 巴兰加鲁南部滨水商务区",
+              "adcode": "17200",
+              "buildingsCount": 76,
+              "landmarksCount": 8,
+              "landmarkRatioPct": 10.53
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/capitol-sydney-central",
+              "name": "悉尼 · 海市场与国会剧院",
+              "adcode": "17200",
+              "buildingsCount": 67,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 5.97
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/central-station-atlassian",
+              "name": "悉尼 · 中央车站与 Atlassian Central",
+              "adcode": "17200",
+              "buildingsCount": 27,
+              "landmarksCount": 2,
+              "landmarkRatioPct": 7.41
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/circular-quay-east",
+              "name": "悉尼 · 环形码头东岸（歌剧院与皇家植物园）",
+              "adcode": "17200",
+              "buildingsCount": 85,
+              "landmarksCount": 8,
+              "landmarkRatioPct": 9.41
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/circular-quay-west-bridge-street",
+              "name": "悉尼市 · 环形码头西与Bridge Street金融区",
+              "adcode": "17200",
+              "buildingsCount": 59,
+              "landmarksCount": 12,
+              "landmarkRatioPct": 20.34
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/darling-harbour",
+              "name": "悉尼 · 达令港",
+              "adcode": "17200",
+              "buildingsCount": 76,
+              "landmarksCount": 6,
+              "landmarkRatioPct": 7.89
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/darling-square-haymarket",
+              "name": "悉尼市 · Darling Square与干草市场",
+              "adcode": "17200",
+              "buildingsCount": 43,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 6.98
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/darlinghurst-horizon",
+              "name": "悉尼 · 福布斯街地平线公寓",
+              "adcode": "17200",
+              "buildingsCount": 12,
+              "landmarksCount": 1,
+              "landmarkRatioPct": 8.33
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/darlinghurst-west",
+              "name": "悉尼 · 威廉街西段",
+              "adcode": "17200",
+              "buildingsCount": 2,
+              "landmarksCount": 1,
+              "landmarkRatioPct": 50
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/east-bridge-chifley",
+              "name": "悉尼 · 希夫利广场与东桥街",
+              "adcode": "17200",
+              "buildingsCount": 25,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 16
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/hyde-park-south",
+              "name": "悉尼市 · 海德公园南",
+              "adcode": "17200",
+              "buildingsCount": 88,
+              "landmarksCount": 5,
+              "landmarkRatioPct": 5.68
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/king-street-north",
+              "name": "悉尼 · 国王街北段",
+              "adcode": "17200",
+              "buildingsCount": 72,
+              "landmarksCount": 7,
+              "landmarkRatioPct": 9.72
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/kings-cross-elan",
+              "name": "悉尼 · 国王十字路口伊兰公寓",
+              "adcode": "17200",
+              "buildingsCount": 10,
+              "landmarksCount": 1,
+              "landmarkRatioPct": 10
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/kirribilli-point",
+              "name": "悉尼 · 基里比利角",
+              "adcode": "15950",
+              "buildingsCount": 66,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 6.06
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/martin-place",
+              "name": "悉尼 · 马丁广场",
+              "adcode": "117031644",
+              "buildingsCount": 81,
+              "landmarksCount": 17,
+              "landmarkRatioPct": 20.99
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/millers-point-grosvenor",
+              "name": "悉尼 · 米勒斯角与格罗夫纳街",
+              "adcode": "17200",
+              "buildingsCount": 96,
+              "landmarksCount": 12,
+              "landmarkRatioPct": 12.5
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/milsons-point",
+              "name": "悉尼 · 米尔森角与月神公园",
+              "adcode": "15950",
+              "buildingsCount": 107,
+              "landmarksCount": 7,
+              "landmarkRatioPct": 6.54
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/north-sydney-cbd",
+              "name": "悉尼 · 北悉尼商务中心",
+              "adcode": "15950",
+              "buildingsCount": 110,
+              "landmarksCount": 10,
+              "landmarkRatioPct": 9.09
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/pitt-street-sydney-tower",
+              "name": "悉尼 · 皮特街与悉尼塔",
+              "adcode": "17200",
+              "buildingsCount": 67,
+              "landmarksCount": 9,
+              "landmarkRatioPct": 13.43
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/sussex-kent-towers",
+              "name": "悉尼 · 苏塞克斯街与肯特街",
+              "adcode": "17200",
+              "buildingsCount": 35,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 11.43
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/town-hall",
+              "name": "悉尼 · 市政厅历史街区",
+              "adcode": "17200",
+              "buildingsCount": 77,
+              "landmarksCount": 9,
+              "landmarkRatioPct": 11.69
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/west-wynyard",
+              "name": "悉尼 · 温亚德西区",
+              "adcode": "17200",
+              "buildingsCount": 61,
+              "landmarksCount": 4,
+              "landmarkRatioPct": 6.56
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/world-square-liverpool",
+              "name": "悉尼 · 世界广场与利物浦街",
+              "adcode": "17200",
+              "buildingsCount": 161,
+              "landmarksCount": 13,
+              "landmarkRatioPct": 8.07
+            }
+          ]
+        },
+        {
+          "contributor": "TheWorld Contributors (Codex)",
+          "completedDistricts": 2,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 20,
+          "completedBuildings": 194,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 0.39,
+          "completedLandmarks": 18,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "oceania/australia/new-south-wales/sydney/bathurst-street",
+              "name": "悉尼 · 巴瑟斯特街高层建筑群",
+              "adcode": "17200",
+              "buildingsCount": 63,
+              "landmarksCount": 11,
+              "landmarkRatioPct": 17.46
+            },
+            {
+              "id": "oceania/australia/new-south-wales/sydney/the-rocks-waterfront",
+              "name": "悉尼 · 岩石区滨海历史街坊",
+              "adcode": "17200",
+              "buildingsCount": 131,
+              "landmarksCount": 7,
+              "landmarkRatioPct": 5.34
+            }
+          ]
+        },
+        {
+          "contributor": "TheWorld contributors",
+          "completedDistricts": 1,
+          "totalCityDistricts": 10,
+          "districtCompletionPct": 10,
+          "completedBuildings": 45,
+          "cityBuildingsBaseline": 50000,
+          "buildingCompletionPct": 0.09,
+          "completedLandmarks": 3,
+          "meets50PctThreshold": false,
+          "districts": [
+            {
+              "id": "oceania/australia/new-south-wales/sydney/central-park-uts",
+              "name": "悉尼 · 中央公园与悉尼科技大学",
+              "adcode": "17200",
+              "buildingsCount": 45,
+              "landmarksCount": 3,
+              "landmarkRatioPct": 6.67
             }
           ]
         }

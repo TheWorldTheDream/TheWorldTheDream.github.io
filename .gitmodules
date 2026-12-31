@@ -18,3 +18,31 @@
 	path = oceania/australia/new-south-wales/sydney
 	url = https://github.com/TheWorldTheDream/oceania-australia-new-south-wales-sydney.git
 	branch = main
+[submodule "asia/china/jiangsu/suzhou"]
+	path = asia/china/jiangsu/suzhou
+	url = https://github.com/TheWorldTheDream/asia-china-jiangsu-suzhou.git
+	branch = main
+[submodule "asia/china/shaanxi/xian"]
+	path = asia/china/shaanxi/xian
+	url = https://github.com/TheWorldTheDream/asia-china-shaanxi-xian.git
+	branch = main
+[submodule "asia/china/hong-kong/hong-kong"]
+	path = asia/china/hong-kong/hong-kong
+	url = https://github.com/TheWorldTheDream/asia-china-hong-kong-hong-kong.git
+	branch = main
+[submodule "asia/china/macau/macau"]
+	path = asia/china/macau/macau
+	url = https://github.com/TheWorldTheDream/asia-china-macau-macau.git
+	branch = main
+[submodule "asia/china/guangdong/zhuhai"]
+	path = asia/china/guangdong/zhuhai
+	url = https://github.com/TheWorldTheDream/asia-china-guangdong-zhuhai.git
+	branch = main
+[submodule "asia/china/guangdong/shenzhen"]
+	path = asia/china/guangdong/shenzhen
+	url = https://github.com/TheWorldTheDream/asia-china-guangdong-shenzhen.git
+	branch = main
+[submodule "asia/china/guangdong/guangzhou"]
+	path = asia/china/guangdong/guangzhou
+	url = https://github.com/TheWorldTheDream/asia-china-guangdong-guangzhou.git
+	branch = main

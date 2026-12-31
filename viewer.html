@@ -33,9 +33,10 @@
         <div class="hud-group" role="group" aria-label="Navigation and gameplay modes">
           <a class="hud-btn hud-link-accent" href="./index.html" data-i18n="backHome">← 返回首页</a>
           <div class="city-picker-group" role="group" aria-label="City navigation">
-            <select id="continent-select" class="hud-select" data-i18n-aria="continentPicker" aria-label="选择大洲"><option value="asia">亚洲</option></select>
-            <select id="country-select" class="hud-select" data-i18n-aria="countryPicker" aria-label="选择国家"><option value="china">中国</option></select>
-            <select id="region-select" class="hud-select" data-i18n-aria="cityPicker" aria-label="选择城市"><option value="asia/china/zhejiang/hangzhou">杭州</option></select>
+            <select id="continent-select" name="continent" class="hud-select" data-i18n-aria="continentPicker" aria-label="选择大洲"><option value="asia">亚洲</option></select>
+            <select id="country-select" name="country" class="hud-select" data-i18n-aria="countryPicker" aria-label="选择国家"><option value="china">中国</option></select>
+            <select id="region-select" name="city" class="hud-select" data-i18n-aria="cityPicker" aria-label="选择城市"><option value="asia/china/zhejiang/hangzhou">杭州</option></select>
+            <select id="district-select" name="district" class="hud-select" data-i18n-aria="districtPicker" aria-label="选择行政区"><option value="asia/china/zhejiang/hangzhou">全城联载</option></select>
           </div>
           <span class="hud-divider" role="separator" aria-orientation="vertical"></span>
           <button type="button" class="hud-btn" data-mode="map" aria-pressed="true" data-i18n="modeMap">全域沙盘</button>
@@ -95,6 +96,6 @@
       </div>
     </main>
 
-    <script type="module" src="./assets/app.js?v=9"></script>
+    <script type="module" src="./assets/app.js?v=12"></script>
   </body>
 </html>

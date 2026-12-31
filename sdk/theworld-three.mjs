@@ -74,6 +74,43 @@ function serializeLodChanges(apply) {
   };
 }
 
+function districtClusterWindow(enu, districts, maxHighDistricts = 4, maxMidDistricts = 4) {
+  const districtBounds = districts.map((region) => {
+    const [w, s, e, n] = region.manifest.bounds;
+    const a = enu.wgs84ToLocal(w, n), b = enu.wgs84ToLocal(e, s);
+    const o = enu.wgs84ToLocal(region.manifest.origin.lon, region.manifest.origin.lat);
+    return {
+      region,
+      minX: Math.min(a.x, b.x),
+      maxX: Math.max(a.x, b.x),
+      minZ: Math.min(a.z, b.z),
+      maxZ: Math.max(a.z, b.z),
+      ox: o.x,
+      oz: o.z,
+    };
+  });
+  return ({ x, z }, lod) => {
+    const score = (d) => {
+      const boxDist = Math.hypot(Math.max(0, d.minX - x, x - d.maxX), Math.max(0, d.minZ - z, z - d.maxZ));
+      const originDist = Math.hypot(d.ox - x, d.oz - z);
+      return boxDist * 0.65 + originDist * 0.35;
+    };
+    const plan = new Map(districtBounds.map(({ region }) => [region, 'low']));
+    if (lod !== 'low') {
+      const ranked = [...districtBounds].sort((u, v) => score(u) - score(v));
+      for (const { region } of ranked.slice(0, maxHighDistricts)) {
+        plan.set(region, lod);
+      }
+      if (lod === 'high' && maxMidDistricts > 0) {
+        for (const { region } of ranked.slice(maxHighDistricts, maxHighDistricts + maxMidDistricts)) {
+          plan.set(region, 'mid');
+        }
+      }
+    }
+    return plan;
+  };
+}
+
 // Rank projected rectangles, not their origins. A river crossing a tile edge
 // and the district on the opposite bank should be visible at the same time.
 function metroWindow(enu, tiles, districts, settings) {
@@ -1226,7 +1263,7 @@ export class TheWorldClient {
     // A streamed city needs only metadata and its complete landmark index
     // before the first selection. Avoid loading distant roads or GLBs here.
     if (options.streamed) {
-      if (overlay) await ensureLandmarkRegistry();
+      if (overlay || options.preloadLandmarkIndex) await ensureLandmarkRegistry();
     } else {
       onProgress({ stage: 'terrain', label: '加载 3D 地表与水系…', percent: 28 });
       await Promise.all([
@@ -1432,7 +1469,8 @@ export class TheWorldClient {
     const coastalContext = ['san-francisco', 'sydney'].includes(city?.contextStyle) ||
       ['north-america/united-states/california/san-francisco', 'oceania/australia/new-south-wales/sydney'].includes(city?.id);
     const progressive = Boolean(coastalContext && city?.streaming && this.assetSource !== 'local');
-    if (progressive) this.glbLimit = 12;
+    const largeDistrictCluster = !city && (districtIds?.length || 0) >= 6;
+    if (progressive || largeDistrictCluster) this.glbLimit = 16;
     const reflectionScale = coastalContext ? 0.58 : 0.34;
     const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
     const sharedWaterRig = this.useNodeShaders
@@ -1456,7 +1494,9 @@ export class TheWorldClient {
     const pinnedMaterials = city?.streaming ? new Set() : null;
     const shared = {
       ...options, worldAnchor: anchor, sharedTerrainRig, sharedWaterRig, carCount: 150, shipCount: 5,
-      streamed: Boolean(city?.streaming), pinnedMaterials, completeLandmarkBatch: progressive,
+      streamed: Boolean(city?.streaming || largeDistrictCluster),
+      preloadLandmarkIndex: largeDistrictCluster,
+      pinnedMaterials, completeLandmarkBatch: progressive,
     };
     const allRegions = await Promise.all([
       ...tiles.map((tile, idx) => this.loadRegion(tile.id, {
@@ -1497,7 +1537,11 @@ export class TheWorldClient {
     let desiredLod = activeLod;
     let disposed = false;
     let focus;
-    const selectWindow = city?.streaming ? metroWindow(enu, contextTiles, subRegions, city.streaming) : null;
+    const selectWindow = city?.streaming
+      ? metroWindow(enu, contextTiles, subRegions, city.streaming)
+      : largeDistrictCluster
+        ? districtClusterWindow(enu, subRegions, 4)
+        : null;
     const applyPlan = async (plan, lod, onlyListed = false, bootstrap = false) => {
       const changes = [];
       for (const sr of allRegions) {
@@ -1566,7 +1610,7 @@ export class TheWorldClient {
     let setViewCenter;
     let beginStreaming;
     if (selectWindow) {
-      const overview = city.spawnPoints?.overview ?? anchor;
+      const overview = city?.spawnPoints?.overview ?? subRegions[0]?.manifest?.spawnPoints?.overview ?? anchor;
       focus = enu.wgs84ToLocal(overview.lon, overview.lat);
       const distance = (overview.distanceM || 0) * Math.cos((overview.pitchDeg || 0) * RAD);
       focus.x += distance * Math.sin((overview.headingDeg || 0) * RAD);
