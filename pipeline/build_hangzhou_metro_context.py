@@ -279,7 +279,7 @@ def prepare_site_controls(raw, grids, buildings):
         for lm in read(CITY/slug/'landmarks/registry.json')['landmarks']:
             if lm.get('category') == 'bridge' or lm.get('countsTowardBuildingCoverage') is False:
                 continue
-            base = lm.get('baseAltM')
+            base = lm.get('metroBaseAltM', lm.get('baseAltM'))
             if not isinstance(base, (int, float)):
                 continue
             point = sh.Point(enu.to_xz(lm['lon'], lm['lat']))

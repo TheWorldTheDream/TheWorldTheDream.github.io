@@ -47,7 +47,7 @@ def finishes():
         'dusk': (0.265, 0.391, 0.487),
         'foyer': (0.565, 0.692, 0.719),
         'rail': (0.063, 0.075, 0.096),
-        'cell': (0.019, 0.033, 0.046),
+        'cell': (0.027, 0.033, 0.043),
         'post': (0.119, 0.136, 0.151),
         'rib': (0.218, 0.242, 0.254),
         'skin': (0.539, 0.563, 0.569),
@@ -59,30 +59,50 @@ def finishes():
         finish(a, key, t)
     for name, gain in (('office', 4.04), ('foyer', 3.32), ('light', 1.32)):
         a[name].night_gain = gain
+    a['cell'].metallic = 0.09
+    a['cell'].roughness = 1.0
     a['light'].night_color = (0.925, 0.961, 1.0)
     a['office'].night_color = (1.0, 0.871, 0.684)
     return a
 
 
 def shutter(a, start, end, n, lo, hi):
-    """Recessed full-width grille with folded, outward pitched slats."""
-    p, q = start - 0.074 * n, end - 0.074 * n
+    """Matte louvres with short folded returns and recessed support rails.
+
+    Each blade is less than a pixel tall in the standard tower view.
+    A near horizontal reflective blade alternating with a black slot
+    produces broad moving bands. Keep the pitch, give the slat a deep
+    vertical face and limit the contrast against the recessed backing.
+    """
+    p, q = start - 0.083 * n, end - 0.083 * n
     flat_jamb(a['cell'], p, q, lo, hi)
-    y = np.linspace(lo + 0.148, hi - 0.235, 17)
-    a['post'].surface(
-        np.stack(
-            [
-                np.stack([lift(side + n * d, y + dy) for side in (p, q)], axis=1)
-                for d, dy in [(0.035, 0.186), (0.263, 0.05), (0.263, 0.0)]
-            ],
-            axis=1,
-        )
+    pitch = (hi - lo - 0.212) / 17
+    y = lo + 0.124 + pitch * np.arange(17)
+    # Encode the broad-face normal on both folds so specular highlights
+    # cannot alternate at the full blade frequency. Preserve a small
+    # gradient across the hem and the actual self-occlusion at street level.
+    rows = np.stack(
+        [
+            np.stack([lift(side + n * d, y + dy) for side in (p, q)], axis=1)
+            for d, dy in ((0.091, pitch * 0.921), (0.179, pitch * 0.236), (0.179, 0.0))
+        ],
+        axis=1,
+    )
+    normals = unit(np.stack([lift(n, dy) for dy in (0.121, 0.058, 0.011)]))
+    faces = np.array([[0, 1, 2], [1, 3, 2], [2, 3, 4], [3, 5, 4]])
+    idx = np.arange(len(rows))[:, None, None] * 6 + faces
+    uv = np.stack((rows[..., 0] * n[1] - rows[..., 2] * n[0], rows[..., 1]), axis=-1)
+    a['cell'].add_mesh(
+        rows.reshape(-1, 3),
+        idx.reshape(-1, 3),
+        nor=np.tile(np.repeat(normals, 2, axis=0), (len(rows), 1)),
+        uv=uv.reshape(-1, 2) / 4.0,
     )
     width = np.linalg.norm(q - p)
     for base in (lo, hi - 0.145):
         blades(a['rail'], (p + q) * 0.5 + 0.207 * n, n, width, 0.449, base, base + 0.145)
     braces = np.linspace(p, q, round(width / 2.315) + 1)[1:-1]
-    blades(a['rail'], braces + 0.141 * n, n, 0.083, 0.216, lo, hi)
+    blades(a['rail'], braces + 0.128 * n, n, 0.108, 0.26, lo, hi)
 
 
 def open_lights(a, posts, n, j, rng):

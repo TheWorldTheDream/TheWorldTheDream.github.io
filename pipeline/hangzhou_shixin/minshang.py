@@ -41,21 +41,21 @@ def rectangle(l, n, r, s):
 
 # Two wings flank the entrance. The lane on the west runs past the
 # tower. The narrow east annex extends almost to the edge of the block.
-TOWER = rectangle(-24.54, -35.93, 20.56, -4.39)
+TOWER = rectangle(-23.45, -33.33, 18.67, 5.54)
 RIGHT = np.array(
     [
-        [12.46, -4.32],
-        [20.64, -4.32],
-        [20.64, -32.77],
+        [12.46, 5.62],
+        [18.75, 5.62],
+        [18.75, -32.77],
         [30.64, -32.77],
-        [26.34, 33.93],
-        [20.02, 33.93],
-        [20.02, 30.18],
-        [12.46, 30.18],
+        [26.34, 22.84],
+        [20.02, 22.84],
+        [20.02, 19.96],
+        [12.46, 19.96],
     ]
 )
 LEFT = np.array(
-    [[-29.57, -33.45], [-24.62, -33.45], [-24.62, -4.31], [-20.1, -4.31], [-20.1, 14.06], [-29.57, 14.06]]
+    [[-29.57, -31.25], [-23.53, -31.25], [-23.53, 5.62], [-20.1, 5.62], [-20.1, 16.69], [-29.57, 16.69]]
 )
 
 
@@ -103,7 +103,7 @@ def materials():
 def vents(a, l, r):
     """Narrow return made up of deep black opening lights and their sills."""
     for n in (NE, SW):
-        p = np.array([l, -35.93 if n[1] < 0 else -4.39])
+        p = np.array([l, -33.33 if n[1] < 0 else 5.54])
         lo = LEVELS[1:-1] + 0.413
         hi = LEVELS[2:] - 0.854
         for x in (0.0, r - l):
@@ -144,9 +144,32 @@ def wall(a):
     for i, (start, end) in enumerate(zip(TOWER, np.roll(TOWER, -1, 0), strict=True)):
         n = right(unit(end - start))
         if i % 2:
-            points = np.linspace(start, end, 21)
+            points = np.linspace(start, end, 25)
+            if i == 1:
+                # The short return has a much deeper head extending
+                # several levels below the open parapet on this side.
+                ribs = np.linspace(start, end, 52)[:-1] + n * 0.173
+                blades(a['rail'], ribs, n, 0.178, 0.488, LEVELS[-5] - 0.18, DECK + 0.54)
+                blades(
+                    a['post'],
+                    (start + end) * 0.5 + n * 0.155,
+                    n,
+                    np.linalg.norm(end - start) + 0.098,
+                    0.524,
+                    LEVELS[-5] - 0.276,
+                    LEVELS[-5] + 0.092,
+                )
+                blades(
+                    a['rail'],
+                    np.linspace(points[19], end, 12)[:-1] + n * 0.196,
+                    n,
+                    0.256,
+                    0.582,
+                    LEVELS[1] - 0.11,
+                    LEVELS[-5] - 0.21,
+                )
         else:
-            xs = np.r_[np.linspace(-24.54, 2.08, 18), 3.688, 5.296, np.linspace(6.8224, 20.56, 10)]
+            xs = np.r_[np.linspace(-23.45, 2.08, 18), 3.688, 5.296, np.linspace(6.8224, 18.67, 10)]
             points = start + (xs[:, None] - start[0]) * SE
             if i == 2:
                 points = points[::-1]
@@ -155,7 +178,7 @@ def wall(a):
         blades(a['rail'], body + n * 0.057, n, 0.086, 0.19, LEVELS[1] - 0.167, DECK + 0.718)
         blades(a['rib'], body + n * 0.164, n, 0.037, 0.043, LEVELS[1] - 0.098, DECK + 0.403)
         if i % 2 == 0:
-            fins = points[(points[:, 0] >= 5.2) & (points[:, 0] < 20.6)]
+            fins = points[(points[:, 0] >= 5.2) & (points[:, 0] < 18.7)]
             blades(a['rail'], fins + n * 0.377, n, 0.267, 0.866, 7.472, CAP - 0.09)
             blades(a['post'], fins + n * 0.849, n, 0.199, 0.117, 7.545, CAP - 0.105)
         # Rail across the intermediate joint can be seen through the
@@ -199,16 +222,16 @@ def screen(a):
         if i == 1:
             # The May skyline photograph shows the final character on
             # the upper right of this face, beside the open corner.
-            label(a, '亨德利', np.array([20.56, -26.42]), n, 2.684)
+            label(a, '亨德利', np.array([18.67, -25.9]), n, 2.684)
         if i == 2:
-            label(a, '闽商大厦', np.array([11.44, -4.39]), n, 2.712)
-    inner = rectangle(-11.23, -26.51, 6.75, -14.54)
+            label(a, '闽商大厦', np.array([11.44, 5.54]), n, 2.712)
+    inner = rectangle(-7.53, -29.487, 2.312, -1.285)
     a['cast'].slab(inner, DECK - 0.06, DECK + 1.87)
     a['rib'].slab(inner + 0.149 * miters(inner), DECK + 1.79, DECK + 2.065)
     # Narrow flashing, fascia and seams on the service canopy. It is
     # completely below the open top of the parapet.
-    for y in np.linspace(-26.18, -14.82, 13):
-        blades(a['post'], np.array([-2.24, y]), NE, 17.923, 0.074, DECK + 2.042, DECK + 2.124)
+    for y in np.linspace(-29.23, -1.55, 25):
+        blades(a['post'], np.array([-2.609, y]), NE, 9.824, 0.074, DECK + 2.042, DECK + 2.124)
     for p, r in zip(inner, np.roll(inner, -1, 0), strict=True):
         n = right(unit(r - p))
         posts = np.linspace(p, r, 6)[1:-1] + n * 0.077
@@ -223,6 +246,32 @@ def screen(a):
                 DECK + h,
                 DECK + h + 0.059,
             )
+
+    # Dark strips on either side of the plant, visible from above.
+    # Represent the panels and their inclined trays, not a roof texture.
+    for x, z, n in [(-18.53, -14.56, 10), (-13.59, -14.56, 10), (6.285, -27.78, 17), (11.356, -27.78, 17)]:
+        y = DECK + 0.35
+        rack = np.array([x, z]) + SW * np.arange(n)[:, None] * 1.738
+        blades(a['post'], rack + SW * 0.524, SW, 4.511, 1.372, DECK - 0.011, y - 0.097)
+        start = rack - 0.222 * SW
+        end = rack + 1.327 * SW
+        u = 2.232 * SE
+        a['dusk'].panels(
+            lift(start - u, y + 0.118),
+            lift(start + u, y + 0.118),
+            lift(end + u, y - 0.107),
+            lift(end - u, y - 0.107),
+        )
+        for dx in (-2.257, 0.0, 2.257):
+            a['rib'].beams(lift(start + dx * SE, y + 0.11), lift(end + dx * SE, y - 0.113), 0.064, 4)
+    for z in (-23.17, -10.22):
+        p = np.array([-2.609, z])
+        blades(a['cast'], p, NE, 6.596, 5.675, DECK + 2.019, DECK + 2.377)
+        blades(a['skin'], p, NE, 6.712, 5.819, DECK + 2.344, DECK + 2.476)
+        for dx in (-1.54, 1.54):
+            blades(a['rib'], p + dx * SE, NE, 2.792, 4.942, DECK + 2.45, DECK + 2.626)
+            for zz in np.linspace(-2.234, 2.234, 17):
+                blades(a['post'], p + dx * SE + zz * SW, NE, 2.602, 0.129, DECK + 2.609, DECK + 2.715)
 
 
 def label(a, text, mid, n, h):
@@ -301,7 +350,7 @@ def arcade(a, outline):
         n = right(u)
         c = (p + r) * 0.5
         # Omit internal faces where a retail wing meets the shaft.
-        if abs(c[1] + 4.32) < 0.019 or min(abs(c[0] - 20.64), abs(c[0] + 24.62)) < 0.014:
+        if abs(c[1] - 5.62) < 0.019 or min(abs(c[0] - 18.75), abs(c[0] + 23.53)) < 0.014:
             continue
         bays = max(1, round(w / 4.72))
         piers = np.linspace(p, r, bays + 1)

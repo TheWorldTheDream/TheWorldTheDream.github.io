@@ -4,7 +4,7 @@ Use the calibrated *visible* elevations. Occluded or nearly coincident
 buildings have no claim on the foreground building's photograph.
 """
 
-from . import hemeijia, lijin, minshang
+from . import hemeijia, lijin, minshang, yunzhen
 from .evidence import Entry
 
 FARM = 'https://apiv4.cst123.cn/cst/news/shareDetail?id=1109144347359576064'
@@ -272,12 +272,13 @@ def minshang_entry():
             '从稻田望去，塔顶仅有周边格架高过中部，短边接深色竖带。东面近旁另有较浅的双楼。',
         ],
         [
-            '原 OSM 四边形同时包住主楼、商铺和入口前的院子。保留原定位和北侧轴向，沿该轴估算主楼约 45 × 32 米。',
+            '原 OSM 四边形同时包住主楼、商铺和入口前的院子。保留原定位和北侧轴向，以历史斜拍中两幢立泰塔楼、钱江电气和路口校正，主楼屋面约 42 × 39 米。',
             REGISTRATION,
             '第二机位按瑰郦双塔、博亚、博地、望朝和山水时代校准，区分前方浅色楼与后方的深色塔楼。',
-            '低层商业、设备间和院口无测绘尺寸。标牌按可读尾字和项目名称自绘，未复制标志，朝向与字距有误差。',
+            '楼顶两侧板列以深色斜板概括，未核实用途。低层商业、设备间和院口无测绘尺寸。标牌按可读尾字和项目名称自绘，未复制标志，朝向与字距有误差。',
         ],
         {
+            'paddy': '收割机上方瑰郦南塔前，白字“亨德利”可辨。短面上部整排深色密肋，下端有一道前后错台。',
             'harvest-east': (
                 '1920 × 1080 原图最左侧、瑰郦双塔以左约第 12 至 96 像素。横向压顶下可见透空段，'
                 '深色窗间带隔开竖肋与玻璃面，较短的侧面伸向左侧。'
@@ -297,9 +298,72 @@ def minshang_entry():
         (-32, 8, 108),
         structure='办公塔楼与两段沿院商业，玻璃幕墙和金属格架。主体受力体系待核。',
         additional={
+            'litai-roofs': '上空看去，闽商屋顶近方形。中间为狭长机房，两端各有小平台，两侧的深色板列长度不同。',
+            'litai-pano': '全景中塔楼南端内收。屋顶中央有两块浅色矩形，旁边有错开的深色板列。院口及低翼位于前面。',
+            'guili-crop': '双子楼前深色楼顶角有浅色亨德利三字，短面顶部一整段包以通高竖片。',
             'msh-court': '仰视塔顶，右侧通高黑色竖梃与左侧密窗分区。底部商铺从塔楼右侧向镜头延伸。',
             'msh-entrance': '入口有双侧竖向饰面、玻璃横雨篷和悬挂件。上部玻璃面略向前挑出。',
         },
+    )
+
+
+
+def yunzhen_entry(west):
+    zh, en = ('西北塔', 'Northwest') if west else ('东南塔', 'Southeast')
+    first = (
+        '第 1245 至 1278 像素之间，在前塔和深色闽商大厦之间可见窄面右侧约四列玻璃和外转的蓝灰色长面。横带在转角处延续。'
+        if west else
+        '第 1171 至 1246 像素。前排深蓝楼上有密排银灰色竖肋，短面的浅灰带止于最上部整段玻璃之下。顶角露出两级浅色压顶。'
+    )
+    second = (
+        '左缘第 24 至 112 像素。短面左右各五列窄窗包住四列浅色格栅，腰线横贯转角，右侧是整片深蓝色玻璃。'
+        if west else
+        '左边缘第 0 至 18 像素。只露出一段通高深蓝色玻璃和屋顶轮廓，可借此与靠近闽商的另一幢区分。'
+    )
+    return Entry(
+        yunzhen.NW if west else yunzhen.SE,
+        'yunzhen-' + en.lower(),
+        f'云臻铭座（立泰中心）{zh}',
+        f'Yunzhen · Litai Centre {en} Tower',
+        yunzhen.CAP,
+        22,
+        146 if west else 147,
+        lambda q: yunzhen.build(q, west),
+        '飞虹路口并排的两幢玻璃塔楼。银色竖肋穿过约三层一道的腰线，短面中央的浅色格栅在顶层下方收住。',
+        'Deep blue curtain wall, silver fins, a recessed end screen and a two-storey retail base by Feihong Road.',
+        [
+            '楼盘资料载两幢地上 22 层，商业在一、二层，标准层高 4.2 米。',
+            first, second,
+            '早期斜拍显示两座塔楼屋顶各有狭长凸起，两侧有成排深色矩形，低层商业连通。',
+        ],
+        [
+            '按 22 层、标准层 4.2 米估算。以同一画面中的 100 米闽商大厦校正两处实拍的屋顶投影，'
+            '高度约 103 米。无竣工实测数据，可能相差数米，暂列入百米盘点。商业两层共约 12 米，屋顶围护按约 6.5 米处理。',
+            REGISTRATION,
+            '各自保留原 OSM 轴线和四角控制范围。西北塔文件独占两塔之间的低层商业，避免重复绘制。'
+            '两座的入口、不可见的端面、背面、转角半径和设备平台只按可见构造近似，不推断顶层招牌内容。'
+            '两层商业的开间及挑檐比例参考楼盘设计示意和旧时斜拍，未取得近期近景。',
+        ],
+        {'may-east': first, 'paddy': second},
+        [
+            'https://www.kan3721.com/newhouse/xinxi.php?itemid=2222',
+            'https://www.kan3721.com/newhouse/show-2130.html',
+            'https://m.kan3721.com/show-2222.html',
+            FARM,
+            'https://tidenews.com.cn/news.html?id=3595507',
+            'https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html',
+        ],
+        '按分户模拟局部亮灯，首层门厅有暖色檐灯。没有据以判断灯光时序的近期夜景。',
+        (72, 11, 156),
+        structure='玻璃幕墙，银灰色金属竖向构件。主体结构和机房标高待核。',
+        additional={
+            'litai-roofs': '两幢塔楼各有独立完整的屋顶，短边可见竖向分格，中央低层屋面与塔身分开。',
+            'litai-pano': '近闽商大厦的一幢为西北塔，近路口圆形地面设施的一幢为东南塔，低层部分向内退让。',
+            'guili-crop': '瑰郦左边，西北塔的短面中央有四列连续浅色格栅，东南塔的蓝色长立面只在左侧露出一角。',
+        },
+        estimated=True,
+        district_grade=7.01 if west else 8.33,
+        city_grade=11.26 if west else 11.16,
     )
 
 
@@ -308,4 +372,6 @@ def entries():
         *(lijin_entry(k) for k in LIJIN_VIEWS),
         *(he_entry(k) for k in sorted(hemeijia.BLOCK) if k != 27),
         minshang_entry(),
+        yunzhen_entry(True),
+        yunzhen_entry(False),
     ]

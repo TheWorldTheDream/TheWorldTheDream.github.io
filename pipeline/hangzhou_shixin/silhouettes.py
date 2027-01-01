@@ -14,7 +14,7 @@ import shapely as sh
 from hangzhou_west.geometry import Skin, lift
 from shapely.geometry import Polygon
 
-from . import baosheng, ganghui, hemeijia, kaiyuan, lvdu, minshang, tailong
+from . import baosheng, ganghui, hemeijia, kaiyuan, lvdu, minshang, tailong, yunzhen
 from .profiles import close, in_parent, mapped
 from .sites import SITES
 
@@ -153,6 +153,8 @@ def exchange(m, q):
 
 
 PLANS = {
+    'yunzhen-northwest': ((str(yunzhen.NW),), yunzhen.proxy, (True,)),
+    'yunzhen-southeast': ((str(yunzhen.SE),), yunzhen.proxy, (False,)),
     minshang.SLUG: ((str(minshang.SOURCE),), minshang.proxy, ()),
     'hz-tall-xiaoshan-116-605017672': (('605017672',), exchange, ()),
     'hz-tall-xiaoshan-020-605017674': (('605017674',), exchange, ()),

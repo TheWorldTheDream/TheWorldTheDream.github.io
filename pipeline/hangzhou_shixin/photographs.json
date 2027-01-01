@@ -1076,5 +1076,41 @@
       "https://hznews.hangzhou.com.cn/jingji/content/2025-08/14/content_9059910.htm",
       "https://m.weibo.cn/2/detail/5362527375726571"
     ]
+  },
+  "litai-roofs": {
+    "descriptionUrl": "https://www.kan3721.com/newhouse/show-2130.html",
+    "dateEvidence": "画面中瑰郦中心仍在施工，不能据资料页推断拍摄日期。仅用于核对楼体和屋顶的相对关系。",
+    "captureDate": "",
+    "author": "杭州看房网 / 立泰中心",
+    "imageId": "220503103350.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "可以俯看见闽商楼顶、立泰两楼主体以及飞虹路与市心北路的交叉口。未注明设备与高度。",
+    "sha256": "1a67f753734897c15a1d45facb2bd8ff3ff0df488fe640660814b1bb1b061a4a",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "litai-pano": {
+    "descriptionUrl": "https://www.kan3721.com/newhouse/show-2130.html",
+    "dateEvidence": "画面中瑰郦中心仍在施工，不能据资料页推断拍摄日期。仅用于核对楼体和屋顶的相对关系。",
+    "captureDate": "",
+    "author": "杭州看房网 / 立泰中心",
+    "imageId": "230117035936.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "从施工场地的西南侧高处斜视路口，画面经过全景拼接，未给出拍摄高度。",
+    "sha256": "a1d71490163c03edf405ad2c46657bef92bfb9cd2b6ca43e450fff6bd50c9454",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "guili-crop": {
+    "descriptionUrl": "https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html",
+    "dateEvidence": "文中双塔前的社交平台图片没有原始拍摄日。仅核对立面和遮挡关系，不据转载日期计算时效。",
+    "captureDate": "",
+    "author": "潮新闻 印梦怡 / 杭州网，文中分享的网民实拍原图",
+    "imageId": "1cb0b2fa-2f0b-4a18-8f2b-a09e9e350510.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "透过稻田和高架铁路望向瑰郦中心，前景可见未收割作物。没有镜头离地高度。",
+    "sha256": "ab1b20e856546d591c38d0ef6bdb0996f1e9f07f521e9aee812034a09b7bb590",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

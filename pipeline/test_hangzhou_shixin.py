@@ -84,7 +84,8 @@ class Shixin(unittest.TestCase):
                581869885, 581869886, 920617150, 920617151, 1085498447,
                1010851633, 1010851634, 544319782,
                605026697,605026698,605026699,605026700,605026701,605026702,
-               1085498448,1085498449,1019977194,605017672,605017674,605017675,581848042]
+               1085498448,1085498449,1019977194,605017672,605017674,605017675,581848042,
+               1089987752,1089987753]
         ids.extend(s.oid for s in self.spec if s.category == 'residential' and s.oid)
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
@@ -119,12 +120,16 @@ class Shixin(unittest.TestCase):
                         self.assertFalse(len(ray(context, x, z, 1)), (mid, oid, point))
                     y = ray(far, x, z, 1)
                     self.assertTrue(len(y), (low, oid, point))
-                    self.assertAlmostEqual(y[-1]-lm['baseAltM'], height, delta=1.8,
+                    grade = lm['baseAltM'] if low.startswith('xiaoshan/') else lm.get('metroBaseAltM', lm['baseAltM'])
+                    self.assertAlmostEqual(y[-1]-grade, height, delta=1.8,
                                            msg=f'{low} {oid} at {point}')
 
     @staticmethod
     def roof_targets(oid, lm):
         """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid == 1089987752:
+            second = mapped(1089987753, lm['lon'], lm['lat']).mean(0)
+            return [(np.zeros(2), lm['heightM']), (second*.5, 12.43)]
         if oid == 581848042:
             from hangzhou_shixin import minshang
             u,v = minshang.axis(mapped(oid, lm['lon'], lm['lat']))
@@ -429,7 +434,7 @@ class Shixin(unittest.TestCase):
         tile = next(t for t in read(city/'metro.json')['contextTiles'] if t['id']=='r2c4')
         terrain = mesh(city/tile['layers']['terrain']['mid'])
         for s in self.spec:
-            if s.city_grade is None:
+            if s.city_grade is None or s.category != 'residential':
                 continue
             lm = self.rows[s.id]
             h = max(sample(lm, tile['origin'], terrain))
@@ -509,15 +514,45 @@ class Shixin(unittest.TestCase):
         q = mapped(minshang.SOURCE, lm['lon'], lm['lat'])
         u,v = minshang.axis(q)
         model = mesh(DISTRICT/lm['file']) @ [[u,0,-v],[0,1,0],[v,0,u]]
-        self.assertFalse(len(ray(model, -4., 11., 1)))
-        self.assertLess(max(ray(model, -1.2, -24., 1)), minshang.CAP-1.2)
-        self.assertAlmostEqual(max(ray(model, -15.11, -10.2, 1)), minshang.DECK, delta=.005)
+        self.assertFalse(len(ray(model, -4., 16., 1)))
+        self.assertLess(max(ray(model, -1.2, -24., 1)), minshang.CAP-.78)
+        self.assertAlmostEqual(max(ray(model, -15.11, -18.2, 1)), minshang.DECK, delta=.005)
         for x in (-26.,19.):
             self.assertLess(max(ray(model, x, 8., 1)), 16.)
         manifest = read(DISTRICT/'manifest.json')
         far = mesh(DISTRICT/manifest['layers']['buildings']['low'])
         x,z = LocalENU(manifest['origin']['lon'], manifest['origin']['lat']).to_xz(lm['lon'], lm['lat'])
-        self.assertFalse(len(ray(far, x-4*u-11*v, z-4*v+11*u, 1)))
+        self.assertFalse(len(ray(far, x-4*u-16*v, z-4*v+16*u, 1)))
+
+    def test_yunzhen_gallery_and_recessed_roofs(self):
+        city = DISTRICT.parent
+        tile = next(t for t in read(city/'metro.json')['contextTiles'] if t['id']=='r2c4')
+        district = read(DISTRICT/'manifest.json')
+        grades = [(t['origin'], mesh(folder/t['layers']['terrain']['mid']), key)
+                  for t, folder, key in ((district, DISTRICT, 'baseAltM'), (tile, city, 'metroBaseAltM'))]
+        pair = [self.rows['yunzhen-'+name] for name in ('northwest', 'southeast')]
+        for i, lm in enumerate(pair):
+            for origin, terrain, key in grades:
+                self.assertAlmostEqual(max(sample(lm, origin, terrain)), lm[key], delta=.04)
+            self.assertTrue(lm['heightEstimated'])
+            self.assertEqual(lm['floors'], 22)
+            self.assertEqual(lm['replacesOsmIds'], [str(1089987752+i)])
+            g = mesh(DISTRICT/lm['file'])
+            other = pair[1-i]
+            self.assertFalse(len(sample(other, lm, g)))
+            enu = LocalENU(lm['lon'],lm['lat'])
+            gap = np.array(enu.to_xz(other['lon'], other['lat']))*.5
+            link = ray(g, *gap, 1)
+            if i == 0:
+                self.assertAlmostEqual(max(link), 12.43-.94, delta=.016)
+            else:
+                self.assertFalse(len(link))
+            # The exposed deck beside each lift core is below the parapet.
+            q = mapped(1089987752+i, lm['lon'], lm['lat'])
+            u,v = unit(q[1] - q[0])
+            local = g @ [[u,0,-v],[0,1,0],[v,0,u]]
+            self.assertAlmostEqual(max(ray(local, 12.83, 2.84, 1)), 96.43, delta=.015)
+            self.assertAlmostEqual(max(ray(local, -6.82, 0., 1)), 103., delta=.015)
 
     def test_north_bank_occlusion(self):
         # Fit to the original 4240x2832 frame of minhe-north. The six

@@ -34,6 +34,7 @@ class Entry:
     part_heights: dict = field(default_factory=dict)
     estimated: bool = False
     city_grade: float | None = None
+    district_grade: float | None = None
 
     @property
     def keys(self):

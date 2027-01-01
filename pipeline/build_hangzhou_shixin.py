@@ -65,13 +65,18 @@ def positions(spec, old, dem, ground):
                 old and old.get('replacesOsmIds')):
             raise ValueError(f'{spec.id}: check source and independent scale drawing')
         return (*site.pivot, site.grade)
+    if spec.district_grade is not None and spec.city_grade is None:
+        raise ValueError(f'{spec.id}: record both terrain samples')
     if old:
         if str(spec.oid) not in map(str, old['replacesOsmIds']):
             raise ValueError(f'{spec.id}: source changed')
-        return old['lon'], old['lat'], old['baseAltM']
+        base = old['baseAltM'] if spec.district_grade is None else spec.district_grade
+        return old['lon'], old['lat'], base
     ring = SOURCES[str(spec.oid)]['ringE7']
     lon, lat = np.mean(ring, axis=0)*1e-7
-    base = _ground_at_lonlat(dem, ground, lon, lat)
+    base = spec.district_grade
+    if base is None:
+        base = _ground_at_lonlat(dem, ground, lon, lat)
     return round(float(lon), 9), round(float(lat), 9), round(float(base), 2)
 
 
@@ -173,6 +178,9 @@ def register(spec, row, location, folder, license_text):
     if spec.city_grade is not None:
         audit['coordinateAudit'].update(metroBaseAltM=spec.city_grade,
             metroMethod='城市模式按建筑中心在已有城市地形中模上的高程落地。分区模式沿用地区基准。')
+    if spec.district_grade is not None:
+        audit['coordinateAudit']['method'] = (
+            '保留原 OSM 轴线与定位，分别按同一投影点采样独立地区和杭州全城的中模地形。仅替换所列源轮廓。')
     if site:
         audit['referenceSources'].extend(site.urls)
         audit['coordinateAudit'].update(site.audit)
