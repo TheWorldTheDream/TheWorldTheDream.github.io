@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { MESHOPT, packCityContext } from './pack_city_context.mjs';
 import { packCityIndices } from './pack_city_indices.mjs';
 
 const PAGE_LIMIT = 1_000_000_000;
@@ -31,7 +32,7 @@ function glbReferences(file) {
   }
 }
 
-export function planCityPages(cityRoot, sourceCommit) {
+export function planCityPages(cityRoot, sourceCommit, { compressContext = false } = {}) {
   const root = path.resolve(cityRoot);
   const metroPath = path.join(root, 'metro.json');
   const metro = fs.existsSync(metroPath) ? readJson(metroPath) : null;
@@ -44,6 +45,7 @@ export function planCityPages(cityRoot, sourceCommit) {
   if (!cityId || cityId.split('/').length !== 4) throw new Error(`Missing city ID in ${root}`);
   const files = new Map();
   const candidates = new Set();
+  const context = new Set();
 
   function include(base, reference, data) {
     if (!reference) return;
@@ -67,11 +69,19 @@ export function planCityPages(cityRoot, sourceCommit) {
     }
   }
 
-  function surfaceLayers(base, layers) {
-    for (const kind of ['terrain', 'buildings']) {
-      for (const ref of Object.values(layers[kind] || {})) include(base, ref);
+  function surfaceLayers(base, layers, metroContext = false) {
+    function add(ref) {
+      include(base, ref);
+      if (metroContext && ref?.endsWith('.glb')) {
+        const key = path.relative(root, path.resolve(base, ref)).split(path.sep).join('/');
+        if (key.startsWith('metro/') && !key.startsWith('metro/overlays/')) context.add(key);
+      }
     }
-    for (const kind of ['water', 'roads', 'ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork', 'siteSurface']) include(base, layers[kind]);
+    for (const kind of ['terrain', 'buildings']) {
+      for (const ref of Object.values(layers[kind] || {})) add(ref);
+    }
+    for (const kind of ['water', 'roads']) add(layers[kind]);
+    for (const kind of ['ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork', 'siteSurface']) include(base, layers[kind]);
   }
 
   function landmarks(base, registryPath, shipDossiers = false) {
@@ -93,7 +103,7 @@ export function planCityPages(cityRoot, sourceCommit) {
 
   if (metro) {
     include(root, 'metro.json');
-    for (const tile of metro.contextTiles || [metro]) surfaceLayers(root, tile.layers);
+    for (const tile of metro.contextTiles || [metro]) surfaceLayers(root, tile.layers, true);
     for (const id of metro.districts || []) {
       const base = districtDirectory(id);
       const manifest = readJson(path.join(base, 'manifest.json'));
@@ -110,7 +120,7 @@ export function planCityPages(cityRoot, sourceCommit) {
       for (const key of ['roads', 'ambientPaths', 'roadNetwork']) {
         if (override?.[key]) layers[key] = override[key];
       }
-      surfaceLayers(base, layers);
+      surfaceLayers(base, layers, true);
       landmarks(base, layers.landmarks);
       // The published manifest describes the city overlay actually provided.
       // Standalone district terrain and ordinary roads are supplied by the metro tiles.
@@ -159,20 +169,41 @@ export function planCityPages(cityRoot, sourceCommit) {
   files.set('index.html', { data: landing, bytes: Buffer.byteLength(landing) });
   const sourceBytes = [...files.values()].reduce((total, file) => total + file.bytes, 0);
   let assetBytes = sourceBytes;
-  let repacked = 0;
-  if (assetBytes > PAGE_LIMIT - 4096) {
-    for (const key of candidates) {
+  function pack(keys, encode) {
+    const before = assetBytes;
+    let count = 0;
+    for (const key of keys) {
       const file = files.get(key);
-      const data = packCityIndices(fs.readFileSync(file.absolute));
+      const data = encode(fs.readFileSync(file.absolute));
       if (data.length >= file.bytes) continue;
       assetBytes -= file.bytes - data.length;
       files.set(key, { absolute: file.absolute, data, bytes: data.length });
-      repacked++;
+      count++;
     }
+    return count ? { files:count, savedBytes:before - assetBytes } : null;
+  }
+
+  // Try ordinary glTF first. Only require a decoder if the city still
+  // exceeds the Pages budget. Keep exact landmark binaries where possible.
+  const overLimit = () => assetBytes > PAGE_LIMIT - 4096;
+  let compactIndices, compressed;
+  if (!compressContext && overLimit()) compactIndices = pack(candidates, packCityIndices);
+  if (compressContext || overLimit()) {
+    if (compactIndices) {
+      for (const key of candidates) {
+        const file = files.get(key);
+        if (file.data) files.set(key, { absolute:file.absolute, bytes:fs.statSync(file.absolute).size });
+      }
+      compactIndices = null;
+      assetBytes = sourceBytes;
+    }
+    compressed = pack(context, packCityContext);
+    if (overLimit()) compactIndices = pack(candidates, packCityIndices);
   }
   const release = { schemaVersion: 'theworld.city-pages/v1', cityId, sourceCommit,
     assetCount: files.size, assetBytes, cityLevelOnly: true };
-  if (repacked) release.compactIndices = { files: repacked, savedBytes: sourceBytes - assetBytes };
+  if (compactIndices) release.compactIndices = compactIndices;
+  if (compressed) release.contextCompression = { extension:MESHOPT, lossless:true, ...compressed };
   const releaseText = jsonText(release);
   files.set('release.json', { data: releaseText, bytes: Buffer.byteLength(releaseText) });
   const totalBytes = assetBytes + Buffer.byteLength(releaseText);
@@ -194,11 +225,11 @@ export function stageCityPages(plan, output) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values } = parseArgs({ options: {
     'city-root': { type: 'string', default: '.' }, output: { type: 'string' },
-    commit: { type: 'string' }, report: { type: 'boolean' },
+    commit: { type: 'string' }, report: { type: 'boolean' }, 'compress-context': { type: 'boolean' },
   } });
   if (!values.report && !values.output) throw new Error('Specify --output or --report');
   const commit = values.commit || execFileSync('git', ['-C', values['city-root'], 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const plan = planCityPages(values['city-root'], commit);
+  const plan = planCityPages(values['city-root'], commit, { compressContext:values['compress-context'] });
   console.log(JSON.stringify({ ...plan.release, publishedBytes: plan.totalBytes, publishedMB: +(plan.totalBytes / 1e6).toFixed(1) }, null, 2));
   if (!values.report) stageCityPages(plan, values.output);
 }

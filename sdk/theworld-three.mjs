@@ -15,6 +15,7 @@ import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
 import { createStreetInstances, streetBatch } from './theworld-street-instances.mjs';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { cityMeshopt } from './theworld-meshopt.mjs';
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=17';
 import { photographic } from './theworld-natural.mjs?v=2';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
@@ -345,6 +346,7 @@ export class TheWorldClient {
     } else {
       this.loader = new LoaderCtor();
     }
+    if (!this.loader.meshoptDecoder) this.loader.setMeshoptDecoder?.(cityMeshopt);
     this.maxAnisotropy = options.maxAnisotropy || 8;
     this.useNodeShaders = options.useNodeShaders !== false && Boolean(this.THREE.MeshPhysicalNodeMaterial);
     this.natural = this.useNodeShaders ? options.natural : null;

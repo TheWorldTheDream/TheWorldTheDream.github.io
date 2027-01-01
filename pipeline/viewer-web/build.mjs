@@ -33,7 +33,7 @@ const result=await build({
     name:'viewer-paths',
     setup(builder) {
       // Keep the large stable renderer files cacheable across app releases.
-      builder.onResolve({filter:/\/three\.(core|webgpu|tsl)\.js$/},args=>({
+      builder.onResolve({filter:/\/(?:three\.(?:core|webgpu|tsl)\.js|meshopt_decoder(?:_reference)?\.mjs)$/},args=>({
         path:relativeAsset(resolve(args.resolveDir,args.path)), external:true,
       }));
       // A worker, WASM or model URL is relative to the file that declares it.
@@ -49,7 +49,7 @@ const result=await build({
 const bytes=result.outputFiles[0].contents;
 const file='viewer-'+createHash('sha256').update(bytes).digest('hex').slice(0,16)+'.js';
 const imports=Object.values(result.metafile.outputs)[0].imports;
-assert.ok(imports.every(item=>/^\.\.\/vendor\/three\/three\.(core|tsl|webgpu)\.js$/.test(item.path)));
+assert.ok(imports.every(item=>/^\.\.\/vendor\/(?:three\/three\.(core|tsl|webgpu)\.js|meshoptimizer\/meshopt_decoder(?:_reference)?\.mjs)$/.test(item.path)));
 const entry='./assets/'+file;
 const update=(name,transform)=>{
   const path=resolve(out,name);
