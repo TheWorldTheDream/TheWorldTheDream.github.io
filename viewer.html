@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>TheWorld · 城市探索</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2320c99a'/%3E%3Cpath d='M12 18l10 28 10-22 10 22 10-28' stroke='white' fill='none' stroke-width='6'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./assets/viewer.css?v=19" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=20" />
     <link rel="preload" href="./catalog.json?v=14" as="fetch" crossorigin="anonymous" />
     <link rel="modulepreload" href="./assets/world-demo.js?v=19" />
     <link rel="modulepreload" href="./vendor/three/three.core.js" />
@@ -55,10 +55,6 @@
         <label><span data-t="continentPicker"></span><select id="continent-select"></select></label>
         <label><span data-t="countryPicker"></span><select id="country-select"></select></label>
         <label><span data-t="cityPicker"></span><select id="region-select"></select></label>
-        <div id="city-views" hidden>
-          <h3 id="city-views-title" data-t="cityViews"></h3>
-          <div id="airfield-views" role="group" aria-labelledby="city-views-title"></div>
-        </div>
       </aside>
       <aside id="plugin-panel" class="panel surface" hidden aria-labelledby="plugin-title">
         <h2 id="plugin-title" data-t="pluginHub"></h2>
@@ -236,6 +232,6 @@
         <p id="status-description"></p><dl id="telemetry-pill"></dl>
       </aside>
     </main>
-    <script type="module" src="./assets/viewer.js?v=19"></script>
+    <script type="module" src="./assets/viewer.js?v=20"></script>
   </body>
 </html>
