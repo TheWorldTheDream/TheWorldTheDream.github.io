@@ -82,8 +82,59 @@ function indexStrips(geometry) {
   return {p,ids,count,limits,version:geometry.index?.version};
 }
 
-export function createSurfaceSampler(THREE, region, {terrainOnly = false} = {}) {
-  const strips = new WeakMap();
+// Terrain, lane and cursor queries share the same immutable XZ intervals.
+// Refresh on an index rewrite or new streamed geometry.
+const strips = new WeakMap();
+function getStrips(g) {
+  let table=strips.get(g);
+  if (!table || table.ids!==g.index?.array || table.p!==g.attributes.position || table.version!==g.index?.version) {
+    table=indexStrips(g);
+    strips.set(g,table);
+  }
+  return table;
+}
+
+// Nearest face on a static city mesh, including non-indexed and transformed
+// landmarks. Cull strips against the local ray before testing any triangles.
+export function createSurfacePicker(T) {
+  const local=new T.Ray(),inv=new T.Matrix4(),normalMatrix=new T.Matrix3(),bounds=new T.Box3();
+  const tri=new T.Triangle(), p=new T.Vector3(),normal=new T.Vector3(),point=new T.Vector3();
+  let ray,distance,object;
+  function reset(nextRay,far) {ray=nextRay;distance=far;object=null;}
+  function visit(mesh) {
+    if (!mesh.isMesh || mesh.isInstancedMesh || !mesh.geometry?.attributes.position) return;
+    const g=mesh.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    local.copy(ray).applyMatrix4(inv.copy(mesh.matrixWorld).invert());
+    const box=g.boundingBox;
+    if (!local.intersectsBox(box)) return;
+    const {p:positions,ids,limits:b,count}=getStrips(g);
+    const end=Math.min(count,g.drawRange.start+g.drawRange.count);
+    bounds.min.y=box.min.y;
+    bounds.max.y=box.max.y;
+    for (let j=0,k=0;k<end;k+=stride,j+=4) {
+      bounds.min.x=b[j];bounds.min.z=b[j+1];
+      bounds.max.x=b[j+2];bounds.max.z=b[j+3];
+      if (!local.intersectsBox(bounds)) continue;
+      const stop=Math.min(k+stride,end);
+      for (let i=Math.max(g.drawRange.start,k);i+2<stop;i+=3) {
+        tri.setFromAttributeAndIndices(positions,ids?ids[i]:i,ids?ids[i+1]:i+1,ids?ids[i+2]:i+2);
+        if (!local.intersectTriangle(tri.a,tri.b,tri.c,false,p)) continue;
+        p.applyMatrix4(mesh.matrixWorld);
+        const d=p.distanceTo(ray.origin);
+        if (d>=distance || d<0.01) continue;
+        object=mesh;
+        distance=d;
+        point.copy(p);
+        tri.getNormal(normal).applyNormalMatrix(normalMatrix.getNormalMatrix(mesh.matrixWorld));
+        if (normal.dot(ray.direction)>0) normal.negate();
+      }
+    }
+  }
+  return {reset,visit,point,normal,get object(){return object;}};
+}
+
+export function createSurfaceSampler(THREE, region, {terrainOnly = false, roadsOnly = false} = {}) {
   const fallback = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0));
   fallback.layers.enableAll();
   const hits = [];
@@ -101,11 +152,7 @@ export function createSurfaceSampler(THREE, region, {terrainOnly = false} = {}) 
     }
     const u=(x-m[12])/m[0], v=(z-m[14])/m[10], box=g.boundingBox;
     if (box && (u<box.min.x || u>box.max.x || v<box.min.z || v>box.max.z)) return;
-    let table=strips.get(g);
-    if (!table || table.ids!==g.index?.array || table.version!==g.index?.version) {
-      table=indexStrips(g);
-      strips.set(g,table);
-    }
+    const table=getStrips(g);
     const {p,ids,count,limits:b}=table;
     for (let j=0,k=0;j<b.length;j+=4,k+=stride) {
       if (u<b[j] || v<b[j+1] || u>b[j+2] || v>b[j+3]) continue;
@@ -135,7 +182,7 @@ export function createSurfaceSampler(THREE, region, {terrainOnly = false} = {}) 
         layers.roads?.traverseVisible(test);
       }
       const terrain=layers.terrainMid?.visible ? layers.terrainMid : layers.terrainLow;
-      terrain?.traverseVisible(test);
+      if (!roadsOnly) terrain?.traverseVisible(test);
     }
     // A metro tile provides terrain while its district owns the runway
     // and approach roads. A probe needs both in the same ENU frame.
@@ -146,7 +193,7 @@ export function createSurfaceSampler(THREE, region, {terrainOnly = false} = {}) 
         layers.roads?.traverseVisible(test);
       }
     }
-    if (!terrainOnly && includeWater) {
+    if (!terrainOnly && !roadsOnly && includeWater) {
       const water=region.sampleWaterHeight?.(x,z);
       if (Number.isFinite(water) && water<=from && water>=floor) height=Math.max(height,water);
     }

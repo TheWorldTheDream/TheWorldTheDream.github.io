@@ -13,10 +13,10 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=15';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=16';
 import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=13';
 
-import { createStreetContact, createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=15';
+import { createStreetContact, createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=16';
 import { createPluginHost } from '../sdk/theworld-plugins.mjs';
 import { entryRegions } from './city-catalog.js?v=15';
 import { builtinId } from '../plugins/builtin/catalog.js';
@@ -100,6 +100,8 @@ export async function mountWorldDemo(container, options = {}) {
 
   const isNativeWebGPU = Boolean(renderer.backend?.isWebGPUBackend);
   const backendLabel = isNativeWebGPU ? 'WEBGPU' : 'WEBGL2-TSL';
+  const gl = isNativeWebGPU ? null : renderer.getContext();
+  const maxUniformBytes = gl ? gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE) : 65536;
 
   let fxMode = initialFx;
   const syncPixelRatio = () => {
@@ -124,8 +126,10 @@ export async function mountWorldDemo(container, options = {}) {
   );
   container.replaceChildren(renderer.domElement);
 
+  const population=options.population || {enabled:true,people:true,cars:true,plants:true};
   const client = new TheWorldClient({
-    THREE,
+    THREE, maxUniformBytes,
+    population,
     baseUrl: options.baseUrl || './',
     maxAnisotropy: 8,
     useNodeShaders: true,
@@ -262,7 +266,7 @@ export async function mountWorldDemo(container, options = {}) {
 
   // Shadow cache tracking
   const lastShadowFocus = new THREE.Vector3(1e9, 1e9, 1e9);
-  let lastShadowSpan = -1, lastController;
+  let lastShadowSpan = -1, lastController, lastStreet;
   const markShadowDirty = () => {
     sunLight.shadow.needsUpdate = true;
   };
@@ -508,7 +512,8 @@ export async function mountWorldDemo(container, options = {}) {
       if (!region) return;
       const surfaces = region.contextTiles?.length ? region.contextTiles : region.subRegions;
       const revision = (surfaces?.map(sr => sr.lod + (sr.layers.water?.visible ? 'w' : '') + (sr.layers.roads?.visible ? 'r' : '')).join('/') || '') +
-        (region.subRegions?.map(sr=>sr.airfieldViewId ? sr.id+sr.lod : '').join('') || '');
+        (region.subRegions?.map(sr=>sr.airfieldViewId ? sr.id+sr.lod :
+          sr.layers.buildingsLow?.id || sr.layers.buildingsMid?.id || '').join(',') || '');
       if (revision !== lastSurfaces) {
         region.group.updateMatrixWorld(true);
         lastSurfaces = revision;
@@ -552,7 +557,8 @@ export async function mountWorldDemo(container, options = {}) {
   Object.assign(orbit, overview, { target: overview.target.clone() });
 
   plugins = createPluginHost({
-    scene, camera, orbit, region, overview, keys, reducedMotion, hooks,
+    scene, camera, canvas, orbit, region, overview, keys, reducedMotion, hooks, population, maxUniformBytes,
+    loadTrafficGeometry:()=>client.loadTrafficGeometry(),
     sampleElevation: sampleSurfaceElevationAt, surfaceVersion: () => surfaceVersion,
   });
   await plugins.enable('map');
@@ -568,6 +574,7 @@ export async function mountWorldDemo(container, options = {}) {
   let isTabVisible = document.visibilityState !== 'hidden';
   let loopRunning = false;
   let disposed = false;
+  let streetRequested = false;
   let lastNow = performance.now();
   let fpsAccum = 0;
   let fpsFrames = 0;
@@ -626,10 +633,18 @@ export async function mountWorldDemo(container, options = {}) {
     // On-demand shadow frustum update: ONLY re-bake 2048x2048 shadow map when focus/span actually shifts!
     const focusPt = controller.focus;
     region.setViewCenter?.(controller.destination || focusPt, camera, now, canvas.height, !!controller.destination);
-    const closeView = camera.position.distanceToSquared(focusPt) < 70 ** 2;
-    const dynamic = closeView && controller.id !== 'map';
-    if (controller !== lastController) {
+    const distanceSq = camera.position.distanceToSquared(focusPt);
+    const dynamic = distanceSq < 70 ** 2 && controller.id !== 'map';
+    // Nearby street life is optional. City overview never needs its models.
+    if (!streetRequested && distanceSq < 130 ** 2 && population.enabled && !orbit.tactical) {
+      streetRequested=true;
+      import('../plugins/builtin/street.js').then(({createStreet})=>{
+        if (!disposed) plugins.useSystem(createStreet);
+      }).catch(error=>hooks.onPluginError?.({label:'population'},error));
+    }
+    if (controller !== lastController || !!controller.followStreet !== lastStreet) {
       lastController = controller;
+      lastStreet = !!controller.followStreet;
       region.setStreetView?.(!!controller.followStreet);
       camera.near = dynamic ? 0.16 : 1.2;
       camera.updateProjectionMatrix();

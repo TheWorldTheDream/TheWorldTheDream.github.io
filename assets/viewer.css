@@ -118,9 +118,9 @@ h3,.panel label {display:block;color:var(--muted);font-size:13px;font-weight:550
 .lights [data-light=daily]:before {background:#ffe1a9}
 .lights [data-light=golden_gala]:before {background:#ffa640}
 .lights [data-light=cyber_pulse]:before {background:linear-gradient(130deg,#51f2fa,#fe469f)}
-:is(#btn-fx-toggle,#collision-toggle) {border-top:1px solid var(--border);border-radius:0;text-align:left;justify-content:space-between;
+:is(#btn-fx-toggle,#collision-toggle,#population-toggle) {border-top:1px solid var(--border);border-radius:0;text-align:left;justify-content:space-between;
   background:none;padding:16px 0 0;margin-top:18px;width:100%;white-space:normal}
-:is(#btn-fx-toggle,#collision-toggle) small {display:block;white-space:normal;color:var(--muted);font-weight:400;font-size:12px;margin-top:6px}
+:is(#btn-fx-toggle,#collision-toggle,#population-toggle) small {display:block;white-space:normal;color:var(--muted);font-weight:400;font-size:12px;margin-top:6px}
 .toggle {border-radius:12px;width:37px;height:22px;background:#536974;flex:none;padding:3px}
 .toggle:before {display:block;content:"";width:16px;height:16px;border-radius:50%;background:white}
 [aria-pressed=true] .toggle {background:#199771}
@@ -240,7 +240,7 @@ h3,.panel label {display:block;color:var(--muted);font-size:13px;font-weight:550
 .plugin-tabs {display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:#0a171ee6;margin:16px 0 12px}
 .plugin-tabs button {min-height:34px;color:var(--muted);font-size:13px;padding:4px 2px}
 .plugin-tabs button[aria-pressed=true] {color:#0d2923;background:var(--accent)}
-#plugin-list[data-group=game] {grid-template-columns:1fr}
+#plugin-list[data-group=game] {grid-template-columns:repeat(2,minmax(0,1fr))}
 #plugin-list[data-group=environment] {grid-template-columns:1fr 1fr}
 #plugin-list[data-group=game] button {background:linear-gradient(106deg,#2c4c5b,#254340);min-height:54px}
 #plugin-list[data-group=game] button[aria-pressed=true] {color:var(--accent)}
@@ -271,12 +271,13 @@ body:has(#game-hud:not([hidden])) .stage-hud-bottom {justify-content:flex-end}
   #game-hook {min-width:116px;font-size:13px}
 }
 @media(max-width:390px) { .game-score strong {display:none} }
-#game-power,#game-brake {font-size:13px;min-width:48px;padding-inline:8px}
+#game-power,#game-brake,#game-jump {font-size:13px;min-width:48px;padding-inline:8px}
 @media(max-width:560px) {
   .game-controls {left:calc((100% - 49px) / 2);padding:3px}
   .game-controls button {min-width:38px;padding-inline:5px}
-  #game-brake,#game-power {font-size:12px;min-width:43px;padding-inline:5px}
+  #game-brake,#game-power,#game-jump {font-size:12px;min-width:43px;padding-inline:5px}
   #game-hook {min-width:96px}
+  .game-controls:has(#game-jump:not([hidden])) #game-hook {min-width:87px}
 }
 @media(max-width:380px) {
   .game-controls {left:50%;bottom:calc(var(--bottom) + 44px)}
@@ -302,4 +303,102 @@ body:has(#game-hud:not([hidden])) .stage-hud-bottom {justify-content:flex-end}
 }
 @media(prefers-reduced-motion:reduce) {
   .load-track:not([aria-valuenow]) i {width:100%;background:repeating-linear-gradient(120deg,#76e6c177 0 5px,transparent 5px 10px)}
+}
+
+/* Built-in overlays share one compact street control panel. */
+.population {margin-top:12px}
+.population button {min-height:48px;font-size:12px}
+#street-panel {
+  position:absolute;left:var(--edge);bottom:calc(var(--bottom) + var(--bar) + 12px);z-index:2;
+  display:block;padding:11px 14px 14px;max-height:calc(100dvh - var(--top) - var(--bottom) - 2 * var(--bar) - 35px);
+  width:min(344px,100% - 2 * var(--edge));overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  background:rgba(11,24,31,.92);font-variant-numeric:tabular-nums;font-size:13px;
+}
+#street-panel :is(header,.street-actions,.turret-summary,.horde-readout) {display:flex;align-items:center;gap:6px}
+#street-panel :is(header,.turret-summary,.horde-readout) {justify-content:space-between}
+#street-panel button {font-size:13px;min-height:33px;padding-inline:9px}
+#street-panel header strong {font-size:15px;font-weight:680}
+#street-panel header button {padding:6px}
+#street-panel .icon {width:18px;height:18px}
+#street-panel:has(#street-body[hidden]) {width:max-content;padding:5px 9px 5px 14px}
+#street-panel #street-fold {background:none;color:var(--muted)}
+#street-fold[aria-expanded=false] svg {transform:rotate(180deg)}
+#street-body {padding-top:10px}
+#turret-picker {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#turret-picker button {border-radius:9px;flex-direction:column;min-height:58px;font-size:12px;padding:5px 0;gap:5px;
+  background:#ffffff0d;border:1px solid transparent}
+#turret-picker button .icon {width:21px;height:21px;color:var(--tone)}
+#turret-picker button:hover,#turret-picker button[aria-pressed=true] {border-color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
+#turret-hint,#street-notice {color:var(--muted);font-size:12px;line-height:1.55;margin-top:9px}
+#street-notice {color:#ffcf88}
+#turret-detail {margin-top:11px}
+#turret-health {color:var(--accent);font-size:12px}
+#tower-meter {display:block;appearance:none;border:none;width:100%;height:4px;border-radius:6px;margin:6px 0 9px;background:#33464e}
+#tower-meter::-webkit-meter-bar {border:none;background:#33464e;border-radius:6px}
+#tower-meter::-webkit-meter-optimum-value {background:var(--accent)}
+#tower-meter::-moz-meter-bar {background:var(--accent)}
+#turret-stats {flex:1;color:var(--muted);font-size:12px}
+#turret-remove {color:#ffafa6}
+#turret-tools:not([hidden])+#horde-tools {padding-top:8px;margin-top:11px;border-top:1px solid var(--border)}
+.horde-readout {margin-bottom:6px;flex-wrap:wrap}
+.horde-readout>span {color:var(--muted);font-size:12px;white-space:nowrap}
+.horde-readout b {font-size:14px;color:var(--ink);padding-left:3px}
+.horde-readout #street-turned {color:#ffd2a3}
+.horde-readout i {display:inline-block;margin-right:7px;border-radius:50%;background:#ff856a;width:7px;height:7px}
+#street-panel #street-clear {margin-left:auto;padding-right:2px;color:var(--muted);font-size:12px}
+#horde-spawn {display:grid;grid-template-columns:minmax(0,1fr) 68px 80px;gap:7px}
+#horde-spawn :is(input,select) {width:100%;min-width:0;border-radius:9px;height:37px;padding:0 9px;
+  color:var(--ink);background:#21323b;border:1px solid var(--border)}
+#horde-spawn input {text-align:center;padding-inline:3px}
+#horde-spawn button {background:#ffd2a3;color:#2b2117}
+#horde-spawn button:hover {background:#ffe3c5}
+#street-panel #street-pair {width:100%;color:var(--accent);border:1px dashed #70c9aa80;margin-top:12px}
+#street-map {flex:none;margin-right:auto;gap:2px;font-size:13px}
+#street-map button {min-height:36px;padding:0 8px}
+#street-map :is(#street-in,#street-out) {min-width:38px;font-size:18px}
+@media (min-width:876px) and (pointer:fine) {
+  #street-map {display:none}
+}
+@media (max-width:875px) {
+  #street-panel {left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 53px);width:min(375px,100% - 2 * var(--edge));padding:7px 10px 10px}
+  body:has(#game-hud:not([hidden])) #street-panel {bottom:calc(var(--bottom) + 64px)}
+  #street-panel:has(#street-body[hidden]) {left:var(--edge);transform:none}
+  #street-body {padding-top:5px}
+  #turret-picker button {min-height:49px;gap:3px;font-size:11px}
+  #street-map:not([hidden])~#stream-status {max-width:calc(100% - 166px);min-width:0}
+  body:has(#street-panel:not([hidden])) .landmark-recommendations {display:none}
+  body:has(#street-panel:not([hidden])) .stage-hud-bottom {justify-content:flex-end;flex-direction:row}
+}
+@media (max-height:600px) and (min-width:610px) {
+  #street-panel {left:var(--edge);transform:none;width:300px}
+  body:has(#street-panel:not([hidden]) #street-body:not([hidden])) :is(.game-score,#game-result) {
+    left:auto;right:var(--edge);transform:none;max-width:calc(100% - 3 * var(--edge) - 300px)
+  }
+  body:has(#street-panel:not([hidden]) #street-body:not([hidden])) .game-score strong {display:none}
+}
+@media (max-height:720px) and (max-width:609px) {
+  #street-panel.placing :is(#horde-tools,#street-pair) {display:none}
+  body:has(#game-hud:not([hidden])) #street-panel {max-height:calc(100dvh - var(--top) - var(--bottom) - 260px)}
+}
+@media (max-height:440px) and (min-width:610px) {
+  #street-panel {max-height:calc(100dvh - var(--top) - var(--bottom) - var(--bar) - 68px)}
+  #street-panel:not(.placing) #turret-hint {display:none}
+  #street-panel.placing :is(#horde-tools,#street-pair) {display:none}
+  #street-panel:has(#turret-detail:not([hidden])) #turret-picker button {min-height:33px}
+  #street-panel:has(#turret-detail:not([hidden])) #turret-picker span {display:none}
+  #street-panel #turret-tools:not([hidden])+#horde-tools {margin-top:4px;padding-top:1px}
+  #street-panel #turret-detail {margin-top:4px}
+  #street-panel #tower-meter {margin:3px 0}
+  #street-panel .horde-readout {margin-bottom:1px}
+}
+@media(max-width:390px) {
+  #street-map:not([hidden])~#stream-status #stream-detail {display:none}
+}
+@media(max-width:380px) {
+  body:has(#game-hud:not([hidden])) #street-panel {bottom:calc(var(--bottom) + 106px)}
+}
+@media(max-width:370px) {
+  #plugin-list[data-group=game] button {font-size:12px;gap:4px}
+  #plugin-list[data-group=game] .icon {width:18px;height:18px}
+  #horde-spawn {grid-template-columns:minmax(0,1fr) 65px 66px}
 }

@@ -3,6 +3,7 @@ import { buildCityCatalog } from './city-catalog.js?v=15';
 import { preparePreviews } from '../sdk/theworld-view.mjs?v=15';
 import { builtins, builtinId } from '../plugins/builtin/catalog.js';
 import { createPluginLoads, fileSize } from './plugin-loads.js';
+import { createStreetPanel } from './street-panel.js';
 import { LandmarkIndex, distanceMeters, loadSpatialKernel } from '../sdk/theworld-spatial.mjs';
 
 const $ = id => document.getElementById(id);
@@ -15,10 +16,15 @@ const words = {
     reelIn:'收绳',reelOut:'放绳',boost:'加速',slow:'减速',
     hold:'按住挂索', connected:'松手飞出', pause:'暂停', resume:'继续', retry:'重来', left:'向左', right:'向右',
     paused:'已暂停', finish:'挑战完成', best:'最佳', miss:'错过光环', fallen:'未能挂住', impact:'撞到建筑',
-    swing:'凌空摆荡', rings:'计时穿环', challenge:'从楼顶起跳，挂住标记的楼面，松手后再抓下一处。也可以挑战连续穿过 6 道光环。',
+    swing:'凌空摆荡', rings:'计时穿环', turrets:'炮台布防', horde:'僵尸围城',
+    challenge:'炮台布防和僵尸围城可以同时开启。选择炮台放在街道、屋顶或墙面，设定尸群数量后点击生成。',
+    population:'地面对象',populationHelp:'在附近生成行人、车辆和植物，也控制城市原有的车流与树木。',people:'行人',cars:'车辆',plants:'植物',
     hintSwing:'按住空格挂索，松开飞出 · Q 起跳 · A / D 转向 · W / S 收放绳',
     hintRings:'长按挂索穿过 6 环 · W 加速 · A / D 转向 · R 重来',
-    landed:'已着地', tumbling:'失去平衡', noRoof:'附近暂无合适的屋顶，请移到楼群附近再试', noHook:'附近无挂点', aboveGround:'离地',
+    grounded:'步行 · W / S 前后 · A / D 转向 · 按住空格挂索起飞', rolling:'翻滚缓冲',
+    wall:'贴墙 · WASD 移动 · 空格挂索 · Q 蹬墙跳开', jump:'起跳', kick:'蹬墙',
+    stepForward:'前进',stepBack:'后退',climbUp:'上爬',climbDown:'下移',launch:'按住起飞',
+    noRoof:'附近暂无合适的屋顶，请移到楼群附近再试', noHook:'附近无挂点', aboveGround:'离地',
     collision:'建筑碰撞', collisionHelp:'手动移动时避开已加载的墙面和屋顶，自动观光不受影响。', precipitation:'雨雪强度',
     plugins:'插件', pluginHub:'体验插件', controllers:'控制模式', display:'场景设置', close:'关闭',
     composition:'选择一种模式控制镜头，再按需叠加其他插件。', examples:'试用 Rust / WASM 示例',
@@ -48,10 +54,15 @@ const words = {
     reelIn:'Reel in',reelOut:'Let out',boost:'Boost',slow:'Slow',
     hold:'Hold to hook', connected:'Release to glide', pause:'Pause', resume:'Resume', retry:'Retry', left:'Left', right:'Right',
     paused:'Paused', finish:'Course complete', best:'Best', miss:'Missed a ring', fallen:'Lost altitude', impact:'Hit a building',
-    swing:'Skyline Swing', rings:'Ring Trial', challenge:'Leap from a rooftop, catch a marked facade and release to swing again. Or race through six rings.',
+    swing:'Skyline Swing', rings:'Ring Trial', turrets:'Turrets', horde:'Zombie Horde',
+    challenge:'Combine Turrets and Zombie Horde. Place towers on streets, roofs or walls, then choose a wave size and tap Spawn.',
+    population:'Street life',populationHelp:'Generate people, cars and plants nearby. Also controls existing traffic and trees.',people:'People',cars:'Cars',plants:'Plants',
     hintSwing:'Hold Space to hook · Release to launch · Q jump · A / D steer · W / S reel',
     hintRings:'Hold to hook through six rings · W accelerate · A / D steer · R retry',
-    landed:'Landed', tumbling:'Lost balance', noRoof:'No suitable roof here. Move closer to taller buildings.', noHook:'No hook in range', aboveGround:'AGL',
+    grounded:'Walk with W / S · Turn with A / D · Hold Space to launch', rolling:'Landing roll',
+    wall:'Wall grip · WASD move · Space hook · Q kick off', jump:'Jump', kick:'Kick off',
+    stepForward:'Walk',stepBack:'Back',climbUp:'Up',climbDown:'Down',launch:'Hold to fly',
+    noRoof:'No suitable roof here. Move closer to taller buildings.', noHook:'No hook in range', aboveGround:'AGL',
     collision:'Building collisions', collisionHelp:'Avoid loaded walls and roofs in manual control. Auto tours follow their route.', precipitation:'Intensity',
     plugins:'Plugins', pluginHub:'Experience plugins', controllers:'Controls', display:'Scene settings', close:'Close',
     composition:'Pick one camera controller and combine it with overlays.', examples:'Try Rust / WASM examples',
@@ -79,9 +90,15 @@ const words = {
   },
 };
 const valid = (key, values, fallback) => values.includes(params.get(key)) ? params.get(key) : fallback;
-// Only the two bundled weather overlays can be requested in a link.
+// Only allow explicitly listed built-in overlays in links.
 // Importing an external plugin still needs a deliberate user action.
 const initialWeather = ['rain','snow'].filter(id => params.get('weather')?.split(',').includes(id));
+const initialGames = ['turrets','horde'].filter(id => params.get('games')?.split(',').includes(id));
+const population={enabled:true,people:true,cars:true,plants:true};
+try {
+  const saved=JSON.parse(localStorage.getItem('theworld.population'));
+  for (const key of Object.keys(population)) if (typeof saved?.[key]==='boolean') population[key]=saved[key];
+} catch {}
 let collisions = true;
 try { collisions = localStorage.getItem('theworld.collisions') !== '0'; } catch {}
 const settings = {
@@ -92,7 +109,7 @@ const settings = {
 let lang = detectInitialLang(), demo, region, cities = [], currentCity, lastTelemetry, kernel;
 let plugins = builtins, activePanel, alertTimer, index, indexList, lastRecommendation, signature, loadError;
 let indexReady = false, firstFrame = false, stream = {stage:'loading'}, pendingId = params.get('landmark');
-let lensTimer, auto = false, tour = false, inspection, category = initialWeather.length ? 'environment' : ['swing','rings'].includes(settings.mode) ? 'game' : 'simulation';
+let lensTimer, auto = false, tour = false, inspection, category = initialGames.length || ['swing','rings'].includes(settings.mode) ? 'game' : initialWeather.length ? 'environment' : 'simulation';
 const t = key => words[lang][key] || DICT[lang][key] || key;
 const nameOf = spec => spec.label ? t(spec.label) : spec.name;
 const pluginLoads = createPluginLoads($('plugin-loads'),t,nameOf);
@@ -106,6 +123,7 @@ function icon(key) {
   svg.setAttribute('aria-hidden','true');
   return svg;
 }
+const streetPanel=createStreetPanel(icon,enable);
 function button(label, onClick, symbol) {
   const el = document.createElement('button');
   el.type = 'button';
@@ -174,6 +192,11 @@ function updateSettings() {
   $('btn-fx-toggle').setAttribute('aria-pressed',String(settings.fx === 'ultra'));
   for (const control of all('#display-panel button:not(.close),#btn-reset-view,#plugin-form button,[data-example]')) {
     control.disabled = !demo;
+  }
+  for (const control of all('[data-population]')) {
+    const key=control.dataset.population;
+    control.setAttribute('aria-pressed',String(population[key]));
+    if (key!=='enabled') control.disabled=!demo || !population.enabled;
   }
 }
 function setLod(value) {
@@ -296,7 +319,9 @@ async function enable(id) {
   if (!demo) return;
   $('plugin-message').hidden = true;
   if (await demo.plugins.enable(id)) {
-    if (plugins.find(p=>p.id===id)?.kind === 'controller') {
+    if (id==='turrets' || id==='horde') {
+      closePanel();
+    } else if (plugins.find(p=>p.id===id)?.kind === 'controller') {
       if (id === 'map') setParam('mode',id);
       resetGoal();
       closePanel();
@@ -313,6 +338,12 @@ $('collision-toggle').onclick = () => {
   collisions = !collisions;
   demo.plugins.collision.enabled = collisions;
   try { localStorage.setItem('theworld.collisions',collisions ? '1' : '0'); } catch {}
+  updateSettings();
+};
+for (const control of all('[data-population]')) control.onclick=()=>{
+  const key=control.dataset.population;
+  population[key]=!population[key];
+  try {localStorage.setItem('theworld.population',JSON.stringify(population));} catch {}
   updateSettings();
 };
 $('weather-level').oninput = event => {
@@ -571,6 +602,7 @@ function runwayButton(airport) {
 
 function recommendations(force = false) {
   if (collapsed || game || ['swing','rings'].includes(settings.mode)) return;
+  if (streetPanel.current && matchMedia('(max-width:875px)').matches) return;
   const bar = $('landmark-bar'), sort = $('landmark-sort').value;
   const list = region?.landmarks;
   const airports = airfieldsIn(region);
@@ -638,13 +670,16 @@ function gameHud(state) {
   $('game-title').textContent=t(mode);
   $('game-score').textContent=free ? (state.speed*3.6).toFixed(0)+' km/h' : score+' / '+total;
   $('game-clock').textContent=free ? t('aboveGround')+' '+state.height.toFixed(0)+' m' : time.toFixed(phase==='finish'?2:1)+' s';
-  document.querySelector('.game-controls').hidden=!['start','running'].includes(phase);
-  $('game-power').textContent=t(free?'reelIn':'boost');
-  $('game-brake').textContent=t(free?'reelOut':'slow');
+  const walk=free && (phase==='grounded' || phase==='rolling'), wall=free && phase==='wall';
+  document.querySelector('.game-controls').hidden=!(walk || wall || ['start','running','rolling'].includes(phase));
+  $('game-power').textContent=t(walk?'stepForward':wall?'climbUp':free?'reelIn':'boost');
+  $('game-brake').textContent=t(walk?'stepBack':wall?'climbDown':free?'reelOut':'slow');
+  $('game-jump').hidden=!free || !(walk || wall || phase==='start');
+  $('game-jump').textContent=t(wall?'kick':'jump');
   $('game-pause').textContent=t(phase==='paused'?'resume':'pause');
-  $('game-pause').disabled=!['running','paused','tumbling'].includes(phase);
+  $('game-pause').disabled=!(walk || wall || ['running','paused','rolling'].includes(phase));
   $('game-hook').setAttribute('aria-pressed',String(attached));
-  $('game-hook').textContent=t(attached?'connected':free&&!state.canHook?'noHook':'hold');
+  $('game-hook').textContent=t(attached?'connected':phase==='rolling'?'launch':free&&!state.canHook?'noHook':walk||wall?'launch':'hold');
   $('game-result').hidden=phase==='running';
   const text=phase==='start'?t(free?'hintSwing':'hintRings'):phase==='finish'?t('finish')+' · '+t('best')+' '+best.toFixed(2)+' s':t(phase);
   if ($('game-result').textContent!==text) $('game-result').textContent=text;
@@ -652,6 +687,7 @@ function gameHud(state) {
 const controller=()=>demo?.plugins.active;
 $('game-pause').onclick=()=>{ controller()?.key?.('KeyP'); $('world-viewport').querySelector('canvas')?.focus(); };
 $('game-restart').onclick=()=>{ controller()?.reset?.(); $('world-viewport').querySelector('canvas')?.focus(); };
+$('game-jump').onclick=()=>{ controller()?.key?.('KeyQ'); $('world-viewport').querySelector('canvas')?.focus(); };
 for (const [id,action,value] of [
   ['steer-left','steer',-1],['steer-right','steer',1],['game-hook','pointer',true],
   ['game-power','reel',1],['game-brake','reel',-1],
@@ -667,8 +703,15 @@ for (const [id,action,value] of [
   b.onkeydown=e=>{ if (e.code==='Space'||e.code==='Enter') { e.preventDefault(); apply(true); } };
   b.onkeyup=b.onblur=()=>apply(false);
 }
-window.render_game_to_text = () => JSON.stringify(controller()?.state?.() || {mode:settings.mode});
-window.advanceTime = ms => { if (Number.isFinite(ms)) controller()?.advanceTime?.(ms); };
+window.render_game_to_text = () => JSON.stringify({
+  ...(controller()?.state?.() || {mode:settings.mode,position:controller()?.focus?.toArray()}),
+  street:streetPanel.current?.snapshot(),
+});
+window.advanceTime = ms => {
+  if (!Number.isFinite(ms)) return;
+  controller()?.advanceTime?.(ms);
+  streetPanel.current?.advanceTime(ms);
+};
 function translate() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN':'en';
   document.title = t('viewerTitle');
@@ -681,6 +724,7 @@ function translate() {
   $('loader-text').textContent = loadError ? t('error')+' · '+loadError.message : t('base')+'…';
   cityOptions();
   gameHud(game);
+  streetPanel.translate(lang);
   updateSettings();
   syncFullscreen();
   pluginButtons();
@@ -700,7 +744,7 @@ $('lang-toggle').onclick = () => {
 };
 
 const load = async () => {
-  const engine = import('./world-demo.js?v=15');
+  const engine = import('./world-demo.js?v=16');
   const indexes = typeof __THEWORLD_INDEXES__ !== 'undefined' ? __THEWORLD_INDEXES__ : {};
   const previewDirectory = params.get('geometry') === 'off' ? null :
     preparePreviews(new URL('./geometry/index.json',import.meta.url),indexes.geometry);
@@ -726,7 +770,7 @@ const load = async () => {
   const {mountWorldDemo} = await engine;
   demo = await mountWorldDemo($('world-viewport'),{
     regionId:currentCity.id, catalog, spatial, previewDirectory, atlasIndex:indexes.atlases,
-    ...settings, lightMode:settings.light, landmark:pendingId,
+    ...settings, population, lightMode:settings.light, landmark:pendingId,
     hooks:{
       onProgress(p) { if (!firstFrame) $('loader-bar-fill').style.width = p.percent+'%'; },
       onRegionReady(value) { region=value; },
@@ -756,6 +800,7 @@ const load = async () => {
         if (indexReady || !index || sr?.airfieldViewId) recommendations(true);
       },
       onGame:gameHud,
+      onStreetChange:streetPanel.update,
       onPluginProgress:pluginLoads.update,
       onTelemetry:telemetry,
       onEffectsError(error) {
@@ -770,8 +815,10 @@ const load = async () => {
         pluginButtons();
         if (firstFrame) status(stream);
         if (!demo || state.some(p=>p.builtin && p.kind==='overlay' && p.pending)) return;
-        const weather = state.filter(p=>p.builtin && p.kind==='overlay' && p.active).map(p=>p.id).join(',');
-        if ((new URL(location.href).searchParams.get('weather') || '') !== weather) setParam('weather',weather);
+        for (const [key,category] of [['weather','environment'],['games','game']]) {
+          const value=state.filter(p=>p.builtin && p.kind==='overlay' && p.category===category && p.active).map(p=>p.id).join(',');
+          if ((new URL(location.href).searchParams.get(key)||'')!==value) setParam(key,value);
+        }
       },
       onViewChange(fov) {
         const lens = $('lens-readout');
@@ -794,7 +841,7 @@ const load = async () => {
     },
   });
   demo.plugins.collision.enabled = collisions;
-  for (const id of initialWeather) demo.plugins.enable(id);
+  for (const id of [...initialWeather,...initialGames]) demo.plugins.enable(id);
   updateSettings();
   pluginButtons();
 };

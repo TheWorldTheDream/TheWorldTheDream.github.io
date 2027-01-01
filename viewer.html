@@ -6,12 +6,12 @@
     <meta name="color-scheme" content="dark" />
     <title>TheWorld · 城市探索</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2320c99a'/%3E%3Cpath d='M12 18l10 28 10-22 10 22 10-28' stroke='white' fill='none' stroke-width='6'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./assets/viewer.css?v=16" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=17" />
     <link rel="preload" href="./catalog.json?v=14" as="fetch" crossorigin="anonymous" />
-    <link rel="modulepreload" href="./assets/world-demo.js?v=15" />
+    <link rel="modulepreload" href="./assets/world-demo.js?v=16" />
     <link rel="modulepreload" href="./vendor/three/three.core.js" />
     <link rel="modulepreload" href="./vendor/three/three.webgpu.js" />
-    <link rel="modulepreload" href="./sdk/theworld-three.mjs?v=15" />
+    <link rel="modulepreload" href="./sdk/theworld-three.mjs?v=16" />
     <link rel="modulepreload" href="./vendor/three/addons/loaders/GLTFLoader.js" />
     <link rel="modulepreload" href="./vendor/three/three.tsl.js" />
   </head>
@@ -118,6 +118,60 @@
         <button id="collision-toggle" aria-pressed="false">
           <span><strong data-t="collision"></strong><small data-t="collisionHelp"></small></span><i class="toggle"></i>
         </button>
+        <button id="population-toggle" data-population="enabled" aria-pressed="true">
+          <span><strong data-t="population"></strong><small data-t="populationHelp"></small></span><i class="toggle"></i>
+        </button>
+        <div class="segmented population" role="group" data-label="population">
+          <button data-population="people" aria-pressed="true"><svg class="icon"><use href="./assets/viewer-icons.svg#walk"/></svg><span data-t="people"></span></button>
+          <button data-population="cars" aria-pressed="true"><svg class="icon"><use href="./assets/viewer-icons.svg#drive"/></svg><span data-t="cars"></span></button>
+          <button data-population="plants" aria-pressed="true"><svg class="icon"><use href="./assets/viewer-icons.svg#plants"/></svg><span data-t="plants"></span></button>
+        </div>
+      </aside>
+      <aside id="street-panel" class="surface" hidden aria-labelledby="street-title">
+        <header>
+          <strong id="street-title" data-street="title"></strong>
+          <span class="street-actions">
+            <button id="street-locate" data-tip="locate"><svg class="icon"><use href="./assets/viewer-icons.svg#locate"/></svg></button>
+            <button id="street-pause" data-street="pause" aria-pressed="false"></button>
+            <button id="street-fold" aria-controls="street-body" aria-expanded="true" data-tip="collapse"><svg class="icon"><use href="./assets/viewer-icons.svg#down"/></svg></button>
+          </span>
+        </header>
+        <div id="street-body">
+          <section id="turret-tools">
+            <div id="turret-picker" role="group"></div>
+            <div id="turret-detail" hidden>
+              <div class="turret-summary"><strong id="turret-name"></strong><span id="turret-health"></span></div>
+              <meter id="tower-meter" min="0" max="1" value="1"></meter>
+              <div class="turret-summary">
+                <span id="turret-stats"></span>
+                <button id="turret-upgrade" class="primary" data-street="upgrade"></button>
+                <button id="turret-remove" data-tip="remove"><svg class="icon"><use href="./assets/viewer-icons.svg#trash"/></svg></button>
+              </div>
+            </div>
+            <p id="turret-hint"></p>
+          </section>
+          <section id="horde-tools">
+            <div class="horde-readout">
+              <span><i></i><span data-street="alive"></span> <b id="street-alive">0</b></span>
+              <span><span data-street="kills"></span> <b id="street-kills">0</b></span>
+              <span data-tip="turnTip"><span data-street="turned"></span> <b id="street-turned">0</b></span>
+              <button id="street-clear" data-street="clear"></button>
+            </div>
+            <form id="horde-spawn">
+              <select id="horde-type" data-tip="variant">
+                <option value="mixed" data-street="mixed"></option>
+                <option value="runner" data-street="runner"></option>
+                <option value="brute" data-street="brute"></option>
+                <option value="spitter" data-street="spitter"></option>
+                <option value="climber" data-street="climber"></option>
+              </select>
+              <input id="horde-count" type="number" inputmode="numeric" value="12" min="1" max="100" step="1" required data-tip="count"/>
+              <button class="primary" type="submit" data-street="spawn"></button>
+            </form>
+          </section>
+          <button id="street-pair"></button>
+          <p id="street-notice" role="status" hidden></p>
+        </div>
       </aside>
       <div id="control-hint" class="surface" hidden>
         <span id="controls-text"></span>
@@ -138,11 +192,16 @@
           <button id="steer-right" data-label="right">→</button>
           <button id="game-power"></button>
           <button id="game-brake"></button>
+          <button id="game-jump" hidden></button>
         </div>
       </section>
       <div id="plugin-dock"><div id="plugin-loads" hidden></div></div>
       <div id="plugin-alert" class="surface" role="alert" hidden></div>
       <footer class="stage-hud-bottom">
+        <div id="street-map" class="surface" hidden>
+          <button id="street-pan" aria-pressed="false"><svg class="icon"><use href="./assets/viewer-icons.svg#pan"/></svg><span data-street="pan"></span></button>
+          <button id="street-out" data-tip="out">−</button><button id="street-in" data-tip="in">+</button>
+        </div>
         <div id="recommendations" class="landmark-recommendations surface">
           <button id="landmark-toggle" aria-controls="landmark-bar landmark-sort" aria-expanded="true">
             <svg class="icon"><use href="./assets/viewer-icons.svg#nearby"/></svg><span id="sort-label"></span>
@@ -168,6 +227,6 @@
         <p id="status-description"></p><dl id="telemetry-pill"></dl>
       </aside>
     </main>
-    <script type="module" src="./assets/viewer.js?v=15"></script>
+    <script type="module" src="./assets/viewer.js?v=16"></script>
   </body>
 </html>

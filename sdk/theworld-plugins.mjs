@@ -9,8 +9,27 @@ export function createPluginHost(context) {
   const { scene, camera, region, keys, hooks = {} } = context;
   const registry = new Map(builtins.map(item => [item.id, item]));
   const overlays = new Map(), starts = new Map(), installing = new Set();
+  const systems = new Map();
   const acquire = createModelPool();
   const collision = createBuildingCollision(region);
+  const shared = {...context, collision,
+    currentFocus: () => active?.focus || context.orbit.target,
+    currentHeading: () => active?.heading,
+    currentController: () => active,
+    controllerPending: () => [...starts.keys()].some(id => registry.get(id)?.kind === 'controller'),
+    focusMap: goal => enable('map',goal),
+  };
+  // Source-controlled overlays can share a scene service without multiplying
+  // its simulation rate or leaking state to another viewer. No WASM imports.
+  function useSystem(create) {
+    if (disposed) return;
+    if (!systems.has(create)) {
+      const system=create(shared);
+      if (system.root) scene.add(system.root);
+      systems.set(create,system);
+    }
+    return systems.get(create);
+  }
   let active, disposed = false, intensity = 0.65;
   const available = spec => !spec.available || spec.available(region);
   const notify = () => {
@@ -77,9 +96,8 @@ export function createPluginHost(context) {
     }
     const start = new AbortController();
     const progress = track(start,spec,()=>{ if (starts.get(id)===start) { cancel(id); notify(); } });
-    const ctx = { ...context, collision, onProgress:progress.update, acquireModel:url=>acquire(url,progress.update),
-      signal:start.signal, currentFocus: () => active?.focus || context.orbit.target,
-      currentHeading: () => active?.heading,
+    const ctx = { ...shared, useSystem, onProgress:progress.update, acquireModel:url=>acquire(url,progress.update),
+      signal:start.signal,
       onAuto: () => notify(), onFault: error => fault(spec, error) };
     starts.set(id, start);
     notify();
@@ -134,7 +152,7 @@ export function createPluginHost(context) {
   }
   return {
     get active() { return active; },
-    enable, disable,
+    enable, disable, useSystem,
     collision,
     setWeatherIntensity(value) {
       intensity = Math.max(0.05, Math.min(1, Number(value) || 0.65));
@@ -177,13 +195,19 @@ export function createPluginHost(context) {
     step(dt, now, elapsed = dt) {
       active.step(active.fixedStep ? elapsed : dt, now);
       for (const overlay of overlays.values()) overlay.step(dt, now);
+      for (const system of systems.values()) system.step(dt,now,elapsed);
     },
-    surfacesChanged() { active?.onSurfacesChanged?.(); },
+    surfacesChanged() {
+      active?.onSurfacesChanged?.();
+      for (const system of systems.values()) system.onSurfacesChanged?.();
+    },
     dispose() {
       disposed = true;
       for (const request of installing) request.abort();
       for (const key of starts.keys()) cancel(key);
       for (const overlay of overlays.values()) release(overlay);
+      for (const system of systems.values()) release(system);
+      systems.clear();
       release(active);
       overlays.clear();
       registry.clear();

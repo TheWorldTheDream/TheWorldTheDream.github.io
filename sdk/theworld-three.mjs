@@ -12,12 +12,13 @@
  */
 
 import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
+import { createStreetInstances, streetBatch } from './theworld-street-instances.mjs';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
-import { createTerrainCoverage } from './theworld-ground.mjs?v=15';
-import { createBuildingDetail } from './theworld-building-detail.mjs?v=15';
+import { createTerrainCoverage } from './theworld-ground.mjs?v=16';
+import { createBuildingDetail } from './theworld-building-detail.mjs?v=16';
 import { loadEntryView } from './theworld-entry.mjs';
 import { createMaterialAtlas } from './theworld-material-atlas.mjs';
 
@@ -355,6 +356,8 @@ export class TheWorldClient {
     this.entryViews = previews?.starts ?? new Map();
     this.previews = previews?.landmarks ?? null;
     this.trafficUrl = options.trafficModel && new URL(options.trafficModel,baseHref).href;
+    this.population = options.population;
+    this.maxUniformBytes = options.maxUniformBytes;
     this.waterNormal = null;
     this.glbLimit = options.maxConcurrentLoads || Infinity;
     this.glbActive = 0;
@@ -365,6 +368,13 @@ export class TheWorldClient {
     if (!this.waterNormal) {
       this.waterNormal = createWaterNormalTexture(this.THREE);
     }
+  }
+
+  loadTrafficGeometry() {
+    if (!this.trafficUrl) return Promise.resolve(null);
+    return this.trafficGeometry ??= this._loadGlb(this.trafficUrl)
+      .then(group=>group.getObjectByProperty('isMesh',true)?.geometry)
+      .catch(()=>null);
   }
 
   async loadCatalog(force = false) {
@@ -514,6 +524,7 @@ export class TheWorldClient {
     let landmarkRegistry = null;
     let landmarksLoaded = false;
     let ambientData = null;
+    const streetInstances=createStreetInstances(THREE,this.population);
     let ambientAnimator = null, trafficCamera;
     let currentLod = options.streamed ? null : initialLod;
     let currentTheme = initialTheme;
@@ -1160,8 +1171,8 @@ export class TheWorldClient {
 
         const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3f2e22, roughness: 0.9, metalness: 0.02 });
         const crownMat = new THREE.MeshStandardMaterial({ color: 0x265e36, roughness: 0.82, metalness: 0.04 });
-        const trunksIM = new THREE.InstancedMesh(trunkGeo, trunkMat, treeList.length);
-        const crownsIM = new THREE.InstancedMesh(crownGeo, crownMat, treeList.length);
+        const trunksIM = streetBatch(THREE, trunkGeo, trunkMat, treeList.length, this.maxUniformBytes);
+        const crownsIM = streetBatch(THREE, crownGeo, crownMat, treeList.length, this.maxUniformBytes);
         trunksIM.layers.set(1);
         crownsIM.layers.set(1);
         crownsIM.castShadow = false;
@@ -1183,6 +1194,7 @@ export class TheWorldClient {
         crownsIM.instanceMatrix.needsUpdate = true;
         if (crownsIM.instanceColor) crownsIM.instanceColor.needsUpdate = true;
         treeGroup.add(trunksIM, crownsIM);
+        streetInstances.register('plants',trunksIM,crownsIM);
         staticBundle.add(treeGroup);
         layerGroups.trees = treeGroup;
         bumpStaticBundle();
@@ -1208,7 +1220,7 @@ export class TheWorldClient {
       }
 
       const carCount = roadDefs.length > 0 ? (options.carCount ?? 480) : 0;
-      let updateCars = null;
+      let updateCars = null, traffic;
       let headGlowMat = null;
       let tailGlowMat = null;
       if (carCount > 0) {
@@ -1236,9 +1248,10 @@ export class TheWorldClient {
         headGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff4c8 });
         tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2952 });
 
-        const bodiesIM = new THREE.InstancedMesh(bodyGeo, bodyMat, carCount);
-        const headsIM = new THREE.InstancedMesh(headGeo, headGlowMat, carCount);
-        const tailsIM = new THREE.InstancedMesh(tailGeo, tailGlowMat, carCount);
+        const bodiesIM = streetBatch(THREE, bodyGeo, bodyMat, carCount, this.maxUniformBytes);
+        const headsIM = streetBatch(THREE, headGeo, headGlowMat, carCount, this.maxUniformBytes);
+        const tailsIM = streetBatch(THREE, tailGeo, tailGlowMat, carCount, this.maxUniformBytes);
+        traffic=streetInstances.register('cars',bodiesIM,headsIM,tailsIM);
         for (const im of [bodiesIM, headsIM, tailsIM]) {
           im.layers.set(1);
           im.frustumCulled = false;
@@ -1250,10 +1263,7 @@ export class TheWorldClient {
         // Share a single low-detail body download across districts without
         // delaying city readiness or fetching the drivable car's textures.
         if (this.trafficUrl) {
-          this.trafficGeometry ??= this._loadGlb(this.trafficUrl)
-            .then(group=>group.getObjectByProperty('isMesh',true)?.geometry)
-            .catch(()=>null);
-          this.trafficGeometry.then(geometry=>{
+          this.loadTrafficGeometry().then(geometry=>{
             if (!geometry || regionDisposed) return;
             bodiesIM.geometry=geometry.clone();
             bodyMat.vertexColors=true;
@@ -1283,6 +1293,7 @@ export class TheWorldClient {
         const handedness = /(?:hong-kong|macau|sydney)/.test(manifest.id) ? -1 : 1;
         updateCars = (dt) => {
           for (let i = 0; i < carCount; i++) {
+            if (traffic.saved.size && traffic.saved.has(i)) continue;
             const rd = roadDefs[carRoadIdx[i]];
             let d = carProgress[i] + carDir[i] * carSpeed[i] * dt;
             if (d >= rd.total) d -= rd.total;
@@ -1428,7 +1439,7 @@ export class TheWorldClient {
 
       ambientAnimator = {
         update(dt, elapsed) {
-          if (updateCars) updateCars(dt);
+          if (updateCars && traffic.enabled()) updateCars(dt);
           if (updateShips) updateShips(dt, elapsed);
         },
         syncTheme(theme) {
@@ -1778,6 +1789,7 @@ export class TheWorldClient {
       manifest,
       group: rootGroup,
       get layers() { return entry?.visible ?? layerGroups; },
+      visitStreetInstances: streetInstances.visit,
       hasRoads: Boolean(layers.roads),
       showEntry,
       get airfieldViewId() {
@@ -1887,6 +1899,7 @@ export class TheWorldClient {
       update(dt, allowMotion = true) {
         elapsedTime += dt;
         detail?.update(currentLod);
+        if (ambientAnimator) streetInstances.sync();
         if (allowMotion && dynamicAmbientGroup.visible && ambientAnimator) {
           ambientAnimator.update(dt, elapsedTime);
         }
