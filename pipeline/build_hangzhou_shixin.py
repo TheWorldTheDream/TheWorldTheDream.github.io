@@ -2,8 +2,9 @@
 """Rebuild independently photographed buildings along Shixin Road in Hangzhou.
 
 Run from the repository root with the same Hangzhou source grids as build_region.
-Only registered building files and building-only context are written. Follow
-with provenance:sync and build_hangzhou_metro_context.py --rebuild-overlays.
+Only registered building files and building-only context are written. The npm
+postbuild hook refreshes the city mesh and provenance too. When using this file
+directly, run npm run postbuild:hangzhou:shixin before viewing the whole city.
 """
 import argparse
 from collections import Counter

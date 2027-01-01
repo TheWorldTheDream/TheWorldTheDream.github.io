@@ -61,6 +61,8 @@ class Shixin(unittest.TestCase):
             ('hz-mega-xiaoshan-027-1444652623', [1444652622]),
             ('hz-tall-xiaoshan-085-581869894', [604681800]),
             ('hz-tall-xiaoshan-166-604681806', [604681804,605314795]),
+            ('hz-xs-refined-016-605026704', [581869908,581869909]),
+            ('dongfang-zhizun-base', [581869906,581869907]),
         ]:
             lm = self.rows[slug]
             triangles = mesh(DISTRICT/lm['file'])
@@ -70,9 +72,10 @@ class Shixin(unittest.TestCase):
                 self.assertTrue(len(sample(tower, tower, mesh(DISTRICT/tower['file']))), oid)
 
     def test_no_second_mass_and_matching_distant_skyline(self):
-        # These six ways have no source height. They used to stream in
-        # as houses. Compare the standalone, city district, and city tile.
-        ids = [1089987749, 1089987750, 1444652619, 1444652620, 1444652621, 1444652622]
+        # The first six ways used to stream in as houses. The last group
+        # includes paired towers formerly covered by a single roof box.
+        ids = [1089987749, 1089987750, 1444652619, 1444652620, 1444652621, 1444652622,
+               581869906, 581869907, 581869908, 581869909, 581869903, 581869904]
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
         tile = next(t for t in metro['contextTiles'] if t['id'] == 'r2c4')
@@ -91,6 +94,36 @@ class Shixin(unittest.TestCase):
                 self.assertTrue(len(y), (low, oid))
                 self.assertAlmostEqual(y[-1]-lm['baseAltM'], lm['heightM'], delta=1.8,
                                        msg=f'{low} {oid}')
+
+    def test_zhizun_service_wells_are_physically_recessed(self):
+        for oid in (581869906, 581869907):
+            lm = self.rows[self.owners[str(oid)][0]]
+            triangles = mesh(DISTRICT/lm['file'])
+            ring = mapped(oid, lm['lon'], lm['lat'])
+            edge = (ring[4]+ring[5])*.5
+            t = unit(ring[4]-ring[5])
+            c = edge + np.array([-t[1],t[0]])*20.3
+            x,z = c+t*1.15
+            deck = ray(triangles, x, z, 1)
+            self.assertTrue(len(deck))
+            self.assertLess(max(deck), 73.)
+            self.assertGreater(max(ray(triangles, *(c+t*15.), 1)), 74.4)
+
+    def test_wangjing_recess_and_two_roof_heights(self):
+        from shapely.geometry import Polygon
+        from shapely import union_all
+        from hangzhou_shixin.wangjing import split
+        lm = self.rows[self.owners['581869902'][0]]
+        q = mapped(581869902,lm['lon'],lm['lat'])
+        west, east, connection = split(q)
+        area = union_all([Polygon(p) for p in (west,east,connection)])
+        self.assertLess(Polygon(q).symmetric_difference(area).area,.001)
+        tris = mesh(DISTRICT/lm['file'])
+        for p in (west,east):
+            self.assertGreater(max(ray(tris,*p.mean(0),1)),148.)
+        heights = ray(tris,*connection.mean(0),1)
+        self.assertGreater(max(heights),16.)
+        self.assertLess(max(heights),19.)
 
     def test_pierced_slab_and_tapered_crown(self):
         # Cast rays through the baked mesh in the surveyed basis. A dark

@@ -9,6 +9,7 @@ from . import guili, regent, shanshui, skp
 from .profiles import mapped, SOURCES
 
 from .minhe import minhe_entries
+from .yuelang import yuelang_entries
 
 REGENT = 'https://hznews.hangzhou.com.cn/chengshi/content/2023-02/21/content_8475262_0.htm'
 TIMES = 'https://www.sohu.com/a/1039948151_121484367'
@@ -159,4 +160,5 @@ def definitions():
               [PROGRESS, SKP, SITE], '施工状态，不添加商业灯带。', (208, 26, 337),
               independent=False, category='commercial', status='under-construction'),
         *minhe_entries(),
+        *yuelang_entries(),
     ]

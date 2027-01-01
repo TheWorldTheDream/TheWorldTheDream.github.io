@@ -27,6 +27,7 @@
     "prepare:hangzhou": "python3 pipeline/prepare_hangzhou_metro_sources.py",
     "build:hangzhou:landmarks": "python3 pipeline/refine_yuhang_corridor_2027.py --install",
     "build:hangzhou:shixin": "python3 pipeline/build_hangzhou_shixin.py",
+    "postbuild:hangzhou:shixin": "npm run provenance:sync && npm run build:hangzhou:context -- --rebuild-overlays",
     "verify:hangzhou:landmarks": "python3 pipeline/refine_yuhang_corridor_2027.py --verify && python3 pipeline/test_hangzhou_west.py && python3 pipeline/test_hangzhou_lotus.py && python3 pipeline/test_hangzhou_shixin.py",
     "build:hangzhou:context": "python3 pipeline/build_hangzhou_metro_context.py",
     "verify:hangzhou:context": "python3 pipeline/build_hangzhou_metro_context.py --verify",

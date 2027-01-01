@@ -202,5 +202,165 @@
     "viewHeightEvidence": "街角人行道仰拍，距地高度未标定。",
     "sha256": "761d021ee0794bb7a9bb27d56926e31ab3821f8b1d643deb49b99c8201d6b782",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-cross": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583886_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "月朗路交叉口人行道地面近景，向东南望。画面能看见行人、树池与车辆。实际机高未知。",
+    "sha256": "1f8a724a7b95a736cde12511ed8be84381d64dabe64f6ddee4f10b7708f357b5",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-west": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583878_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "站在悬索月相环下沿街道望向西北，行人和树池位于前景，机高未标。",
+    "sha256": "b2e2db21b1e402a5207ffccb84e7372c4e772776cfce86708b88516a41f4d869",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-wang": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583880_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "望朝中心附近从街边仰望，沿建筑立面可观察其投影关系，未发布实测相机高度。",
+    "sha256": "859c1d9a61e56632a6af8f14a92c5aca628f810e6762395956a8df1823d15fbe",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-bank": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583890_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "桌椅和底层店面旁的人行道视角，沿月朗路望向东南方的银行幕墙和翡郦主塔。机高未知。",
+    "sha256": "5a3c4fd4b4b60d899d10b5c44f965fbb7b773aed07dd6cbe768f1f89a735f3f5",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-lights": {
+    "descriptionUrl": "https://m.thepaper.cn/newsDetail_forward_31939590",
+    "dateEvidence": "区融媒体 2025 年 11 月 11 日实景报道，图中可见点亮的投影、月相环或更新铺装。报道指年初启动，杭州日报 11 月 7 日记载改造历时数月。同济原作记录竣工月为 11 月。无法确定试灯首日，不按发稿日认定拍摄。",
+    "captureDate": "2025",
+    "author": "萧山发布，区融媒体中心、钱江世纪城分中心",
+    "captureInterval": [
+      "2025-02-01",
+      "2025-11-11"
+    ],
+    "imageId": "e94925f1-d5a5-4a34-bf8e-3670a8e84270.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "从楼顶上方俯拍沿街屋顶与外墙的夜景照片，明显超过多数楼顶。未披露拍摄平台和实际高度。",
+    "sha256": "fcba49424a2ac353010771620867e3fb19fc8b31611d8e6c1941dc899e682dd8",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-night": {
+    "descriptionUrl": "https://m.thepaper.cn/newsDetail_forward_31939590",
+    "dateEvidence": "区融媒体 2025 年 11 月 11 日实景报道，图中可见点亮的投影、月相环或更新铺装。报道指年初启动，杭州日报 11 月 7 日记载改造历时数月。同济原作记录竣工月为 11 月。无法确定试灯首日，不按发稿日认定拍摄。",
+    "captureDate": "2025",
+    "author": "萧山发布，区融媒体中心、钱江世纪城分中心",
+    "captureInterval": [
+      "2025-02-01",
+      "2025-11-11"
+    ],
+    "imageId": "23e9453b-6529-48f8-9ef2-984dc489898c.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从月朗路东南口看向望朝，靠近沿街底层和人行道。实际机高未知。",
+    "sha256": "8d9db6a7165cc838236825995049ae39accaf3dbd7ab7aa3844987f9384f259c",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-junction": {
+    "descriptionUrl": "https://m.thepaper.cn/newsDetail_forward_31939590",
+    "dateEvidence": "区融媒体 2025 年 11 月 11 日实景报道，图中可见点亮的投影、月相环或更新铺装。报道指年初启动，杭州日报 11 月 7 日记载改造历时数月。同济原作记录竣工月为 11 月。无法确定试灯首日，不按发稿日认定拍摄。",
+    "captureDate": "2025",
+    "author": "萧山发布，区融媒体中心、钱江世纪城分中心",
+    "captureInterval": [
+      "2025-02-01",
+      "2025-11-11"
+    ],
+    "imageId": "f53a6b5f-3eb0-4b01-ba04-fc01b887c24e.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "高处斜俯视月相环及道路两侧的幕墙和裙房。机位高度及平台未披露。",
+    "sha256": "eaa88b03f79621344f98eda6817eef567f2b95e4dfcaa2abc99adc64ef97a30d",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-shop": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583876_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿街公共长桌向西北侧的夜间店铺拍摄，地面灯柱和行人可见。机高未标。",
+    "sha256": "6018c9170ca41acc90281189eae1ba5fb8267f8974d7719f05afaf48d07b929d",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "yue-se": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3626938",
+    "dateEvidence": "2026 年 11 月 27 日潮新闻原创走访，记者明确说明日前到场。采用该次现场街景，不采用文中另署设计机构的改造前后对照。画面可见已安装的月相环及同期施工状态。",
+    "captureDate": "2026-11",
+    "author": "潮新闻 印梦怡",
+    "captureInterval": [
+      "2026-11-01",
+      "2026-11-27"
+    ],
+    "imageId": "2126287575797583888_1280px.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿改造后的街道朝东南方向，椅子、树池及月相环可见，原文未标机高。",
+    "sha256": "3f90aceff0743ec53bb21bd6200371fec614da70d31edabebef988137aa15396",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-south": {
+    "descriptionUrl": "https://zzhz.zjol.com.cn/ycpd/jrbd/202603/t20260327_31575526.shtml",
+    "dateEvidence": "2026 年 3 月 27 日现场航拍报道，记者明确说明根据近期读者反映即时前往，展示当期施工状态，照片中商业钢梁仍在早期安装。采用走访月份，未将 3 月 30 日转载日期当作拍摄日。",
+    "captureDate": "2026-03",
+    "author": "潮新闻、住在杭州网 孙晨 姚曹洁",
+    "captureInterval": [
+      "2026-03-01",
+      "2026-03-27"
+    ],
+    "imageId": "2038506035730972674_1280px.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "SKP 工地北面高位斜拍，画面可见施工面、市心北路和对街建筑。报道注明使用航拍，平台与实际高度未公布。",
+    "sha256": "b6728d3531b8b3439db0b1b3c1879a1634f2af8c8e8630d5de7648da54b934b3",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }
