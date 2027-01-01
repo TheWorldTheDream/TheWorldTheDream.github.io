@@ -35,6 +35,38 @@ test('portrait landmark views fit both towers and the station without locking ma
   map.flyTo({target:new Vector3(), distance:280, yaw:0, pitch:.2});
   close(orbit.goalDist, 280);
 });
+test('a framed facade stays visible through long streaming, manual inspection and reset', () => {
+  const spans = tours[HANGZHOU_METRO].landmarkSpansM;
+  const camera = new PerspectiveCamera(46, 390/844);
+  const overview = {target:new Vector3(), distance:3150, yaw:-2.05, pitch:.24};
+  const orbit = {...overview, target:overview.target.clone()};
+  const map = createMap({camera, orbit, overview, reducedMotion:()=>false});
+  const advance = seconds => {
+    for (let i=0; i<60*seconds; i++) map.step(1/60);
+  };
+  for (const [id,distance,angle] of [['efc-wecan-t1',224,32],['efc-wecan-t3',202,64]]) {
+    const yaw = angle * Math.PI/180;
+    map.activate({target:new Vector3(-16000,55,-5100),distance,yaw,pitch:.3,spanM:spans[id]});
+    advance(4);
+    assert.equal(map.destination, null);
+    assert.ok(Math.abs(orbit.yaw-yaw)<.002);
+    const settled = orbit.yaw;
+    advance(90);
+    close(orbit.yaw,settled);
+    map.pointer(true);
+    map.drag(80,0,false);
+    map.pointer(false);
+    map.wheel(-1);
+    advance(2);
+    close(orbit.yaw,settled-80*.0055);
+    assert.ok(orbit.distance < distance);
+  }
+  map.reset();
+  advance(4);
+  const afterReset = orbit.yaw;
+  advance(2);
+  close(orbit.yaw,afterReset+2*.018);
+});
 function setup() {
   const changes=[];
   return {

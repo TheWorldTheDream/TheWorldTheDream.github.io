@@ -37,17 +37,25 @@ export const tours = {
     drive: { a: [120.1375, 30.2588, 6.8], b: [120.1508, 30.2588, 6.8] },
   },
   [HANGZHOU_METRO]: {
-    // Horizontal scene spans at the orbit target, including the nearer
-    // setbacks. The two towers have slightly different off-centre targets.
+    // Composed sightlines with a minimum horizontal span at the target.
+    // Include nearby setbacks and the two towers' off-centre targets.
     landmarkSpansM: {
       'hangzhou-west-station': 490,
       'hangzhou-west-station-approach': 530,
+      'hangzhou-west-platforms': 605,
       'hangzhou-west-cloud-gate': 230,
       'yunmen-centre-tower-a': 596,
       'yunmen-centre-tower-b': 610,
+      'yunmen-centre-tower-c': 165,
+      'yunmen-centre-tower-d': 165,
       'yunmen-centre-terraces': 540,
       'efc-british-centre-source-tower': 350,
       'efc-uk-centre-t2': 404,
+      'efc-australia-centre-t7': 150,
+      'efc-us-centre-t4': 124,
+      'efc-us-centre-t5': 78,
+      'efc-wecan-t1': 86,
+      'efc-wecan-t3': 79,
       'efc-live-galleries': 134,
     },
     overview: { lon: 120.2155, lat: 30.2375, altM: 60, yaw: -2.05, pitch: 0.24, distance: 3150 },

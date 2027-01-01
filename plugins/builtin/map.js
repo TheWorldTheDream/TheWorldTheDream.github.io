@@ -2,11 +2,15 @@ export function create({ camera, orbit, overview, reducedMotion }) {
   const fov = 46;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   let dragging = false;
+  let framed = false;
   function flyTo({ target, distance, yaw, pitch, spanM }) {
     orbit.goalTarget = target;
-    // Fit a grouped landmark once, without constraining subsequent zoom.
+    // A composed landmark view needs both its width and its sightline.
+    // On a slow connection the idle orbit can otherwise move behind a
+    // neighbour before the facade loads. Drag and zoom remain unrestricted.
+    framed = spanM > 0;
     // Use the map's FOV even when arriving from a different controller.
-    const fit = spanM > 0 && camera.aspect > 0
+    const fit = framed && camera.aspect > 0
       ? spanM / (2 * camera.aspect * Math.tan(fov * Math.PI / 360)) : 0;
     orbit.goalDist = Math.max(distance, fit);
     const delta = yaw - orbit.yaw;
@@ -54,7 +58,7 @@ export function create({ camera, orbit, overview, reducedMotion }) {
             Math.abs(orbit.yaw - orbit.goalYaw) < 0.002 && Math.abs(orbit.pitch - orbit.goalPitch) < 0.002) {
           orbit.goalTarget = null;
         }
-      } else if (!dragging && !orbit.tactical && !reducedMotion()) orbit.yaw += dt * 0.018;
+      } else if (!framed && !dragging && !orbit.tactical && !reducedMotion()) orbit.yaw += dt * 0.018;
       const cp = Math.cos(orbit.pitch);
       camera.position.set(
         orbit.target.x + orbit.distance * cp * Math.sin(orbit.yaw),
