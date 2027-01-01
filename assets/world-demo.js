@@ -13,8 +13,8 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=19';
-import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=16';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=20';
+import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=17';
 import { createNaturalLook } from '../sdk/theworld-natural.mjs?v=2';
 import { balanceDaylight, createAtmosphere } from './viewer-atmosphere.js?v=3';
 
@@ -95,6 +95,10 @@ export async function mountWorldDemo(container, options = {}) {
   // 1. Initialize Three.js r181 WebGPURenderer (auto-negotiates WebGPU -> WebGL2 Node fallback)
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
+    // A 16 cm near plane is necessary at street level. With ordinary
+    // perspective depth, glass can win over a frame 30 cm closer at 1 km.
+    // Preserve the camera frustum, including the drone and close interiors.
+    logarithmicDepthBuffer: true,
     powerPreference: 'high-performance',
     forceWebGL: options.forceWebGL === true,
   });
@@ -255,7 +259,7 @@ export async function mountWorldDemo(container, options = {}) {
   let effects, loadingEffects;
   function loadEffects() {
     if (effects || loadingEffects || fxMode !== 'ultra') return;
-    loadingEffects = import('./viewer-effects.js?v=4').then(({createEffects}) => {
+    loadingEffects = import('./viewer-effects.js?v=5').then(({createEffects}) => {
       if (disposed || fxMode !== 'ultra') return;
       effects = createEffects(renderer, scene, camera, region);
       applyAtmosphere(currentTheme);

@@ -15,7 +15,7 @@ import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
 import { createStreetInstances, streetBatch } from './theworld-street-instances.mjs';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=16';
+import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=17';
 import { photographic } from './theworld-natural.mjs?v=2';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
 import { createTerrainCoverage } from './theworld-ground.mjs?v=16';
@@ -481,6 +481,12 @@ export class TheWorldClient {
         mid: options.districtLayers?.buildings?.mid || manifest.layers.buildings?.mid,
       },
     } : manifest.layers;
+    // A metro tile with no remaining footprints deliberately has no mid asset.
+    // Its low layer still represents the entire tile, including the landmarks
+    // owned by the detailed districts. Older, single-LOD manifests reuse low.
+    const fullyReplaced = options.contextCity && layers.buildings?.mid === null &&
+      manifest.stats?.contextBuildingsCount === 0;
+    const midBuildings = fullyReplaced ? null : layers.buildings?.mid || layers.buildings?.low;
     const assetVersion = manifest.buildId || this.cacheTag;
 
     const enu = createEnuProjection(manifest.origin);
@@ -1683,7 +1689,7 @@ export class TheWorldClient {
           !deferWater && ensureLayer('water', layers.water, 'water'),
           !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           ensureLayer('roads', layers.roads, 'roads'),
-          ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
+          ensureLayer('buildingsMid', midBuildings, 'buildings'),
           (!isHigh || (options.progressive && detail?.hasSilhouettes)) && detail && manifest.stats?.landmarkCutouts &&
             ensureLayer('buildingsLow', layers.buildings?.low || manifest.layers.buildings?.low, 'buildings'),
           ensureAmbientLife(),
@@ -1756,7 +1762,7 @@ export class TheWorldClient {
       onProgress({ stage: 'buildings', label: '加载共享 PBR 城市建筑群…', percent: 64 });
       await ensureLayer(
         initialLod === 'low' ? 'buildingsLow' : 'buildingsMid',
-        initialLod === 'low' ? layers.buildings?.low : layers.buildings?.mid,
+        initialLod === 'low' ? layers.buildings?.low : midBuildings,
         'buildings',
       );
       if (initialLod === 'high') {

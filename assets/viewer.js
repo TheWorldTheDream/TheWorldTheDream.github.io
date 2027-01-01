@@ -733,7 +733,7 @@ $('lang-toggle').onclick = () => {
 };
 
 const load = async () => {
-  const engine = import('./world-demo.js?v=19');
+  const engine = import('./world-demo.js?v=20');
   const indexes = typeof __THEWORLD_INDEXES__ !== 'undefined' ? __THEWORLD_INDEXES__ : {};
   const previewDirectory = params.get('geometry') === 'off' ? null :
     preparePreviews(new URL('./geometry/index.json',import.meta.url),indexes.geometry);

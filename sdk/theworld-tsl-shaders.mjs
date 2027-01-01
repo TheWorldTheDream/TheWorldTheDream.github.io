@@ -331,9 +331,14 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15, natural
       .add(urbanWeight.mul(midNoise.sub(.44)).mul(.16)).add(paving.mul(.34)), 0.18, 0.98);
   })();
 
-  // Subtle organic warm street-level ambient bounce at night in dense urban zones
+  // Keep the legacy field in Original. Terrain noise does not identify
+  // streetlights: in Natural let road and building lights provide the local
+  // contrast and use only a faint, low-frequency urban fill on the ground.
   mat.emissiveNode = Fn(() => {
-    const glow = smoothstep(float(0.42), float(0.78), midNoise).mul(0.22);
+    const legacy = smoothstep(float(0.42), float(0.78), midNoise).mul(0.22);
+    const fill = macroNoise.mul(.012).add(.016).mul(blueShoreMask.oneMinus())
+      .mul(greenExcess.mul(.8).oneMinus());
+    const glow = natural ? mix(legacy,fill,natural.active) : legacy;
     return vec3(0.22, 0.15, 0.08).mul(urbanMask).mul(glow).mul(nightBounceUniform);
   })();
 

@@ -10,7 +10,7 @@ import * as T from '../vendor/three/three.webgpu.js';
 import {createNaturalLook} from '../sdk/theworld-natural.mjs';
 
 const forceWebGL=new URL(location.href).searchParams.get('backend')==='webgl2';
-const renderer=new T.WebGPURenderer({forceWebGL});
+const renderer=new T.WebGPURenderer({forceWebGL,logarithmicDepthBuffer:true});
 const report=document.querySelector('#result');
 const width=512, height=256, target=new T.RenderTarget(width,height);
 const root=new T.Group(), scene=new T.Scene();
@@ -121,6 +121,30 @@ try {
   check('paint protection',mae(await render(false),await render())===0);
   facade.material=material('unclassified');
   check('unknown surface',mae(await render(false),await render())===0);
+
+  // Lay the glazing behind the frame, but draw it last. At 1–3 km with the
+  // drone's near plane, linear depth often rounds both surfaces to one value.
+  const perspective=new T.PerspectiveCamera(46,width/height,.16,60000);
+  const layers=new T.Scene();
+  const panel=new T.PlaneGeometry(180,80);
+  resources.add(panel);
+  for(const [order,color] of [0x00ff00,0xff0000].entries()) {
+    const mat=new T.MeshBasicMaterial({color,toneMapped:false});
+    resources.add(mat);
+    const face=new T.Mesh(panel,mat);
+    face.position.z=-order*.16;
+    face.renderOrder=order;
+    layers.add(face);
+  }
+  for(const z of [1050,1680,2700]) {
+    for(const shift of [0,.05,.80]) {
+      perspective.position.set(shift,0,z+shift);
+      renderer.render(layers,perspective);
+      const data=await renderer.readRenderTargetPixelsAsync(target,0,0,width,height);
+      const offset=4*((height/2)*width+width/2);
+      check(`frame in front at ${z}m, shift ${shift}m`,data[offset+1]>240 && data[offset]<5);
+    }
+  }
   report.dataset.status='pass';
 } catch (e) {
   report.dataset.status='fail';

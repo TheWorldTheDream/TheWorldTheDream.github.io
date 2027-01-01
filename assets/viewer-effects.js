@@ -1,12 +1,13 @@
 // Only loaded when enhanced lighting is selected.
 import { PostProcessing } from '../vendor/three/three.webgpu.js';
-import { uniform, pass, vec4, mix, float, smoothstep, luminance } from '../vendor/three/three.tsl.js';
+import { Fn, uniform, pass, vec2, vec4, mix, float, smoothstep, luminance, cross, textureSize,
+  getViewPosition, logarithmicDepthToViewZ, viewZToPerspectiveDepth } from '../vendor/three/three.tsl.js';
 import { bloom } from '../vendor/three/addons/tsl/display/BloomNode.js';
 import { ao } from '../vendor/three/addons/tsl/display/GTAONode.js';
 import { denoise } from '../vendor/three/addons/tsl/display/DenoiseNode.js';
 import { SimplexNoise } from '../vendor/three/addons/math/SimplexNoise.js';
 import { fxaa } from '../vendor/three/addons/tsl/display/FXAANode.js';
-import { captureSurfaces, reflectFacades } from './viewer-reflections.js?v=3';
+import { captureSurfaces, reflectFacades } from './viewer-reflections.js?v=4';
 import { createStreetLights } from './viewer-street-lights.js';
 
 const presets = {
@@ -30,6 +31,39 @@ function stableRotation(map) {
   map.needsUpdate=true;
 }
 
+// r181 GTAO reads logarithmic depth, but DenoiseNode and PassNode.getViewZNode
+// assume conventional perspective depth. Decode when sampled, without an
+// additional render target. Use the scene camera even on full-screen quads.
+function screenDepth(depth,camera) {
+  const near=uniform(camera.near).onRenderUpdate(()=>camera.near);
+  const far=uniform(camera.far).onRenderUpdate(()=>camera.far);
+  const viewZ=value=>logarithmicDepthToViewZ(value,near,far);
+  const sample=st=>viewZToPerspectiveDepth(viewZ(depth.sample(st).r),near,far);
+  return {viewZ,sample};
+}
+
+// WebGL2 has no normal attachment here. Pick the neighbour on the same
+// surface at each silhouette. Unproject a ray, then scale by metric depth
+// instead of applying the inverse projection to a logarithmic sample.
+function reconstructedNormals(camera,depth,screen) {
+  const inverse=uniform(camera.projectionMatrixInverse);
+  const sample=Fn(([st])=>{
+    const pixel=vec2(1).div(textureSize(depth));
+    const point=uv=>{
+      const ray=getViewPosition(uv,float(.5),inverse).toVar();
+      return ray.mul(screen.viewZ(depth.sample(uv).r).div(ray.z)).toVar();
+    };
+    const center=point(st);
+    const slope=axis=>{
+      const a=point(st.add(axis)).sub(center).toVar();
+      const b=center.sub(point(st.sub(axis))).toVar();
+      return a.z.abs().lessThan(b.z.abs()).select(a,b);
+    };
+    return cross(slope(vec2(pixel.x,0)),slope(vec2(0,pixel.y.negate()))).normalize();
+  });
+  return {sample};
+}
+
 export function createEffects(renderer, scene, camera, region) {
   const streets = createStreetLights(scene,region);
   const strength = uniform(0.88), saturation = uniform(1.1);
@@ -44,18 +78,20 @@ export function createEffects(renderer, scene, camera, region) {
   const surface = renderer.backend?.isWebGPUBackend ? captureSurfaces(scenePass) : null;
   const color = scenePass.getTextureNode('output');
   const depth = scenePass.getTextureNode('depth');
-  const reflection = surface && reflectFacades(camera,color,depth,surface);
-  const ambient = ao(depth,surface,camera);
+  const screen = screenDepth(depth,camera);
+  const normals = surface ?? reconstructedNormals(camera,depth,screen);
+  const reflection = surface && reflectFacades(camera,color,depth,surface,screen);
+  const ambient = ao(depth,normals,camera);
   ambient.resolutionScale = 0.5;
   ambient.radius.value = 1.4;
   ambient.distanceExponent.value = 1.5;
   ambient.thickness.value = 0.8;
   ambient.scale.value = 1.15;
-  const contact = denoise(ambient.getTextureNode(),depth,surface,camera);
+  const contact = denoise(ambient.getTextureNode(),screen,normals,camera);
   stableRotation(contact.noiseNode.value);
   contact.radius.value = 3.5;
   contact.depthPhi.value = 0.45;
-  const z = scenePass.getViewZNode().negate();
+  const z = screen.viewZ(depth.r).negate();
   const solid = surface ? surface.a.add(1).saturate() : float(1);
   const weight = strength.mul(smoothstep(900,2450,z).oneMinus()).mul(solid);
   const antialiased=fxaa(color).rgb;

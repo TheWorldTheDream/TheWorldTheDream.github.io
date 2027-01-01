@@ -3,7 +3,7 @@
 // the existing prefiltered environment. No second city render is required.
 import { Fn, If, Loop, Break, uniform, float, vec4, mrt, output, normalView,
   roughness, dot, reflect, smoothstep, min, max, mix, uv, getScreenPosition,
-  getViewPosition, perspectiveDepthToViewZ } from '../vendor/three/three.tsl.js';
+  getViewPosition } from '../vendor/three/three.tsl.js';
 
 export function captureSurfaces(scenePass) {
   const surface=Fn(builder=>{
@@ -21,15 +21,14 @@ export function captureSurfaces(scenePass) {
   return scenePass.getTextureNode('surface');
 }
 
-export function reflectFacades(camera,color,depth,surface) {
+export function reflectFacades(camera,color,depth,surface,screen) {
   const projection=uniform(camera.projectionMatrix);
   const inverse=uniform(camera.projectionMatrixInverse);
-  const near=uniform(camera.near).onRenderUpdate(()=>camera.near);
-  const far=uniform(camera.far).onRenderUpdate(()=>camera.far);
   const at=pos=>getScreenPosition(pos,projection);
-  const delta=(p,st)=>perspectiveDepthToViewZ(depth.sample(st).level(0).r,near,far).sub(p.z);
+  const delta=(p,st)=>screen.viewZ(depth.sample(st).level(0).r).sub(p.z);
   return Fn(()=>{
-    const position=getViewPosition(uv(),depth.r,inverse).toVar();
+    const rayToPixel=getViewPosition(uv(),float(.5),inverse).toVar();
+    const position=rayToPixel.mul(screen.viewZ(depth.r).div(rayToPixel.z)).toVar();
     const result=vec4(0).toVar();
     If(surface.a.greaterThan(0.02).and(position.z.greaterThan(-470)),()=>{
       const n=surface.rgb.normalize().toVar();
