@@ -1,5 +1,6 @@
-// Display-only treatment for generated Chinese district and city buildings.
+// Display-only treatment for generated district and city buildings.
 // No source geometry, landmark identity, dimensions or survey status is changed.
+import * as TSL from '../vendor/three/three.tsl.js';
 import { createInfillMask } from './theworld-infill.mjs';
 import { matchWallEdges } from './theworld-spatial.mjs';
 const legacyDistrict = /^asia\/china\/[^/]+\/(hangzhou|shenzhen|guangzhou|zhuhai|suzhou|xian|hong-kong|macau)\/[^/]+$/;
@@ -7,6 +8,7 @@ const urbanDistrict = /^asia\/china\/(?:shanghai\/shanghai|chongqing\/chongqing)
 const wallSheet = /^mat_(?:glass_curtain_|facade_(?:residential_|office_|retail_))/;
 const generated = /(?:city_builder_common|enrich_hangzhou_tall_and_mega_landmarks)\.py/;
 const sharedSheets = new WeakMap();
+const overlaySheets = new WeakMap();
 const presets = [
   ['mat_concrete_architectural', 6, 6],
   ['mat_facade_residential_modern', 16, 12.8],
@@ -14,14 +16,16 @@ const presets = [
   ['mat_facade_office_stone', 16, 16],
 ];
 
-async function sheets(client) {
-  if (!sharedSheets.has(client)) {
+async function sheets(client, compact) {
+  const cache = compact ? overlaySheets : sharedSheets;
+  if (!cache.has(client)) {
     const T = client.THREE;
     const base = new URL(client.baseUrl, globalThis.location?.href);
     const loader = client.materialAtlas ?? new T.TextureLoader();
     const load = async ([name], family) => {
-      const channels = family ? ['albedo', 'normal', 'orm', 'emissive'] : ['albedo', 'normal', 'orm'];
-      const [map, normalMap, orm, emissiveMap] = await Promise.all(
+      const channels = compact ? ['albedo'] : ['albedo', 'normal', 'orm'];
+      if (family) channels.push('emissive');
+      const textures = await Promise.all(
         channels.map(async (channel) => {
           const url = new URL('materials/' + name + '/' + channel + '.png', base);
           const tex = await loader.loadAsync(url.href);
@@ -33,13 +37,15 @@ async function sheets(client) {
           return tex;
         }),
       );
+      if (compact) return { map: textures[0], emissiveMap: textures[1] };
+      const [map, normalMap, orm, emissiveMap] = textures;
       return { name, map, normalMap, aoMap: orm, metalnessMap: orm, roughnessMap: orm, emissiveMap: emissiveMap || null };
     };
     const pending = Promise.all(presets.map(load));
-    sharedSheets.set(client, pending);
-    pending.catch(() => sharedSheets.delete(client));
+    cache.set(client, pending);
+    pending.catch(() => cache.delete(client));
   }
-  return sharedSheets.get(client);
+  return cache.get(client);
 }
 
 // build_region._extrude_prism writes each wall as four private vertices,
@@ -53,6 +59,25 @@ function facadeClass(p, color, a, c) {
   if ([5660, 5864, 6676, 8685, 6439, 7668, 7874].includes(100 * r + g)) return 0;
   if (g > r || (r === 72 && g === 60)) return height > 44 && r < 57 ? 2 : 3;
   return 1;
+}
+
+// Coastal metro tiles leave holes for *all* district overlays. Most of these
+// overlays are still low.glb, even with High selected. Keep one draw per
+// overlay and use the same metric UVs and shared sheets as split meshes.
+function overlayMaterial(T, maps, side) {
+  const family = TSL.attribute('facadeClass', 'float');
+  const wall = TSL.step(0.5, family);
+  const glass = TSL.step(1.5, family).sub(TSL.step(2.5, family));
+  const sample = key => TSL.mix(
+    TSL.mix(TSL.texture(maps[1][key]).rgb, TSL.texture(maps[3][key]).rgb, TSL.step(2.5, family)),
+    TSL.texture(maps[2][key]).rgb, glass);
+  const mat = new T.MeshStandardNodeMaterial({name:'mat_facade_district', vertexColors:true, side});
+  mat.colorNode = TSL.mix(TSL.texture(maps[0].map).rgb, sample('map'), wall);
+  mat.roughnessNode = TSL.mix(0.72, 0.24, glass);
+  mat.metalnessNode = TSL.mix(0.06, 0.46, glass);
+  mat.emissiveNode = sample('emissiveMap').mul(TSL.materialEmissive).mul(wall);
+  mat.userData.contextGain = 0.46;
+  return mat;
 }
 
 // The Oriental Pearl is authored inside Pudong's massing mesh. Its ruby and
@@ -134,7 +159,8 @@ export function createBuildingDetail(client, manifest, root, options) {
   const context = Boolean(options.contextCity);
   const district = context ? options.contextCity + '/' + manifest.id : manifest.id;
   const legacy = !context && legacyDistrict.test(district);
-  if (options.buildingDetail === false || !(legacy || urbanDistrict.test(district))) return null;
+  const coastal = options.buildingsOnly && options.coastalContext;
+  if (options.buildingDetail === false || !(coastal || legacy || urbanDistrict.test(district))) return null;
   const T = client.THREE;
   const stats = options.districtLayers?.stats || manifest.stats;
   const cutouts = stats?.landmarkCutouts || 0;
@@ -174,18 +200,21 @@ export function createBuildingDetail(client, manifest, root, options) {
     // A disposable view has whole buildings but not every footprint. It
     // must never be used to compute infill or cutouts for the full district.
     if (cutouts && !partial) low = state;
+    const compact = coastal && client.useNodeShaders;
     let maps;
     try {
-      maps = await sheets(client);
+      maps = await sheets(client, compact);
     } catch {
       // Offline SDK clients can omit the shared image library.
       families.fill(0);
       return;
     }
+    const classes = compact ? new Float32Array(p.count) : null;
     for (let i = 0; i < ids.length; i += 3) {
       if (Math.abs(n.getY(ids[i])) >= 0.001) continue;
       const family = families[i / 3];
       for (const v of [ids[i], ids[i + 1], ids[i + 2], ids[i + 5]]) {
+        if (classes) classes[v] = family;
         const ao = uv.getY(v) > 0 ? 0.65 : 1;
         const neutral = family ? 0.29 : 0.26;
         const tint = family ? 1.06 : 1;
@@ -194,6 +223,13 @@ export function createBuildingDetail(client, manifest, root, options) {
         uv.setXY(v, uv.getX(v) * 12 / presets[family][1], uv.getY(v) * 12 / presets[family][2]);
       }
       i += 3;
+    }
+    if (classes) {
+      g.setAttribute('facadeClass', new T.BufferAttribute(classes, 1));
+      source.material = overlayMaterial(T, maps, source.material.side);
+      // Infill shares this vertex attribute and needs a single index buffer.
+      families.fill(0);
+      return;
     }
     if (pearl) source.add(subset(T, source, new T.BufferAttribute(pearl.original, 1), source.material));
     g.setIndex(sets[0]);

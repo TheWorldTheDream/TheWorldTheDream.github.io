@@ -2006,7 +2006,7 @@ export class TheWorldClient {
     };
     const initialCount = progressive ? (city ? 0 : 1) : districtIds.length;
     const loadDistrict = (rid, idx) => this.loadRegion(rid, {
-      ...shared, buildingsOnly: Boolean(city), deferSheets: progressive && !city && idx === 0,
+      ...shared, buildingsOnly: Boolean(city), coastalContext, deferSheets: progressive && !city && idx === 0,
       districtLayers: city?.districtLayers?.[rid] || city?.districtLayers?.[rid.split('/').pop()],
       contextVersion: city?.buildId,
       onProgress: (p) => reportClusterProgress(tiles.length + idx, p),
