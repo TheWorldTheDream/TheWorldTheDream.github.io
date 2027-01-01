@@ -54,3 +54,27 @@ test('an entry preview cannot replace the full silhouette layer', async () => {
   detail.show('mid');
   assert.deepEqual(visible(), []);
 });
+
+test('city overlays retire individual mall wings even without replacement footprints', async () => {
+  const low = new THREE.Group(), mid = new THREE.Group();
+  const names = ['inlong-tower-a', 'inlong-tower-b', 'wangjiaocheng-gold'];
+  const detail = createBuildingDetail({THREE}, {
+    id: 'asia/china/zhejiang/hangzhou/xiaoshan', stats: {},
+  }, new THREE.Group(), {
+    progressive: true, buildingsOnly: true,
+    districtLayers: {stats: {silhouetteSourceCount: 8, landmarkSilhouettes: 10}},
+  });
+  assert.ok(detail.hasSilhouettes);
+  for (const name of names) {
+    low.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({name: prefix + name})));
+  }
+  await detail.prepareLow(low);
+  detail.fillMid(mid);
+  const visible = () => mid.children.filter(m => m.visible).map(m => m.material.name.slice(prefix.length));
+  detail.show('high', new Set([names[1]]));
+  assert.deepEqual(visible(), [names[0], names[2]]);
+  detail.show('high', new Set(names));
+  assert.deepEqual(visible(), []);
+  detail.show('mid');
+  assert.deepEqual(visible(), names);
+});

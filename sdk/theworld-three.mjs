@@ -901,6 +901,14 @@ export class TheWorldClient {
           return;
         }
         landmarkRegistry = await res.json();
+        // The standalone district and its continuous city mesh can sample
+        // different ground elevations. Resolve once for previews, full
+        // models, merged batches and the camera's landmark list alike.
+        if (options.districtLayers) {
+          for (const lm of landmarkRegistry.landmarks || []) {
+            if (Number.isFinite(lm.metroBaseAltM)) lm.baseAltM = lm.metroBaseAltM;
+          }
+        }
       })();
     };
 

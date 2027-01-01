@@ -9,6 +9,7 @@ from . import guili, regent, shanshui, skp
 from .profiles import mapped, SOURCES
 
 from .benjing import benjing_entries
+from .hangfachang import entries as hangfachang_entries
 from .haoyue import haoyue_entries
 from .minhe import minhe_entries
 from .jincheng import jincheng_entries
@@ -169,4 +170,5 @@ def definitions():
         *pinglan_entries(),
         *jincheng_entries(),
         *benjing_entries(),
+        *hangfachang_entries(),
     ]

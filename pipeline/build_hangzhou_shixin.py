@@ -23,6 +23,7 @@ from build_region import (RasterGrid, LocalENU, _ground_at_lonlat, build_buildin
 from build_hangzhou_metro_context import layer
 from hangzhou_shixin.profiles import SOURCES, mapped
 from hangzhou_shixin.silhouettes import fallback
+from hangzhou_shixin.sites import SITES, validate_sites
 from hangzhou_shixin.reviews import definitions, photo_list
 from photo_quality import reviewed_photo_set
 from sync_building_provenance import inspect_glb_provenance, write_json
@@ -57,6 +58,12 @@ def geometry_stats(path):
 
 
 def positions(spec, old, dem, ground):
+    if not spec.keys:
+        site = SITES[spec.id]
+        if (spec.height >= 100 or spec.rank is not None or not spec.photos or
+                old and old.get('replacesOsmIds')):
+            raise ValueError(f'{spec.id}: check source and independent scale drawing')
+        return (*site.pivot, site.grade)
     if old:
         if str(spec.oid) not in map(str, old['replacesOsmIds']):
             raise ValueError(f'{spec.id}: source changed')
@@ -93,7 +100,8 @@ def split_compounds(rows, items):
 def register(spec, row, location, folder, license_text):
     lon, lat, base = location
     output = folder/'landmarks'/f'{spec.id}.glb'
-    source = mapped(spec.oid, lon, lat)
+    site = SITES[spec.id] if not spec.keys else None
+    source = site.ring if site else mapped(spec.oid, lon, lat)
     model = spec.make(source)
     model.export(output, rotation=np.eye(3))
     stats = inspect_glb_provenance(output)
@@ -123,6 +131,10 @@ def register(spec, row, location, folder, license_text):
         if not reviewed or spec.height < 100 or not spec.independent:
             raise ValueError(f'Not an independently verified tower: {spec.id}')
         record.update(tallBuildingRank=spec.rank, independentBuildingId='hz-xs-'+str(spec.oid))
+    if site:
+        record.update(independentBuildingId='hz-xs-'+spec.id, cutoutRadiusM=.25,
+                      metroBaseAltM=site.city_grade, footprintSource='photo-estimate',
+                      heightEstimated=True)
     audit = dict(
         officialName=spec.name, officialNameEn=spec.en, architect=spec.architect,
         architecturalHeightM=spec.height, modelMaximumY=top, floors=spec.floors,
@@ -136,6 +148,9 @@ def register(spec, row, location, folder, license_text):
                              method='保留原 OSM 平面与城市轴向，按地区 DEM 定位。仅按已核对的源轮廓编号替换，不用半径挖去邻楼。'),
         constructionStatus=spec.status, nightLighting=dict(signature=spec.night, supportedModes=MODES),
         materialIds=sorted(set(stats['materialSlots'])))
+    if site:
+        audit['referenceSources'].extend(site.urls)
+        audit['coordinateAudit'].update(site.audit)
     if reviewed:
         if not reviewed_photo_set(audit, date.fromisoformat(REVIEW)):
             raise ValueError(f'Invalid photographed exterior evidence for {spec.id}')
@@ -182,6 +197,8 @@ def stage_heights(folder, items):
     data = read(DISTRICT/path)
     overrides = data['overrides']
     for spec in items:
+        if not spec.keys:
+            continue
         # Nested outlines can describe a lower annex. The taller parent
         # height must not reappear in the far view or during LOD changes.
         for oid, height in {spec.oid: spec.height, **spec.part_heights}.items():
@@ -213,7 +230,7 @@ def recompile(folder, registry, manifest, features, dem, ground, lc):
         low, mid, features, dem, ground, lc, enu,
         list(dem.bounds), folder/'landmarks/registry.json',
         folder/'building/references/style-overrides.json', region_cfg=read(SOURCE/'region-config.json'),
-        landmark_silhouettes=fallback(enu, features, registry))
+        landmark_silhouettes=fallback(enu, features, registry, district=True))
     stats = manifest['stats']
     if (summary['buildingsLow'] != stats['buildingsCount'] or
             summary['buildingsMid']+summary['landmarkCutouts'] != stats['buildingsCount']):
@@ -251,6 +268,8 @@ def build(only=()):
     ground = compute_bare_ground(dem, lc, compute_water_elevation_field(dem, lc))
     with zipfile.ZipFile(SOURCE/'osm.zip') as zf:
         features = layer(zf, 'building')['features']
+        sites = [s.id for s in definitions() if not s.keys]
+        validate_sites(features, layer(zf,'road')['features'], sites)
     check_shapes(features, items)
     split_compounds(rows, items)
     owners = {str(key).split('/')[-1]: r['id'] for r in rows.values()

@@ -693,5 +693,152 @@
     "viewHeightEvidence": "由绿化带和路灯旁仰视，三座塔楼的侧立面同框。",
     "sha256": "bc43b8b588812de61769bc7b1957e4d0143621e1483bd86fcd11d2760e941047",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-north": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_01.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "北侧停车区，路缘、自行车标志和裙房首层可见。原片左上角印有相机日期。",
+    "sha256": "cf13a984915ca6bbd0f134161802fbe999c0140ae5968a2ae379b4549dd50112",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-paving": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_03.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "步道近地视点，前景为街边石刻。",
+    "sha256": "f1403fc74c832b6185bde15f6d9d11cef908f31123595dc7c78c84ecd51af067",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-door": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_05.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿街人行道，杭发厂站 C 口雨棚与行人入镜。",
+    "sha256": "f0a82dc32da5b6a2d97e60561d15a87d4a76a4958af06a0ab28a46449190e7b0",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-slot": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_06.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "近地视点，能看见地面入口和车辆。",
+    "sha256": "08ae237e92e073e75903f62ea3a9d6212b10ccb5b48ce8ac4c7e114b2f888aea",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-end": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_08.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "萧彩街口斜望，信号灯、地铁口和行人同框。",
+    "sha256": "36ebff79f23bb1c5c718a9167fa05c8c333589b600c302caac18f16f753feba1",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-sw": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_09.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "市心中路斜对面，灌木、交通灯、行车道与两翼同框。",
+    "sha256": "5bde65859d0dd7ae4078fbe899558e9d2ed6a9f78167ff166dcd007752ea3035",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-avenue": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_10.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "隔街人行高度，照片前景有道路护栏和轿车。",
+    "sha256": "f9a7943b44fa4587ee8e9c51cf2918b7a676c1979fe0ee548fd7f11ce13251bb",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-front": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Inlong_Department_Store_11.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-18",
+    "captureDate": "2025-01-18",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "市心中路西侧向东看，公交站牌和候车人可见。",
+    "sha256": "eccf3cde4c653d4c215b6be57b0551d82c3bf7a54de30b50392bd865caacec67",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wangj-front": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:20250425_Wangjiaocheng_Xintiandi.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-04-25 11:17:41",
+    "captureDate": "2025-04-25",
+    "author": "Yumeto / Wikimedia Commons (CC BY-SA 4.0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "隔市心中路向西望。照片包含中央分隔带和路面，EXIF 为 27 毫米等效焦距，定位方法 CELLID。",
+    "sha256": "3ae4b666d28b748eebe5e8791ba2d00575e6e1ca4289ecaa1a02a9213bb5477f",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wangj-street": {
+    "descriptionUrl": "https://www.5sw.com/agent/html/19892_18709x62373.html",
+    "dateEvidence": "未标拍摄日。仅补充裙楼侧面和街内一侧的幕墙结构。",
+    "captureDate": "",
+    "author": "五星写字楼网 · 旺角城新天地金座",
+    "imageId": "20230504162325395.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "商业步行街，夜市摊棚和行人入镜。",
+    "sha256": "6a7d916d540afe3894a24bef3fc1644db74d1a8308768e06f48675376dda71d2",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-new": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5348943362002992.html",
+    "dateEvidence": "2026 年 9 月 30 日为报道日期，未标明拍摄日。仅核对拱形中庭与 B 座南端。",
+    "captureDate": "",
+    "author": "钱塘精选，新浪新闻",
+    "imageId": "006z4C2ygy1ihlyosv3kuj33402c0npe.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "路缘外侧近地机位，可见首层车辆与入口。",
+    "sha256": "1b03970b4b1cd30ec0e43e57dd019d5fed79018fd785f1d706e4faca87ca3e15",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wangj-heritage": {
+    "imageId": "ilpo13.jpg",
+    "descriptionUrl": "https://www.sohu.com/a/689332496_121117480",
+    "author": "萧山活动报道，搜狐",
+    "captureDate": "",
+    "dateEvidence": "画面标牌写有 2023 年。只核对石材、腰线、窗边上照灯和街内转角。",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "临街步行视点，行人和商铺入口同框。",
+    "sha256": "8c818ae3e33dbd0b595079f011fa8e70369a15aa52fde8b578bc891a129fba0e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "inlong-flank": {
+    "imageId": "ilpo1.jpg",
+    "descriptionUrl": "https://hz.fang.anjuke.com/loupan/415047.html",
+    "author": "安居客建筑外景",
+    "captureDate": "",
+    "dateEvidence": "未标注拍摄日期，辅助核对 A 座西墙竖向分格、入口与层带。",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "人行道近地视点，画面中有竖向导视牌及入口。",
+    "sha256": "bad00464b2cc5c2e2b91d3f7c60fdefdf44a8009905e8b1f8ff1a44816af843b",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

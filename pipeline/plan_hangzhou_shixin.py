@@ -129,13 +129,41 @@ def plan(raw, city, as_of):
     rows.sort(key=lambda r: (-r['lat'],r['lon'],r['sourceId'],r['part']))
     if len({(r['sourceId'],r['part']) for r in rows}) != len(rows):
         raise ValueError('Duplicate source polygon')
+    # A current photograph can document a building missing from the OSM
+    # extract. Keep its estimated envelope out of all OSM counts.
+    extra = []
+    district = city / 'xiaoshan'
+    for lm in read(district/'landmarks/registry.json')['landmarks']:
+        if lm.get('footprintSource') != 'photo-estimate':
+            continue
+        slug = lm['id']
+        audit = read(district/'building'/(slug+'.json'))['architecturalAudit']
+        location = audit['coordinateAudit']
+        outline = project(dict(geometry=location['envelopeWGS84']))
+        dist, i = min((line.distance(outline),i) for i,line in enumerate(lines))
+        if dist > RADIUS_M:
+            continue
+        if (lm.get('replacesOsmIds') or slug in checked or not outline.is_valid or
+                not outline.contains(sh.Point(frame.to_xz(lm['lon'],lm['lat'])))):
+            raise ValueError(f'Review overlapping or invalid supplemental source {slug}')
+        verified = current(district, lm, as_of)
+        candidate = lm['heightM'] >= THRESHOLD_M
+        if verified and candidate:
+            active.add(slug)
+        extra.append(dict(road=NAMES[i], distanceM=round(dist,2), modelName=lm['name'],
+                          sourceHeightM=None, sourceFloors=None, modelHeightM=lm['heightM'],
+                          heightEstimated=True, landmarkId=slug, candidate=candidate,
+                          lon=lm['lon'],lat=lm['lat'], reference=location['controls'][0],
+                          status='current' if verified else 'model'))
+    extra.sort(key=lambda r: (-r['lat'], r['lon']))
     segments = {}
     for name in NAMES:
         selected = [r for r in rows if r['road']==name]
         segments[name] = dict(segments=len(roads[name]), footprints=len(selected),
-                              candidates=sum(r['candidate'] for r in selected))
+                              candidates=sum(r['candidate'] for r in selected),
+                              supplementalModels=sum(r['road']==name for r in extra))
     summary = dict(footprints=len(rows), candidates=sum(r['candidate'] for r in rows),
-                   currentModels=len(active),
+                   supplementalModels=len(extra), currentModels=len(active),
                    pendingCandidateParts=sum(r['candidate'] and r['status'] in ('model','source')
                                              for r in rows),
                    sourceHeightUnknown=sum(r['status']=='height' for r in rows))
@@ -144,7 +172,8 @@ def plan(raw, city, as_of):
                 radiusM=RADIUS_M,screenHeightM=THRESHOLD_M,segments=segments,
                 method='按源面至各段市心路和市心桥的最短距离归类。OSM 高度、层数乘 3.3 米或登记模型高度任一达到筛查值即进入候选，筛查高度不等于实测值。',
                 limits='共用裙房、上下部和合并轮廓可重复指向同一楼宇。近期模型按通过照片和文件摘要核对的登记项去重，不等于独栋数。原数据缺失的楼宇需另行核对。',
-                labels=LABELS,summary=summary,footprints=rows)
+                supplementalMethod='补录模型仅按照片和地块估位，高度为估计值。它们单列在 supplemental，不增加 OSM 源面或候选数。近期模型数包含通过核验的补录项。',
+                labels=LABELS,summary=summary,footprints=rows,supplemental=extra)
 
 
 def spreadsheet(result, path):
@@ -152,14 +181,15 @@ def spreadsheet(result, path):
     with path.open('w', newline='', encoding='utf-8-sig') as out:
         data = csv.writer(out)
         data.writerow(['道路','建筑或登记名','距道路（米）','OSM 高度（米）','OSM 层数',
-                       '当前模型高度（米）','进入初筛','核对状态','经度','纬度','OSM 链接','模型编号'])
-        for r in result['footprints']:
+                       '当前模型高度（米）','进入初筛','核对状态','经度','纬度','OSM 链接','模型编号','轮廓依据'])
+        for r in sorted(result['footprints']+result['supplemental'], key=lambda r: -r['lat']):
             name = r['modelName'] or r['name'] or ''
             if name.lstrip().startswith(('=', '+', '-', '@')):
                 name = "'"+name
             data.writerow([r['road'],name,r['distanceM'],r['sourceHeightM'],r['sourceFloors'],
                            r['modelHeightM'],'是' if r['candidate'] else '否',LABELS[r['status']],
-                           r['lon'],r['lat'],'https://www.openstreetmap.org/'+r['sourceId'],r['landmarkId']])
+                           r['lon'],r['lat'],r.get('reference') or 'https://www.openstreetmap.org/'+r['sourceId'],
+                           r['landmarkId'],'照片及地块估位，高度估算' if 'reference' in r else 'OSM 建筑轮廓'])
 
 
 def main():

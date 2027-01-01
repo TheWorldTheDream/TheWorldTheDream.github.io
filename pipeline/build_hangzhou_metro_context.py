@@ -328,10 +328,12 @@ def prepare_site_controls(raw, grids, buildings):
     return city_grids(raw)
 
 
-def city_silhouettes(enu, features):
+def city_silhouettes(enu, features, *, district=None, tile_bounds=None):
     from hangzhou_west.silhouettes import fallback as west
     from hangzhou_shixin.silhouettes import fallback as shixin
-    matches = [item for build in (west, shixin) if (item := build(enu, features))]
+    matches = list(filter(None, (west(enu, features),
+                                 shixin(enu, features, district=district=='xiaoshan',
+                                        tile_bounds=tile_bounds))))
     if not matches:
         return None
     sources, layers, heights = zip(*matches)
@@ -349,7 +351,8 @@ def compile_tile_buildings(tile, grids, styles, name, features):
     glb, _, summary = build_buildings_lods(
         path, None, features, dem, ground.arr, cover, enu, tile['bounds'],
         out / 'landmarks/registry.json', styles, region_cfg=BUILDING_CONFIG, low_only=True,
-        landmark_silhouettes=city_silhouettes(enu, features) if name == 'low.glb' else None,
+        landmark_silhouettes=city_silhouettes(enu, features, tile_bounds=tile['bounds'])
+        if name == 'low.glb' else None,
         compact_indices=True)
     if summary['buildingsLow'] != len(features):
         raise ValueError(f"{tile['id']}: unexpected missing source footprints {summary['buildingsLow']} / {len(features)}")
@@ -357,6 +360,7 @@ def compile_tile_buildings(tile, grids, styles, name, features):
 
 
 def refresh_tile_context(city, grids, buildings, owners, styles):
+    from hangzhou_shixin.silhouettes import tile_sites
     # Rebuild the complement from its actual membership, even if one part
     # moved in and one moved out and the count happens to be unchanged.
     existing = {t['id']: t for t in city['contextTiles']}
@@ -370,7 +374,8 @@ def refresh_tile_context(city, grids, buildings, owners, styles):
         layers = tile['layers']['buildings']
         if len(part['buildings']) != stats['buildingsCount'] or part['bounds'] != tile['bounds']:
             raise ValueError(f"{part['id']}: source inventory or grid changed, run full build")
-        if any(str(f['properties']['osm_id']).split('/')[-1] in measured for f in part['buildings']):
+        if tile_sites(part['bounds']) or any(
+                str(f['properties']['osm_id']).split('/')[-1] in measured for f in part['buildings']):
             full, glb, low = compile_tile_buildings(part, grids, styles, 'low.glb', part['buildings'])
             layers['low'] = low
             stats['triangles']['low'] = glb['triangles']
@@ -500,11 +505,13 @@ def compile_variants(raw, grids, districts, kept):
         low, mid, stats = build_buildings_lods(out / f'{slug}-low.glb', out / f'{slug}-mid.glb', kept[slug],
              dem, ground.arr, cover, enu, dem.bounds,
              CITY / slug / 'landmarks/registry.json', CITY / slug / 'building/references/style-overrides.json',
-             config, compact_indices=True, landmark_silhouettes=city_silhouettes(enu, kept[slug]))
+             config, compact_indices=True, landmark_silhouettes=city_silhouettes(enu, kept[slug], district=slug))
         if stats['buildingsLow'] != len(kept[slug]):
             raise ValueError(f'{slug}: city overlay lost source footprints')
         variants[slug] = {'buildings': {lod: f'../metro/districts/{slug}-{lod}.glb' for lod in ('low', 'mid')},
                           'stats': {'buildingsCount': stats['buildingsLow'], 'buildingsMidCount': stats['buildingsMid'], 'landmarkCutouts': stats['landmarkCutouts']}}
+        if stats.get('silhouetteSourceCount'):
+            variants[slug]['stats'].update({k: stats[k] for k in ('silhouetteSourceCount','landmarkSilhouettes')})
         if parts:
             variants[slug]['crossBoundaryParts'] = [f'{k[0]}/{k[1]}' for k in parts]
         for lod in ('low', 'mid'):
@@ -760,6 +767,7 @@ def main():
     args = parser.parse_args()
     if args.verify:
         return verify_hangzhou()
+    from hangzhou_shixin.sites import SITES, validate_sites
     raw = args.raw
     districts = {slug: read(CITY / slug / 'manifest.json') for slug in DISTRICTS}
     if args.refresh_metadata or args.rebuild_overlays or args.rebuild_surfaces:
@@ -772,6 +780,7 @@ def main():
         if args.rebuild_overlays:
             with zipfile.ZipFile(raw / 'osm.zip') as archive:
                 features = layer(archive, 'building')['features']
+                validate_sites(features, layer(archive, 'road')['features'], SITES)
             buildings = {footprint(f): f for f in features}
             owners, kept, removed, overlaps, styles = ownership(buildings, districts)
             ledger['excludedFootprints'], ledger['excludedCopies'] = overlaps, removed
@@ -796,6 +805,7 @@ def main():
     with zipfile.ZipFile(raw / 'osm.zip') as archive:
         buildings_fc = layer(archive, 'building')
         roads = layer(archive, 'road')['features']
+        validate_sites(buildings_fc['features'], roads, SITES)
         water = layer(archive, 'water')['features'] + layer(archive, 'channel')['features']
     buildings = {footprint(f): f for f in buildings_fc['features']}
     if len(buildings) != len(buildings_fc['features']):

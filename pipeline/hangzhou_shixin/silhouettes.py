@@ -1,6 +1,7 @@
 """Share the measured assemblies' plans with the textureless streaming layer.
 
-Keep a single vertex-colour batch per tile and use the real base elevations.
+Keep a vertex-colour mesh per independently streamed GLB so the viewer
+can retire each proxy when its corresponding hero arrives.
 A secondary footprint under a shop or a needle on a roof must not turn a
 whole complex into a prism with the height of its highest point.
 """
@@ -14,11 +15,12 @@ from shapely.geometry import Polygon
 from hangzhou_west.geometry import Skin, lift
 from . import baosheng, kaiyuan, lvdu, tailong
 from .profiles import close, in_parent, mapped
+from .sites import SITES
 
 
 class Skyline(Skin):
-    def __init__(self):
-        super().__init__('landmark_proxy__shixin', double_sided=True,
+    def __init__(self, slug):
+        super().__init__('landmark_proxy__'+slug, double_sided=True,
                          use_vertex_color=True, metallic=.08, roughness=.71)
 
     def orient(self, origin, u, mirror_width=None):
@@ -129,17 +131,24 @@ PLANS = {
 }
 
 
-def fallback(enu, features, registry=None):
+def tile_sites(bounds):
+    w, s, e, n = bounds
+    return [k for k, site in SITES.items()
+            if w <= site.pivot[0] < e and s <= site.pivot[1] < n]
+
+
+def fallback(enu, features, registry=None, *, district=False, tile_bounds=None):
     ids = {str(f['properties']['osm_id']).split('/')[-1] for f in features}
     hits = [key for key, (ways, _, _) in PLANS.items() if ids.intersection(ways)]
-    if not hits:
+    supplemental = list(SITES) if district else (tile_sites(tile_bounds) if tile_bounds else [])
+    if not hits and not supplemental:
         return None
+    metro = registry is None
     if registry is None:
         path = Path('asia/china/zhejiang/hangzhou/xiaoshan/landmarks/registry.json')
         registry = json.loads(path.read_text(encoding='utf-8'))
     rows = {r['id']: r for r in registry['landmarks']}
-    replaced = set()
-    m = Skyline()
+    replaced, layers = set(), []
     for key in hits:
         ways, build, args = PLANS[key]
         row = rows[key]
@@ -148,6 +157,22 @@ def fallback(enu, features, registry=None):
             raise ValueError(f'Incomplete or ambiguous silhouette sources for {key}')
         replaced.update(ways)
         x, z = enu.to_xz(row['lon'], row['lat'])
+        m = Skyline(key)
         m.anchor = np.array([x, row['baseAltM'], z])
         build(m, mapped(ways[0], row['lon'], row['lat']), *args)
-    return replaced, [m], max(rows[key]['heightM'] for key in hits)
+        layers.append(m)
+    if supplemental:
+        from .hangfachang import skyline
+        for key in supplemental:
+            if key not in rows:
+                continue
+            row = rows[key]
+            if row['replacesOsmIds'] or row.get('footprintSource') != 'photo-estimate':
+                raise ValueError(f'{key}: review new source ownership')
+            x, z = enu.to_xz(row['lon'], row['lat'])
+            m = Skyline(key)
+            m.anchor = np.array([x, row['metroBaseAltM' if metro else 'baseAltM'], z])
+            skyline(m, key, SITES[key], metro=metro)
+            hits.append(key)
+            layers.append(m)
+    return (replaced, layers, max(rows[key]['heightM'] for key in hits)) if hits else None

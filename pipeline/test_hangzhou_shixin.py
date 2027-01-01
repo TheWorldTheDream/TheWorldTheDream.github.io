@@ -41,7 +41,7 @@ class Shixin(unittest.TestCase):
             audit = dossier['architecturalAudit']
             for key in s.keys:
                 self.assertEqual(self.owners[key], [s.id])
-            self.assertEqual(lm['cutoutRadiusM'], 0)
+            self.assertEqual(lm['cutoutRadiusM'], 0 if s.keys else .25)
             self.assertEqual(dossier['location']['replacesOsmIds'], list(s.keys))
             self.assertAlmostEqual(geometry_stats(path)[0], s.height, delta=.5)
             self.assertEqual(lm['countsTowardBuildingCoverage'], s.independent)
@@ -225,7 +225,10 @@ class Shixin(unittest.TestCase):
         self.assertEqual(len({(r['sourceId'],r['part']) for r in rows}), len(rows))
         self.assertEqual(sum(r['candidate'] for r in rows),report['summary']['candidates'])
         seen = set()
-        for row in rows:
+        extra = report.get('supplemental', [])
+        self.assertEqual(len(extra), report['summary']['supplementalModels'])
+        self.assertFalse({r['landmarkId'] for r in rows} & {r['landmarkId'] for r in extra})
+        for row in rows+extra:
             self.assertLessEqual(row['distanceM'],report['radiusM'])
             slug = row['landmarkId']
             if row['status']=='current' and row['candidate']:
@@ -356,6 +359,62 @@ class Shixin(unittest.TestCase):
             if oid==605026700:
                 self.assertFalse(lm['photoVerified'])
                 self.assertNotIn('tallBuildingRank',lm)
+
+    def test_individually_addressable_shixin_proxies(self):
+        from hangzhou_shixin.silhouettes import PLANS, SITES, tile_sites
+        city = DISTRICT.parent
+        metro = read(city/'metro.json')
+        stats = metro['districtLayers']['xiaoshan']['stats']
+        expected = set(PLANS) | set(SITES)
+        self.assertEqual(stats['landmarkSilhouettes'], len(expected))
+        self.assertEqual(stats['silhouetteSourceCount'], sum(len(v[0]) for v in PLANS.values()))
+
+        def proxies(path):
+            return [mat['name'].split('__', 1)[1] for mat, _, _ in primitives(city/path)
+                    if mat['name'].startswith('landmark_proxy__')]
+
+        # Material suffixes are live viewer IDs, including when a single
+        # model replaces multiple source parts. A shared suffix is not OK.
+        for path in ('xiaoshan/buildings/low.glb', 'metro/districts/xiaoshan-low.glb'):
+            self.assertCountEqual(proxies(path), expected)
+        represented = []
+        for tile in metro['contextTiles']:
+            if tile['stats'].get('landmarkSilhouettes') or tile_sites(tile['bounds']):
+                represented.extend(k for k in proxies(tile['layers']['buildings']['low']) if k in expected)
+        self.assertCountEqual(represented, expected)
+
+    def test_hangfachang_placement_and_open_crowns(self):
+        from hangzhou_shixin.sites import SITES
+        from hangzhou_shixin.silhouettes import tile_sites
+        city = DISTRICT.parent
+        district = read(DISTRICT/'manifest.json')
+        targets = {'inlong-tower-a': (67.40, 73.), 'inlong-tower-b': (69.07, 70.3),
+                   'wangjiaocheng-gold': (73.32, 73.8)}
+        for key, (deck, _) in targets.items():
+            lm, site = self.rows[key], SITES[key]
+            self.assertEqual(lm['replacesOsmIds'], [])
+            self.assertEqual(lm['footprintSource'], 'photo-estimate')
+            self.assertAlmostEqual(lm['baseAltM'], site.grade, delta=.01)
+            self.assertAlmostEqual(lm['metroBaseAltM'], site.city_grade, delta=.01)
+            self.assertAlmostEqual(max(sample(lm, lm, mesh(DISTRICT/lm['file']))), deck, delta=.03)
+
+        metro = read(city/'metro.json')
+        variant = metro['districtLayers']['xiaoshan']
+        layers = [(DISTRICT, district['layers']['buildings'], district['origin'], targets, 'baseAltM'),
+                  (DISTRICT, variant['buildings'], district['origin'], targets, 'metroBaseAltM')]
+        for tile in metro['contextTiles']:
+            keys = set(tile_sites(tile['bounds'])) & targets.keys()
+            if keys:
+                layers.append((city, tile['layers']['buildings'], tile['origin'], keys, 'metroBaseAltM'))
+        for root, layer, origin, keys, grade in layers:
+            low = mesh(root/layer['low'])
+            mid = mesh(root/layer['mid']) if layer['mid'] else None
+            for key in keys:
+                lm = self.rows[key]
+                if mid is not None:
+                    self.assertFalse(len(sample(lm, origin, mid)), (key, layer))
+                self.assertAlmostEqual(max(sample(lm, origin, low)) - lm[grade],
+                                       targets[key][1], delta=.06, msg=key)
 
     def test_north_bank_occlusion(self):
         # Fit to the original 4240x2832 frame of minhe-north. The six

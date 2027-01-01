@@ -8,7 +8,7 @@ PHOTOS = json.loads(Path(__file__).with_name('photographs.json').read_text(encod
 
 @dataclass(frozen=True)
 class Entry:
-    oid: int
+    oid: int | None
     id: str
     name: str
     en: str
@@ -35,6 +35,10 @@ class Entry:
 
     @property
     def keys(self):
+        if self.oid is None:
+            if self.parts or self.part_heights:
+                raise ValueError(f'{self.id}: site estimates cannot replace OSM features')
+            return ()
         return tuple(map(str, (self.oid, *self.parts)))
 
 
