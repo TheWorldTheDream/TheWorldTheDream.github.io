@@ -6,7 +6,7 @@ import numpy as np
 
 from hangzhou_west.geometry import REGION, ROTATE, LocalENU
 from hangzhou_west.models import ASSETS, anchor
-from hangzhou_west import efc
+from hangzhou_west import efc, efc_live
 from compact_context_colors import unpack_glb
 
 
@@ -49,7 +49,7 @@ def roads_at_efc():
     road = REGION.parent/tile['layers']['roads']
     parts = []
     for _, p, _ in primitives(road):
-        near = np.any((np.abs(p[:, :, 0]-x) < 180) & (np.abs(p[:, :, 2]-z) < 180), axis=1)
+        near = np.any((np.abs(p[:, :, 0]-x) < 260) & (np.abs(p[:, :, 2]-z) < 180), axis=1)
         parts.append(((p[near] - [x, efc.DATUM, z]) * scale) @ efc.rotation(efc.GRID_ANGLE).T)
     return np.concatenate(parts)
 
@@ -104,6 +104,37 @@ class HangzhouWest(unittest.TestCase):
                 street, soffit = ray(roads, x, z, 1), ray(live, x, z, 1)
                 self.assertTrue(len(street) and len(soffit))
                 self.assertGreater(min(soffit)-max(street), 4.85)
+
+    def test_apartment_lobbies_cut_out_of_retail_base(self):
+        live = faces('live')
+        for key in ('T1', 'T3'):
+            apartment = faces(key)
+            width, depth = efc_live.BLOCKS[key]
+            # Vertical lines through the centre and four sides must see a
+            # separate building with a recessed roof, never another mall lid.
+            for x, z in efc.place(key, [(0, 0), (width*.38, 0), (-width*.38, 0),
+                                        (0, depth*.38), (0, -depth*.38)]):
+                self.assertFalse(len(ray(live, x, z, 1)), (key, x, z))
+            self.assertGreater(max(ray(apartment, .26, .33, 1)), 94.)
+            # Inspect actual geometry at one room and its projecting fin.
+            window = max(ray(apartment, .73, 13.63, 2))
+            lip = max(ray(apartment, .73, 12.39, 2))
+            self.assertGreater(lip-window, .52)
+            # The low entrance step and raised soffit have a clear air gap.
+            heights = ray(apartment, width/2+2.63, .51, 1)
+            self.assertTrue(np.any(heights < .51) and np.any(heights > 7.))
+            self.assertFalse(np.any((heights > .75) & (heights < 7.)))
+
+    def test_apartment_canopies_clear_the_east_lane(self):
+        road = roads_at_efc()
+        # The shared lane bends around T3. Use points interpolated from the
+        # source road and check the exported street and each installed shell.
+        cuts = [('T1', 211.26, 18.9), ('T3', 208.05, -45.1), ('live', 211.52, 25.6)]
+        for key, x, z in cuts:
+            self.assertTrue(len(ray(road, x, z, 1)), key)
+            local = (np.array([x, 0., z])-np.array([efc.SITES[key][0], 0., efc.SITES[key][1]]))
+            local = local @ efc.rotation(efc.GRID_ANGLE-efc.SITES[key][2])
+            self.assertFalse(len(ray(faces(key), local[0], local[2], 1)), key)
 
     def test_both_low_layers_retain_every_streamed_model(self):
         expected = {a.slug for a in ASSETS.values()}

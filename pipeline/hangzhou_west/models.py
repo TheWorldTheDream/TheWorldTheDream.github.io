@@ -1,7 +1,7 @@
 """One key per physical building, or a non-counting supporting component."""
 from dataclasses import dataclass
 
-from . import efc, efc_live, efc_usa, forecourt, gate, station, towers, apron, rail
+from . import efc, efc_live, efc_usa, efc_wecan, forecourt, gate, station, towers, apron, rail
 from .geometry import wgs, CENTRES, GATE_Z, DATUM
 
 
@@ -51,12 +51,16 @@ ASSETS = {
                 'EFC US Centre T4', 'tower', 182., 42, (641923474,), (345, 23, 258)),
     'T5': Asset('efc-us-centre-t5', '欧美金融城 · 美国中心 T5',
                 'EFC US Centre T5', 'tower', 108., 25, (641923473,), (206, 22, 205)),
+    'T1': Asset('efc-wecan-t1', '欧美金融城 · 万创国际 T1',
+                'EFC WECAN T1', 'tower', 100., 26, (641923484,), (224, 17, 32)),
+    'T3': Asset('efc-wecan-t3', '欧美金融城 · 万创国际 T3',
+                'EFC WECAN T3', 'tower', 100., 26, (641923476,), (202, 42, 64)),
     'live': Asset('efc-live-galleries', '欧美金融城 · 欧美广场与景兴路连廊',
                   'EFC LIVE and Jingxing Road galleries', 'commercial', 21.56, None,
                   (20827685, 1527147973, 1449306779), (170, 22, 17), False),
 }
 
-RANKED = ('A', 'B', 'AUX', 'T6', 'T2', 'C', 'D', 'T4', 'T5')
+RANKED = ('A', 'B', 'AUX', 'T6', 'T2', 'C', 'D', 'T4', 'T5', 'T1', 'T3')
 
 
 def anchor(key):
@@ -77,6 +81,8 @@ def build(key):
         return efc.twin(key)
     if key in ('T4', 'T5'):
         return efc_usa.office(key)
+    if key in ('T1', 'T3'):
+        return efc_wecan.apartment(key)
     return {'station': station.station, 'apron': apron.apron, 'rail': rail.field,
             'plaza': forecourt.forecourt, 'gate': gate.gate, 'T7': efc.australia,
             'live': efc_live.mall}[key]()

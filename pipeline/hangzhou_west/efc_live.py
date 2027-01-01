@@ -8,7 +8,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import Polygon
 
-from .efc import PLAN, T7_PLAN, Building, place
+from .efc import PLAN, T7_PLAN, Building, Face, place, rotation
 from .geometry import V, lin, xyz, lift, at, cumulative, rounded_rect, catmull, unit, UP
 
 # Offsets from the same OSM rectangles used by the building layer.
@@ -184,6 +184,74 @@ def west(a):
         canopy(a, chunk, top=10.68)
 
 
+# The oblique storefront (way 1527147973) is a child of the commercial
+# relation. Keep one ground volume, including where it touches the arcade.
+PAVILION = rounded_rect(22.8, 12.18, 2.33, 9)
+FRONT_AXIS = rotation(-4.31)
+ORIGIN = xyz(176.38, 0., 53.36)
+
+
+def shopfront(a):
+    """Build on its own rotated frontage before adding the rest of the mall."""
+    assert not a.layers
+    a['paving'].slab(PAVILION, -2.63, .37)
+    a['glass'].wall(PAVILION, .32, 1.87)
+    a['glass'].wall(PAVILION, 4.91, 6.67)
+    a['foyer'].wall(PAVILION, 1.87, 4.91)
+    arcade(a, PAVILION, .29, 6.74, 1.42, 'post', .079)
+    for y in [1.82, 4.89, 6.57]:
+        a['rail'].tube(lift(PAVILION, y), .096, axis=UP)
+    for s in (-1, 1):
+        f = Face(a, True, s, 22.8)
+        f.bar('post', 0., 4.06, .41, 8., .22, 1.24)
+        f.bar('sand', lin(-3.9, 3.9, 6), 2.19, .18, .125, 3.71, .232)
+        f.bar('smoke', 0., 2.2, .063, 7.8, 3.61, .113)
+        f.bar('light', 0., 4., 1.009, 7.98, .102, .081)
+    # Aluminium folds alternate a broad panel and a narrow return. A second
+    # metal lip follows the outside corner without crossing the shop glazing.
+    inner = rounded_rect(23.85, 13.25, 3.42, 11)
+    outer = rounded_rect(24.73, 14.13, 4.3, 11)
+    a['rib'].slab(outer, 6.61, 6.94)
+    a['rail'].wall(inner, 6.92, 17.47)
+    a['skin'].slab(outer, 17.43, 17.78)
+    a['light'].tube(lift(outer, 6.79), .082, axis=UP)
+    count = 128
+    phase = np.arange(count+1)/count
+    p = at(inner, phase*cumulative(inner)[-1])
+    q = at(outer, phase*cumulative(outer)[-1])
+    folds = np.stack([p[:-1], q[1:], p[1:]], axis=1)
+    a['pearl'].surface(np.stack([lift(folds, 6.89), lift(folds, 17.54)], axis=1))
+    a['sand'].beams(lift(q[:-1], 6.9), lift(q[:-1], 17.5), .039)
+    for y in [7., 12.14, 17.37]:
+        a['skin'].tube(lift(q, y), .165, axis=UP)
+    # Recess the light strips between the pleats. The fabricator's corner
+    # photograph shows a pink/blue wash, confined to the upper two bands.
+    for lo, hi, offset in [(7.1, 11.99, 0), (12.29, 17.26, 7)]:
+        mix = (np.arange(count)+offset)%23
+        for key, indices in [('rose', mix < 10), ('sky', mix >= 10)]:
+            fold = q[1:]*.965+p[:-1]*.035
+            c = fold[indices]
+            b = (.67*q[1:]+.33*p[:-1])[indices]
+            n = unit((q[1:]-p[1:])[indices])*.029
+            a[key].panels(lift(b+n, lo), lift(c+n, lo), lift(c+n, hi), lift(b+n, hi))
+    # The raised EFC letters face the side road on the east.
+    e = Face(a, True, 1, 24.73)
+    e.bar('rail', 0., V([13.61, 16.07]), .074, 11.8, .18, .21)
+    e.sign(0., 14.81, .297, 3.03)
+    edge = rounded_rect(24.16, 13.53, 3.73, 11)
+    a['post'].wall(edge, 17.74, 18.14)
+    a['skin'].tube(lift(edge, 18.13), .115, axis=UP)
+    # Vent screens and a maintenance path are kept below the adjacent bays.
+    for s in (-1, 1):
+        a['rib'].box(s*10., 18.39, -2.56, 8.94, 1.28, 5.26)
+        a['post'].box(s*10.+lin(-3.98, 3.98, 15), 19.1, -2.56, .24, .31, 4.86)
+    a['rib'].box(0., 17.87, 5.5, 32., .16, 1.45)
+    for part in a.layers.values():
+        part.positions = [p @ FRONT_AXIS + ORIGIN for p in part.positions]
+        part.normals = [n @ FRONT_AXIS for n in part.normals]
+
+
+
 def east(a):
     # The roof centres on a single elliptical opening, with the outer
     # occupied edge set back from Jingxing Road and Xiangwang Street.
@@ -195,7 +263,8 @@ def east(a):
                     [69., -4.], [66., -41.]])
     oval = rounded_rect(14., 14.91, 13.89, 13, 115.8, -27.31)
     block = hull.buffer(-3.7, quad_segs=4).buffer(3.7, quad_segs=4)
-    block = block.difference(sh.union_all([*holes(), Polygon(oval)]))
+    pavilion = Polygon((lift(PAVILION, 0.) @ FRONT_AXIS + ORIGIN)[:, [0, 2]])
+    block = block.difference(sh.union_all([*holes(), Polygon(oval), pavilion.buffer(.035)]))
     for chunk in sh.get_parts(block):
         if chunk.area < 5:
             continue
@@ -229,13 +298,6 @@ def east(a):
     a['rib'].tube(dome[1::2], .106, axis=UP)
     a['skin'].slab(oval, 11.26, 11.81)
     a['skin'].box(115.8, 14.998, -27.31, 1., .15, 1.15)
-    # T1 forecourt and offset glazed retail pavilion: mapped building part
-    # 1527147973 rests on the east wing. Leave the internal lane unobstructed.
-    p = rounded_rect(21.4, 10.64, 5.95, 6, 175.9, 52.21)
-    a['glass'].wall(p, 11.24, 17.14)
-    a['skin'].slab(p, 17.14, 17.71)
-    arcade(a, p, 11.18, 17.16, .88, 'pearl', .224)
-    a['light'].tube(lift(p, 16.97), .108, axis=UP)
     # Above the gallery, three elongated glass enclosures follow the
     # axis of the crossing. Roof ends are rolled back into the side frames.
     for x, z, angle in [(-8., 14.15, -.11), (16.6, 13.18, .11), (40.3, 8.59, .36)]:
@@ -296,6 +358,7 @@ def east(a):
 
 def mall():
     a = Building('live')
+    shopfront(a)
     portico(a)
     back_gallery(a)
     west(a)

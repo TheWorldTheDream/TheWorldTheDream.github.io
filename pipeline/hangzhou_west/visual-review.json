@@ -15,7 +15,9 @@
     "T7": "861cad5324cd4200ec5f07f83b14a15773de1a8b9527f7128fd1da399e2f3f8e",
     "T4": "61f0c698632f8fa2b6da08c1eefddc7f4e98d8a4edd17cbabba91d1fa55f1be7",
     "T5": "29815b8ad23ad86dab15ab723aeb0b1fd5f841c2e65f2455421a57dc26088cb0",
-    "live": "7411ded53ab58e8941f176d649378d75b809455b2fe8015299db70da2b8f9e34"
+    "live": "0a84e1be01c2af4d18d9e72e4b842635ea88fa0cee59c7bf97abcc2a8f8ea98e",
+    "T1": "0319ac84aa23a1b138e3f511a6eecebd061f8273a49bd476fe4c79923b9bd5fc",
+    "T3": "070aaa91ad25997c32f8d450ee059e1f745fcef23a44c7d61f1e9901c634f9bd"
   },
   "references": {
     "13": {
@@ -157,6 +159,16 @@
       "imageUrl": "https://imgpai.thepaper.cn/pphimage/20260523/6f405c21-0fea-4cb9-88f1-209b5f6f6958.jpg",
       "imageSha256": "64b7475b12024523ad8d306c0ad191400df1705ac101d1f6dc1cb91c4e1403d8",
       "viewHeightEvidence": "俯视约 280 米处的塔冠根部，照片未披露精确机位及离地高度。"
+    },
+    "efcSouth": {
+      "sourceType": "camera-photo",
+      "viewType": "elevated",
+      "captureDate": "2026",
+      "dateEvidence": "同一幅实拍中，后方云门 A 塔的倒 U 形钢拱已合龙，吊机仍在。杭州发布记录首次合龙在 2026-05-22（https://m.thepaper.cn/newsDetail_forward_33218716）。杭州网于 2026-11-06 刊出此图。两项证据将拍摄时间限定在此区间，未将刊发日作为拍摄日。",
+      "descriptionUrl": "https://ori.hangzhou.com.cn/content/content_9368043.htm",
+      "imageUrl": "https://ori.hangzhou.com.cn/images/2026-11/06/e7452832-e79c-41b6-a81a-9a6a717a92ce.jpg",
+      "imageSha256": "00124d21ea1f6594f9551a70fcc107159faa1067042b06a839a48b5d878bb341",
+      "viewHeightEvidence": "南侧高位远摄，近处可见屋面，后方云门 A、B 塔楼同时入镜。未披露机位、拍摄平台或离地高度。"
     }
   }
 }

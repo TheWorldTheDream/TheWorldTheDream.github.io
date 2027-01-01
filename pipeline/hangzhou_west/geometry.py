@@ -205,6 +205,7 @@ PALETTE = {
     'dusk': (GLASS, (.22, .32, .46), .4, .94, 0),
     'amber': (SILVER, (.56, .55, .54), .42, .9, .64),
     'led': (SILVER, (.7, .66, .59), .45, .9, .34),
+    'rose': (SILVER, (.92, .76, .81), .33, .91, .44),
     'sand': ('mat_metal_champagne_bronze', (.84, .75, .57), .36, .9, 0),
 }
 
@@ -221,6 +222,8 @@ class Assembly:
                 emission = (.41*gain, .72*gain, gain)
             if key == 'amber':
                 emission = (gain, .26*gain, .08*gain)
+            if key == 'rose':
+                emission = (gain, .16*gain, .56*gain)
             self.layers[key] = Skin(mat, base_color=(*tone, 1.), metallic=metal, roughness=rough,
                                     normal_scale=.27, emissive=emission, double_sided=True)
         return self.layers[key]

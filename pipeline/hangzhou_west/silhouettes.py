@@ -6,7 +6,7 @@ asset from an architectural plan (Yunmen A–D) never removes an OSM building.
 import numpy as np
 import shapely as sh
 
-from . import efc, efc_usa, forecourt, gate, roof, towers
+from . import efc, efc_live, efc_usa, forecourt, gate, roof, towers
 from .geometry import V, ROTATE, Skin, lift, lin, xyz, rounded_rect
 from .models import ASSETS, anchor
 
@@ -115,10 +115,17 @@ def efc_part(key, m):
         m.tint(IVORY).box(25., 15.5, 40., 86.2, .75, 42.)
         m.tint(IVORY).slab(rounded_rect(48., 18.81, 17.9, 6, -126.23, 36.12), -2.5, 17.)
         for x, z, w, d in [(-156., -78., 49., 59.), (116., -66., 18., 112.),
-                             (163., 47., 64., 23.), (87., -112., 44., 25.)]:
+                             (176., 53., 45., 24.), (87., -112., 44., 25.)]:
             m.tint(SILVER).box(x, 6., z, w, 17., d)
         return
     h = ASSETS[key].height
+    if key in ('T1', 'T3'):
+        w, d = efc_live.BLOCKS[key]
+        m.tint(DARK).box(0., (h-2.6)*.5, 0., w, h+2.6, d)
+        m.tint(GLAZING).box(0., 54., 0., w+.024, 82., d+.024)
+        m.tint(SLATE).box(0., lin(15., 94., 13), 0., w+.73, .44, d+.73)
+        m.tint(SILVER).box(w*.5+1.64, 8., 0., 6.1, .54, 15.9)
+        return
     if key == 'T7':
         m.tint(GLAZING).slab(efc.T7_PLAN, -2.62, h, False)
         m.tint(IVORY).box(lin(-40.9, 40.9, 5), h/2, 0., 1.5, h, 26.4)

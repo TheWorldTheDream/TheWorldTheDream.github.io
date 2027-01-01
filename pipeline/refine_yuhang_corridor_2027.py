@@ -81,7 +81,8 @@ def amend_inventory(items, inventory):
 def amend_styles(styles):
     # Keep unreviewed buildings as source geometry. Change only the palette
     # where the identity of the glass envelope follows the published plan.
-    for k, link in [('T6', UAD), ('T2', UAD), ('T4', MZA), ('T5', AMERICA)]:
+    for k, link in [('T6', UAD), ('T2', UAD), ('T4', MZA), ('T5', AMERICA),
+                    ('T1', AMERICA), ('T3', AMERICA)]:
         a = ASSETS[k]
         oid = str(a.osm[0])
         styles['overrides'][oid] = dict(
@@ -89,12 +90,10 @@ def amend_styles(styles):
             reference=link, archetype='modern_curtain_tower',
             facadeMaterial='mat_glass_curtain_sky', roofMaterial='mat_concrete_architectural',
             rationale=audit(k)['modelAssumptions'][0])
-    for oid, name, family in [('1527147976', '澳洲中心北楼', 'sky'),
-                              ('641923476', 'EFC T3', 'teal'), ('641923484', 'EFC T1', 'sky')]:
-        styles['overrides'][oid] = dict(
-            osmId=oid, name=name, reference=EFC, archetype='modern_curtain_tower',
-            facadeMaterial='mat_glass_curtain_'+family, roofMaterial='mat_concrete_architectural',
-            rationale='建筑分栋图及项目实景辅助选材，保留原轮廓和推算高度，不计近期实拍精模。')
+    styles['overrides']['1527147976'] = dict(
+        osmId='1527147976', name='澳洲中心北楼', reference=EFC, archetype='modern_curtain_tower',
+        facadeMaterial='mat_glass_curtain_sky', roofMaterial='mat_concrete_architectural',
+        rationale='建筑分栋图及项目实景辅助选材，保留原轮廓和推算高度，不计近期实拍精模。')
     return styles
 
 
