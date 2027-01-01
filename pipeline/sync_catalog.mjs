@@ -291,6 +291,11 @@ function main() {
     const metro = JSON.parse(readFileSync(metroPath, "utf8"));
     const oldMetro = metros.get(city.id);
     const quality = qualityTotals(regions.filter(region => path.posix.dirname(region.id) === city.id));
+    for (const overlay of metro.landmarkOverlays || []) {
+      for (const key of QUALITY_FIELDS) {
+        if (Number.isInteger(overlay.stats?.[key])) quality[key] = (quality[key] || 0) + overlay.stats[key];
+      }
+    }
     metros.set(city.id, { ...city, path: city.id, manifest: "metro.json", stats: { ...metro.stats, ...quality },
       ...(rawBaseUrl ? { rawBaseUrl } : {}),
       ...(pagesBaseUrl ? { pagesBaseUrl } : {}),

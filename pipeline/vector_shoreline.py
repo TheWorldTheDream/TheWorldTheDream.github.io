@@ -51,7 +51,8 @@ def _match_edges(cells, xs, zs):
 
 
 def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match_lod_edges=False,
-                site_grades=(), preserve_ground_banks=False):
+                site_grades=(), preserve_ground_banks=False, terrain_exclusions=(), terrain_seam_heights=None,
+                *, compact_indices=False):
     def project(coords):
         return (coords - [enu.lon0, enu.lat0]) * [enu.m_per_lon, -enu.m_per_lat]
 
@@ -67,6 +68,9 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
     water = sh.union_all(bodies).intersection(block)
     if simplify_m > 0:
         water = water.simplify(simplify_m)
+    # Detailed terrain replaces the actual mapped polygon in every LOD. Its
+    # border is a land-to-land seam, not a river bank or a depth skirt.
+    excluded = sh.union_all(list(terrain_exclusions)).intersection(block)
     water_stats = {"triangles": 0, "bytes": 0}
     if not water.is_empty:
         wet, wet_idx = _mesh(water)
@@ -74,7 +78,8 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
                               metallic=0.35, roughness=0.14, double_sided=True, alpha_mode="BLEND")
         water_pos = np.insert(wet, 1, water_levels(wet), axis=1)
         surface.add_mesh(water_pos, wet_idx.ravel(), uv=wet * 0.012)
-        water_stats = write_glb(region / "water/water.glb", [surface], scene_name="Water")
+        water_stats = write_glb(region / "water/water.glb", [surface], scene_name="Water",
+                                compact_indices=compact_indices)
 
     def terrain(lod, cols, rows):
         xs = np.linspace(left, right, cols + 1)
@@ -85,6 +90,9 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
         sh.prepare(water)
         mask = sh.intersects(water, cells)
         cells[mask] = sh.difference(cells[mask], water)
+        if not excluded.is_empty:
+            mask = sh.intersects(excluded, cells)
+            cells[mask] = sh.difference(cells[mask], excluded)
         # A coarse grid can bridge right over a graded field. Constrain its
         # outline before triangulation, keeping both halves of each split cell.
         for footprint, _ in site_grades:
@@ -104,6 +112,9 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
                 heights[mask] = ceiling(xz[mask])
             else:
                 heights[mask] = np.minimum(heights[mask], ceiling)
+        if not excluded.is_empty and terrain_seam_heights is not None:
+            seam = sh.dwithin(excluded.boundary, sh.points(xz), .002)
+            heights[seam] = terrain_seam_heights(xz[seam])
         land = np.insert(xz, 1, heights, axis=1)
         color = np.tile([0.25, 0.28, 0.30], (len(land), 1))
         if lc:
@@ -117,6 +128,10 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
         edges = np.vstack((idx[:, [0, 1]], idx[:, [1, 2]], idx[:, [2, 0]]))
         _, first, counts = np.unique(np.sort(edges, axis=1), axis=0, return_index=True, return_counts=True)
         boundary_edges = edges[first[counts == 1]]
+        if not excluded.is_empty:
+            midpoints = xz[boundary_edges].mean(axis=1)
+            site_edges = sh.dwithin(excluded.boundary, sh.points(midpoints), .002)
+            boundary_edges = boundary_edges[~site_edges]
         boundary_underside = water_levels(xz[boundary_edges].reshape(-1, 2)).reshape(-1, 2) - 2
         normals = None
         if preserve_ground_banks:
@@ -146,7 +161,8 @@ def build_banks(region, features, enu, ground, lc, level, simplify_m=0.65, match
             bed = water_pos.copy()
             bed[:, 1] -= 2
             terrain_mb.add_mesh(bed, wet_idx.ravel(), uv=wet / 30, col=(0.055, 0.10, 0.12))
-        return write_glb(region / f"terrain/terrain-{lod}.glb", [terrain_mb], scene_name=f"terrain-{lod}")
+        return write_glb(region / f"terrain/terrain-{lod}.glb", [terrain_mb], scene_name=f"terrain-{lod}",
+                         compact_indices=compact_indices)
 
     low_size = (74, 60) if match_lod_edges else (64, 52)
     return terrain("low", *low_size), terrain("mid", 148, 120), water_stats

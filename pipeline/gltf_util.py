@@ -503,7 +503,7 @@ def compute_vertex_normals(pos: np.ndarray, idx: np.ndarray) -> np.ndarray:
 
 
 def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "TheWorldScene",
-              compact_vertex_colors: bool = False) -> Dict[str, int]:
+              compact_vertex_colors: bool = False, *, compact_indices: bool = False) -> Dict[str, int]:
     """Write MeshBuilders into a glTF 2.0 .glb with shared `/materials/` URIs and/or embedded PNGs."""
     out_path = Path(path).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -650,7 +650,12 @@ def write_glb(path: Path | str, builders: List[MeshBuilder], scene_name: str = "
             else:
                 attrs["COLOR_0"] = append_accessor(built["col"], 34962, 5126, "VEC3")
 
-        idx_acc = append_accessor(idx, 34963, 5125, "SCALAR")
+        # 0xffff is reserved by glTF for primitive restart. The threshold
+        # applies to this material primitive, not the entire scene.
+        if compact_indices and len(pos) <= 65535:
+            idx_acc = append_accessor(idx.astype('<u2'), 34963, 5123, "SCALAR")
+        else:
+            idx_acc = append_accessor(idx, 34963, 5125, "SCALAR")
         primitives.append({"attributes": attrs, "indices": idx_acc, "material": mat_index, "mode": 4})
 
     if not primitives:

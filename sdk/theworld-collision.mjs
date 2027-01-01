@@ -58,7 +58,9 @@ export function createBuildingCollision(region) {
   function collect(point, radius) {
     lists.length = 0;
     const add = sr => {
-      if (!sr.group.visible || sr.lod === 'surface') return;
+      if (!sr.group.visible) return;
+      addLayer(sr.layers.siteSurface, point, radius);
+      if (sr.lod === 'surface') return;
       // Use the coherent, static shell even when its detailed facade is
       // being swapped. Changing detail must not move a player mid-swing.
       addLayer(sr.layers.buildingsLow || sr.layers.buildingsMid, point, radius);

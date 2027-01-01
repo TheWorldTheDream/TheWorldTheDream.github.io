@@ -270,11 +270,13 @@ def inspect_mesh(path, checksum):
         view = gltf["bufferViews"][acc["bufferView"]]
         offset = 28 + length + view["byteOffset"] + acc.get("byteOffset", 0)
         component = acc["componentType"]
-        dtype = np.dtype({5126: "<f4", 5125: "<u4", 5121: "u1"}[component])
+        dtype = np.dtype({5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[component])
         ar = np.frombuffer(data, dtype=dtype, count=view["byteLength"] // dtype.itemsize, offset=offset)
         if not np.isfinite(ar).all():
             raise ValueError(f"{path}: non-finite data in accessor {index}")
         ar = ar.reshape(acc["count"], -1)
+        if component == 5123 and (semantic is not None or acc["type"] != "SCALAR" or np.any(ar == 65535)):
+            raise ValueError(f"{path}: invalid unsigned-short index buffer")
         if component == 5121:
             if semantic != "COLOR_0" or acc["type"] != "VEC4" or not acc.get("normalized") or ar.shape[1] != 4 or np.any(ar[:, 3] != 255):
                 raise ValueError(f"{path}: invalid normalized RGBA8 context vertex colour")

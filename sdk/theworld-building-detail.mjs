@@ -165,6 +165,9 @@ export function createBuildingDetail(client, manifest, root, options) {
   const stats = options.districtLayers?.stats || manifest.stats;
   const cutouts = stats?.landmarkCutouts || 0;
   let low = null, infill = null, mask = null;
+  const silhouetteCount = stats?.silhouetteSourceCount || 0;
+  const authored = new Map(), midCopies = new Map();
+  const prefix = 'landmark_proxy__';
   const relief = createRelief(T, root, options);
   const rooms = legacy ? createRoomLights(T, root, options, stats?.landmarksCount) : null;
 
@@ -172,6 +175,9 @@ export function createBuildingDetail(client, manifest, root, options) {
     let source;
     scene.traverse((mesh) => {
       if (mesh.material?.name === 'buildings_lod1_massing') source = mesh;
+      if (!context && !partial && silhouetteCount && mesh.material?.name?.startsWith(prefix)) {
+        authored.set(mesh.material.name.slice(prefix.length), mesh);
+      }
     });
     if (!source?.geometry.index) return;
     const g = source.geometry;
@@ -196,7 +202,7 @@ export function createBuildingDetail(client, manifest, root, options) {
     }
     const { sets, count, complete } = partition(state);
     const expected = stats?.buildingsCount ?? stats?.buildingsMidCount + cutouts;
-    if (!complete || (!partial && !context && count + (pearl ? 1 : 0) !== expected)) return;
+    if (!complete || (!partial && !context && count + (pearl ? 1 : 0) + silhouetteCount !== expected)) return;
     // A disposable view has whole buildings but not every footprint. It
     // must never be used to compute infill or cutouts for the full district.
     if (cutouts && !partial) low = state;
@@ -250,7 +256,18 @@ export function createBuildingDetail(client, manifest, root, options) {
   }
 
   function fillMid(scene, reference = scene) {
-    if (!low || !scene || infill || !cutouts) return;
+    if (!scene) return;
+    // Triangle strips and arched crowns do not use the prism layout.
+    // Each fallback belongs to exactly one file, including podiums,
+    // so several assets can share one site and stream independently.
+    for (const [id, mesh] of authored) {
+      if (midCopies.has(id)) continue;
+      const copy = mesh.clone(false);
+      copy.visible = false;
+      midCopies.set(id, copy);
+      scene.add(copy);
+    }
+    if (!low || infill || !cutouts) return;
     const pieces = options.progressive && legacy ? [] : null;
     const { sets, complete, count } = partition(low, matchWallEdges(client.spatial, low, reference), pieces);
     // Identical source footprints occasionally collapse to the same edge.
@@ -316,6 +333,7 @@ export function createBuildingDetail(client, manifest, root, options) {
 
   return {
     context, legacy, prepareLow, fillMid, prepareLandmark,
+    hasSilhouettes: !context && silhouetteCount > 0,
     prepareMid(scene) {
       if (!legacy) return;
       scene.updateMatrixWorld(true);
@@ -329,13 +347,22 @@ export function createBuildingDetail(client, manifest, root, options) {
       return !!mask;
     },
     show(lod, completed) {
+      for (const [id, mesh] of midCopies) {
+        mesh.visible = lod === 'mid' || (lod === 'high' && !!completed && !completed.has(id));
+      }
       if (mask && lod === 'mid') mask.show(false);
       else if (mask && lod === 'high' && completed) mask.show(true, completed);
       else if (infill) infill.visible = lod === 'mid';
     },
     bind: relief.bind, update: relief.update,
     forget(ids) { relief.forget(ids); rooms?.forget(ids); },
-    reset() { low = infill = mask = null; relief.reset(); rooms?.reset(); },
+    reset() {
+      low = infill = mask = null;
+      authored.clear();
+      midCopies.clear();
+      relief.reset();
+      rooms?.reset();
+    },
   };
 }
 

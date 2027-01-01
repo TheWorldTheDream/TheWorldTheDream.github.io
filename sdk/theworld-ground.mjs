@@ -183,14 +183,18 @@ export function createSurfaceSampler(THREE, region, {terrainOnly = false, roadsO
       }
       const terrain=layers.terrainMid?.visible ? layers.terrainMid : layers.terrainLow;
       if (!roadsOnly) terrain?.traverseVisible(test);
+      if (!roadsOnly) layers.siteSurface?.traverseVisible(test);
     }
     // A metro tile provides terrain while its district owns the runway
     // and approach roads. A probe needs both in the same ENU frame.
-    if (!terrainOnly && region.contextTiles?.length) {
+    if (region.contextTiles?.length) {
       for (const {layers,group} of region.subRegions || []) {
         if (!group.visible) continue;
-        layers.airfield?.traverseVisible(test);
-        layers.roads?.traverseVisible(test);
+        if (!terrainOnly) {
+          layers.airfield?.traverseVisible(test);
+          layers.roads?.traverseVisible(test);
+        }
+        if (!roadsOnly) layers.siteSurface?.traverseVisible(test);
       }
     }
     if (!terrainOnly && !roadsOnly && includeWater) {

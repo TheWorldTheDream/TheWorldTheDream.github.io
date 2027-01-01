@@ -18,7 +18,7 @@ import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
 import { createTerrainCoverage } from './theworld-ground.mjs?v=16';
-import { createBuildingDetail } from './theworld-building-detail.mjs?v=16';
+import { createBuildingDetail } from './theworld-building-detail.mjs?v=17';
 import { loadEntryView } from './theworld-entry.mjs';
 import { createMaterialAtlas } from './theworld-material-atlas.mjs';
 
@@ -468,6 +468,7 @@ export class TheWorldClient {
     const overlay = options.buildingsOnly;
     const layers = overlay ? {
       landmarks: manifest.layers.landmarks,
+      siteSurface: options.districtLayers?.siteSurface ?? manifest.layers.siteSurface,
       airfield: options.districtLayers?.airfield ?? manifest.layers.airfield,
       airfieldNetwork: options.districtLayers?.airfieldNetwork ?? manifest.layers.airfieldNetwork,
       roads: options.districtLayers?.roads,
@@ -513,6 +514,7 @@ export class TheWorldClient {
       water: null,
       roads: null,
       airfield: null,
+      siteSurface: null,
       buildingsLow: null,
       buildingsMid: null,
       trees: null,
@@ -652,6 +654,7 @@ export class TheWorldClient {
         opacity: srcMat.opacity,
         vertexColors: srcMat.vertexColors,
       });
+      phys.userData = {...srcMat.userData};
       boostTextureQuality(phys);
       return phys;
     };
@@ -678,7 +681,7 @@ export class TheWorldClient {
 
         // Real-time directional shadow casting & receiving
         child.castShadow = kind === 'landmark' || kind === 'buildings';
-        child.receiveShadow = kind === 'terrain' || kind === 'roads' || kind === 'airfield' ||
+        child.receiveShadow = kind === 'terrain' || kind === 'siteSurface' || kind === 'roads' || kind === 'airfield' ||
           kind === 'buildings' || kind === 'landmark';
 
         const name = String(mat.name || '');
@@ -687,8 +690,12 @@ export class TheWorldClient {
           name.startsWith('mat_') &&
           (Boolean(mat.map) || procedural) &&
           !mat.vertexColors;
-        const finish = procedural && !mat.map
-          ? [mat.metalness, mat.roughness, mat.opacity, mat.emissive?.getHexString?.()].join('/')
+        // An authored light circuit may share an albedo and base colour
+        // with unlit steel. Pool only identical finishes in that case.
+        const gain = kind === 'landmark' ? mat.userData?.nightGain : undefined;
+        const finish = (procedural && !mat.map) || Number.isFinite(gain)
+          ? [mat.metalness, mat.roughness, mat.opacity, mat.emissive?.getHexString?.(),
+              mat.userData?.finish, gain].join('/')
           : '';
         const poolKey = canPool ? [procedural ? 'context' : 'base', name,
           mat.color?.getHexString?.(), mat.side, finish].join(':') : null;
@@ -703,6 +710,12 @@ export class TheWorldClient {
 
         if (kind === 'terrain' && terrainShaderRig) {
           child.material = terrainShaderRig.material;
+          return;
+        }
+        if (kind === 'siteSurface' && name === 'terrain_surface' && options.sharedTerrainRig) {
+          // Archaeological ground shares the city's biome colours and world
+          // noise. Its bank/soil primitives retain their independent PBR.
+          child.material = options.sharedTerrainRig.material;
           return;
         }
 
@@ -779,6 +792,7 @@ export class TheWorldClient {
           if (mat.map?.userData?.sharedSheet && mat.emissiveMap) {
             mat.userData.contextGain = name.startsWith('mat_glass') ? 0.38 : 0.58;
           }
+          if (Number.isFinite(gain)) mat.userData.contextGain = gain;
           if (poolKey) canonicalMatPool.set(poolKey, mat);
 
           if (name.startsWith('mat_glass_curtain_') || name.startsWith('mat_facade_')) {
@@ -1495,6 +1509,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.90, 0.74);
           m.emissiveIntensity = 0.78 * litFactor;
         }
+        if (m.userData.finish === 'sky' && mode !== 'golden_gala') m.emissive.setRGB(0.41, 0.72, 1);
         m.emissiveIntensity *= glassGain * (m.userData.contextGain ?? 1);
       }
 
@@ -1550,7 +1565,15 @@ export class TheWorldClient {
 
       // 5. Boulevard streetlamps, bridge lamps & Xianghu palace lanterns
       for (const m of matGroups.warmLuminaires) {
-        if (litFactor === 0) {
+        if (Number.isFinite(m.userData.nightGain)) {
+          // Keep station lettering legible and narrow linear features
+          // distinct from office windows and unfinished curtain walls.
+          if (m.userData.finish === 'red') m.emissive.setRGB(1, 0.012, 0.004);
+          else if (mode === 'cyber_pulse') m.emissive.setRGB(0.45, 0.94, 1);
+          else if (m.userData.finish === 'amber') m.emissive.setRGB(1, 0.26, 0.08);
+          else m.emissive.setRGB(1, 0.80, 0.46);
+          m.emissiveIntensity = 2.15 * litFactor * m.userData.nightGain;
+        } else if (litFactor === 0) {
           m.emissiveIntensity = 0.04;
         } else if (mode === 'cyber_pulse') {
           m.emissive.setRGB(0.45, 0.94, 1.0);
@@ -1632,6 +1655,9 @@ export class TheWorldClient {
     // Keep the previous frame intact while all tiles and districts load.
     // A metro commits their visibility changes together in a single frame.
     const prepareLod = async (lod, { deferWater = false, includeRoads = false, onPart } = {}) => {
+      // A mapped terrain detail replaces base ground in every LOD. It must
+      // arrive before the matching cut-out terrain frame can be committed.
+      await ensureLayer('siteSurface', layers.siteSurface, 'siteSurface');
       const surfaceOnly = lod === 'surface';
       const isLow = lod === 'low' || surfaceOnly;
       const isHigh = lod === 'high';
@@ -1651,14 +1677,16 @@ export class TheWorldClient {
           !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           ensureLayer('roads', layers.roads, 'roads'),
           ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
-          !isHigh && detail && manifest.stats?.landmarkCutouts &&
+          (!isHigh || (options.progressive && detail?.hasSilhouettes)) && detail && manifest.stats?.landmarkCutouts &&
             ensureLayer('buildingsLow', layers.buildings?.low || manifest.layers.buildings?.low, 'buildings'),
           ensureAmbientLife(),
         ]);
         if (isHigh) {
           if (options.progressive) await ensureLandmarkRegistry();
           else await ensureLandmarks();
-        } else if (detail && layerGroups.buildingsMid !== layerGroups.buildingsLow) {
+        }
+        if ((!isHigh || (options.progressive && detail?.hasSilhouettes)) &&
+            detail && layerGroups.buildingsMid !== layerGroups.buildingsLow) {
           // Some districts have a metro-specific mid mesh sampled at a
           // different grade. Compare against the matching district pair so
           // that copies removed along administrative seams stay excluded.
@@ -1679,6 +1707,7 @@ export class TheWorldClient {
         if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow || layerGroups.terrainMid === layerGroups.terrainLow;
         if (layerGroups.water) layerGroups.water.visible = true;
         if (layerGroups.airfield) layerGroups.airfield.visible = true;
+        if (layerGroups.siteSurface) layerGroups.siteSurface.visible = true;
         if (layerGroups.roads) layerGroups.roads.visible = !isLow || includeRoads;
         // A district's low mesh may have been read solely for mid-level infill.
         // In that case the metro tile already owns all visible low massing.
@@ -1702,6 +1731,7 @@ export class TheWorldClient {
     // A streamed city needs only metadata and its complete landmark index
     // before the first selection. Avoid loading distant roads or GLBs here.
     if (options.streamed) {
+      await ensureLayer('siteSurface', layers.siteSurface, 'siteSurface');
       if (!options.progressive && (overlay || options.preloadLandmarkIndex)) await ensureLandmarkRegistry();
     } else {
       onProgress({ stage: 'terrain', label: '加载 3D 地表与水系…', percent: 28 });
@@ -1796,7 +1826,9 @@ export class TheWorldClient {
         return layerGroups.airfield ? manifest.id.split('/').pop().replace(/-airport$/, '') + '-airfield' : null;
       },
       get landmarks() {
-        return landmarkRegistry?.landmarks || [];
+        if (!manifest.siteSurfaces?.length) return landmarkRegistry?.landmarks || [];
+        return [...(landmarkRegistry?.landmarks || []), ...(manifest.siteSurfaces || [])
+          .map(site => ({...site, countsTowardBuildingCoverage:false, renderLayer:'siteSurface'}))];
       },
       get ambientPaths() {
         return ambientData;
@@ -1971,7 +2003,10 @@ export class TheWorldClient {
       ? await this._readManifest(options.clusterId, options.contextManifest)
       : null;
     const city = source?.manifest;
-    const districtIds = city ? city.districts : regionIds;
+    // In-progress city landmark overlays are embedded manifests, not new ready
+    // administrative regions. Reuse the same streaming and LOD ownership path.
+    const cityOverlays = new Map((city?.landmarkOverlays || []).map(overlay => [overlay.id, overlay]));
+    const districtIds = city ? [...city.districts, ...cityOverlays.keys()] : regionIds;
     const tiles = city ? city.contextTiles || [city] : [];
     if (city && (!districtIds?.length || !tiles.length)) {
       throw new Error(`Incomplete metropolitan manifest: ${options.clusterId}`);
@@ -2018,9 +2053,16 @@ export class TheWorldClient {
       pinnedMaterials,
     };
     const initialCount = progressive ? (city ? 0 : 1) : districtIds.length;
+    const initialIds = progressive && city
+      ? districtIds.filter(id => cityOverlays.get(id)?.layers.siteSurface)
+      : districtIds.slice(0, initialCount);
     const loadDistrict = (rid, idx) => this.loadRegion(rid, {
       ...shared, buildingsOnly: Boolean(city), coastalContext, deferSheets: progressive && !city && idx === 0,
       districtLayers: city?.districtLayers?.[rid] || city?.districtLayers?.[rid.split('/').pop()],
+      ...(cityOverlays.has(rid) ? { source: {
+        regionBase: joinUrl(source.regionBase, rid.slice(city.id.length + 1)),
+        manifest: { ...cityOverlays.get(rid), buildId: city.buildId },
+      } } : {}),
       contextVersion: city?.buildId,
       onProgress: (p) => reportClusterProgress(tiles.length + idx, p),
     });
@@ -2034,7 +2076,7 @@ export class TheWorldClient {
         },
         onProgress: (p) => reportClusterProgress(idx, p),
       })),
-      ...districtIds.slice(0, initialCount).map(loadDistrict),
+      ...initialIds.map(id => loadDistrict(id, districtIds.indexOf(id))),
     ]);
     const contextTiles = allRegions.slice(0, tiles.length);
     const subRegions = allRegions.slice(tiles.length);
@@ -2154,10 +2196,10 @@ export class TheWorldClient {
       const discover = async () => {
         let missing = 0;
         const materials = Promise.all(allRegions.map(sr => sr.finishBaseMaterials()));
-        const remaining = districtIds.slice(initialCount);
+        const remaining = districtIds.filter(id => !initialIds.includes(id));
         const additions = await mapLimited(remaining, 4, async (id, i) => {
           if (disposed) return;
-          try { return await loadDistrict(id, initialCount + i); }
+          try { return await loadDistrict(id, districtIds.indexOf(id)); }
           catch (error) {
             missing++;
             console.warn('City manifest unavailable', id, error);
@@ -2241,7 +2283,7 @@ export class TheWorldClient {
     refreshLegacyReflection();
     onProgress(progressive ? {stage: 'base', percent: 90} : { stage: 'ready', label: '全域加载完成', percent: 100 });
 
-    const stats = districtIds.map(id => subRegions.find(sr => sr.id === id)?.manifest.stats ??
+    const stats = districtIds.map(id => subRegions.find(sr => sr.id === id)?.manifest.stats ?? cityOverlays.get(id)?.stats ??
       this.catalogCache?.regions?.find(r => r.id === id)?.stats);
     const totalBuildings = city?.stats?.buildingsCount ?? stats.reduce((n, s) => n + (s?.buildingsCount || 0), 0);
     const totalLandmarks = stats.reduce((n, s) => n + (s?.landmarksCount || 0), 0);
@@ -2257,7 +2299,7 @@ export class TheWorldClient {
       schemaVersion: 'theworld.metro/v1',
       id: options.clusterId || 'asia/china/zhejiang/hangzhou',
       origin: anchor,
-      districts: districtIds.slice(),
+      districts: city?.districts || districtIds.slice(),
       stats: {
         ...city?.stats,
         buildingsCount: totalBuildings,

@@ -62,7 +62,9 @@ def white(rgb=(.78,.77,.73)):
 def glass(rgb=(.20,.27,.29)):
     return material(GLASS,rgb,emissive=(.035,.04,.045))
 def dark():
-    return plain('charcoal-metal',(.15,.16,.17),metallic=.25,roughness=.53)
+    # Use the shared metal ORM without multiplying its calibrated values;
+    # the dark tint preserves the photographed charcoal frames.
+    return material('mat_metal_anodized_silver',(.15,.16,.17))
 def ring(g):
     return np.asarray(orient_polygons(g,exterior_cw=True).exterior.coords)[:-1]
 def poly_at(g, factor):
@@ -119,7 +121,7 @@ def roof_hip(mesh,c,u,w,length,width,y0,rise,overhang=.5):
 def build_museum(p):
     g=p['1022141178']; h=p['154508907']; c=np.array(g.centroid.coords[0])
     copper=material('mat_metal_champagne_bronze',(.30,.23,.16),metallic=.52,roughness=.66)
-    seams=plain('patinated-copper-joint',(.155,.115,.085),metallic=.42,roughness=.72)
+    seams=material('mat_metal_champagne_bronze',(.155,.115,.085))
     panel=white((.46,.43,.38)); gl=glass((.13,.19,.19)); concrete=white((.59,.58,.50))
     # The broad upper copper hull follows the mapped building roof perimeter;
     # the narrow glazed undercroft exposes its overhanging sides.

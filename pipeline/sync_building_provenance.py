@@ -104,9 +104,10 @@ def write_json(path: Path, record: dict, timestamp_field: str | None = None) -> 
     path.write_text(text, encoding="utf-8")
 
 
-def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
+def sync_region_building_dir(region_dir: Path, now_iso: str, manifest_record: dict | None = None) -> dict:
     manifest_path = region_dir / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    virtual_overlay = manifest_record is not None
+    manifest = manifest_record if virtual_overlay else json.loads(manifest_path.read_text(encoding="utf-8"))
     region_id = manifest["id"]
     adcode = str(manifest.get("adcode") or region_dir.name)
     prefix = f"cn-{adcode}" if region_id.startswith("asia/china/") else adcode
@@ -119,7 +120,8 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     layers = manifest.setdefault("layers", {})
     if layers.get("buildingProvenance") != "building/index.json":
         layers["buildingProvenance"] = "building/index.json"
-        write_json(manifest_path, manifest)
+        if not virtual_overlay:
+            write_json(manifest_path, manifest)
 
     landmark_entries: List[dict] = []
     quality_counts = {"verified-recent": 0, "legacy-unverified": 0, "procedural": 0}
@@ -302,7 +304,8 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
         "legacyPhotoAuditPendingCount": quality_counts["legacy-unverified"],
         "proceduralLandmarksCount": quality_counts["procedural"],
     })
-    write_json(manifest_path, manifest)
+    if not virtual_overlay:
+        write_json(manifest_path, manifest)
     ledger = {
         "schemaVersion": "theworld.building-index/v1",
         "regionId": region_id,
@@ -323,18 +326,22 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     }
     write_json(b_dir / "index.json", ledger, "updatedAt")
 
+    ledger_kind = "城市精修工作层建筑物" if virtual_overlay else "本行政区已 3D 化建筑物"
+    publication_note = ("本目录是统一城市场景内的精修工作层，尚未作为独立 ready 行政区发布。"
+                        if virtual_overlay else f"本目录随行政区块 `{region_id}`（行政区划代码 `{adcode}`）自包含分发。")
     readme_lines = [
-        f"# `{region_id}/building/` — 本行政区已 3D 化建筑物溯源与质量考证台账",
+        f"# `{region_id}/building/` — {ledger_kind}溯源与质量考证台账",
         "",
-        f"本目录随行政区块 `{region_id}`（行政区划代码 `{adcode}`）自包含分发。已登记资产 {len(landmark_entries)} 个，其中近期照片核验 {quality_counts['verified-recent']} 个、历史待核验 {quality_counts['legacy-unverified']} 个、程序化增强模型 {quality_counts['procedural']} 个。记录建筑原型资料、PBR 材质绑定、夜景灯效与 GLB SHA-256 校验摘要。",
+        publication_note + f"已登记资产 {len(landmark_entries)} 个，其中近期照片核验 {quality_counts['verified-recent']} 个、历史待核验 {quality_counts['legacy-unverified']} 个、程序化增强模型 {quality_counts['procedural']} 个。记录建筑原型资料、PBR 材质绑定、夜景灯效与 GLB SHA-256 校验摘要。",
         "",
         "## 文件清单",
         "",
         "- [`index.json`](./index.json) — 本行政区已 3D 化建筑总索引",
     ]
     for e in landmark_entries:
+        height_label = f"{e['heightM']}m" if e.get("heightM") is not None else "高度待核实"
         readme_lines.append(
-            f"- [`{e['slug']}.json`](./{e['slug']}.json) — **{e['name']}**（{e['heightM']}m · {e['triangles']:,} tris · `{e['qualityStatus']}` · `{e['license']}`）"
+            f"- [`{e['slug']}.json`](./{e['slug']}.json) — **{e['name']}**（{height_label} · {e['triangles']:,} tris · `{e['qualityStatus']}` · `{e['license']}`）"
         )
     if batches_out:
         readme_lines.append(
@@ -349,6 +356,7 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     )
     (b_dir / "README.md").write_text("\n".join(readme_lines), encoding="utf-8")
     print(f"✓ Synced region building provenance ledger: {region_id}/building/index.json ({len(landmark_entries)} LoD3 + {len(batches_out)} batch)")
+    return manifest
 
 
 def main() -> None:
@@ -360,6 +368,12 @@ def main() -> None:
     dirs = [Path(args.region_dir).resolve()] if args.region_dir else find_region_dirs(REPO_ROOT)
     for rdir in dirs:
         sync_region_building_dir(rdir, now_iso)
+    # Draft city overlays carry real asset dossiers without being published as
+    # standalone ready administrative regions. Their release quotas are kept
+    # explicit in overlay.json and the city refinement plan.
+    from sync_city_landmark_overlays import sync_city_overlays
+    for city_dir in sorted({r.parent for r in dirs}):
+        sync_city_overlays(city_dir, now_iso, sync_region_building_dir)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,162 @@
+{
+  "photoReviewDate": "2027-01-01",
+  "reviewedModels": {
+    "station": "99be7aec20c3051675a5452fa20ba9422ae358f1b3f94f2ed50c724aaf03da7c",
+    "apron": "d15f1cace7d70f283afc7aa1c3ced9702f388ade7b1b3e9d6178511820fafebb",
+    "rail": "774811070378806637c7dbd5715578ce6b6e210ebac66dcb2203d095f7e57062",
+    "gate": "c2cc4f725e47573b2f1c3a5ec0422194eb92fb5b471aa0b2dd02b9b6965ce717",
+    "A": "991488f1e65fb48972f59b44b0a47d8998a7d17f3d16e14ef7150261d76b0d96",
+    "B": "703ecb2affcca3fe6e4a43a547ef8703f745a283ac251ce8ef4686f7130ccc4c",
+    "C": "b0cd779545d0e93fc6a0e54a2c2e92fa122559f093ef041df284002ca696bd43",
+    "D": "584071b908bc8c5e268d5a9e5f1e235f7ff8ff67ec6427dbfcf5107d027d9dbd",
+    "plaza": "8b8a397e9988a274a28e6a3f5eaf14a452d78c31f1170fd517af074aea76829f",
+    "T6": "8a04321342a967238a1f9c144142ac8585de57a9323710d1f0d00903b185c607",
+    "T2": "1abb537707ab558d4d3a00e36a026138e54684ed75aecd6688d1288dfaa4ef0e",
+    "T7": "861cad5324cd4200ec5f07f83b14a15773de1a8b9527f7128fd1da399e2f3f8e",
+    "T4": "61f0c698632f8fa2b6da08c1eefddc7f4e98d8a4edd17cbabba91d1fa55f1be7",
+    "T5": "29815b8ad23ad86dab15ab723aeb0b1fd5f841c2e65f2455421a57dc26088cb0",
+    "live": "7411ded53ab58e8941f176d649378d75b809455b2fe8015299db70da2b8f9e34"
+  },
+  "references": {
+    "13": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2026-11-07",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2026:11:07 16:35:03。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/f9a0a60a-b652-4935-8a7c-ab5740596434.jpg",
+      "imageSha256": "18a24e8d507ca9926ac2757bd25b82a4f21b0a35490ef2e5dd6147f157878797",
+      "viewHeightEvidence": "仓前街道活动现场地面视角，近景可见摊位、行人与商铺界面。无实测机位高度。"
+    },
+    "14": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2026-11-07",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2026:11:07 16:31:54。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/92940403-3a7c-4598-b5fc-69596bb71958.jpg",
+      "imageSha256": "fa5d5ed187035c44f7f9f90a0188f439dfd8c96f4b83f9083061e9b8d0d0e2ca",
+      "viewHeightEvidence": "仓前街道活动现场地面视角，近景可见摊位、行人与商铺界面。无实测机位高度。"
+    },
+    "15": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2026-11-07",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2026:11:07 16:30:08。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/9b54aed3-8d4f-4fbb-830b-56506d442f8b.jpg",
+      "imageSha256": "623d357b3ca4b66e0794ac976c0f91b109c2f9886219e6ea1a5cce45189a4b89",
+      "viewHeightEvidence": "仓前街道活动现场地面视角，近景可见摊位、行人与商铺界面。无实测机位高度。"
+    },
+    "19": {
+      "sourceType": "camera-photo",
+      "viewType": "elevated",
+      "captureDate": "2026-09-04",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2026:09:04 15:01:07。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/2d740c5a-d423-47d2-af32-1b85485d603a.jpg",
+      "imageSha256": "6897261251ba801aac8acfcbf8769db6dfeb856ead5e743e336a20d8df50d446",
+      "viewHeightEvidence": "记者说明从未来新湖中心高层俯拍，画面横跨住宅屋顶。相机离地高度未披露。"
+    },
+    "20": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-03-17",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2025:03:17 12:32:30。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/cf6a26e0-d95a-419a-b2f0-88beaacfa031.jpg",
+      "imageSha256": "4079111ac0a70ce913bfd4bb765a1036d2c151de8e1f62cd4bd08e79ab719871",
+      "viewHeightEvidence": "创景路站附近花田内向上仰拍，近景有花丛与行人。无实测机位高度。"
+    },
+    "21": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-03-17",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2025:03:17 12:39:02。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/ac80a2e1-bf5f-4819-894a-e7ef57ae4208.jpg",
+      "imageSha256": "6e026ba1f7ef6a23e497a32d6d7b0ea64275efa972e42313797230670c3d3213",
+      "viewHeightEvidence": "创景路站附近花田内向上仰拍，近景有花丛与行人。无实测机位高度。"
+    },
+    "22": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-03-23",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2025:03:23 16:27:10。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/1b1b1f74-db00-4d2c-89f9-3be169bdabe2.jpg",
+      "imageSha256": "40321745e495e16a59c4bfd3332bd1e623c492755bed6acb5971fe930e94ec54",
+      "viewHeightEvidence": "未来科技城学术交流中心草坪的地面机位，背景楼群位于帐篷或灯组后方。未标定相机高度。"
+    },
+    "28": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-03-22",
+      "dateEvidence": "《都市快报》记者陈中秋组图，原始 JPEG 的 Canon EOS 5D Mark IV EXIF DateTimeOriginal 为 2025:03:22 18:33:21。未使用网页时间或后期修改时间。",
+      "descriptionUrl": "https://www.dskb.cn/articles/2026-11-08/FMAXTGog1Gr",
+      "imageUrl": "https://hbjt-kbw.oss-cn-hangzhou.aliyuncs.com/front-upload/image/jpeg/1299c5b4-ea56-479a-800b-8d263bbea417.jpg",
+      "imageSha256": "155a28a4216823d8b51d842238138c8317f6c6df89fc3edb731a1927142c8443",
+      "viewHeightEvidence": "未来科技城学术交流中心草坪的地面机位，背景楼群位于帐篷或灯组后方。未标定相机高度。"
+    },
+    "station20258": {
+      "sourceType": "camera-photo",
+      "viewType": "oblique-aerial",
+      "captureDate": "2025-06",
+      "dateEvidence": "杭州西站三周年展览的施炫森作品图注明记拍摄于 2025 年 6 月。",
+      "descriptionUrl": "https://apiv4.cst123.cn/cst/news/preview?id=1154787874063777792",
+      "imageUrl": "https://img-hbcst.oss-cn-hangzhou.aliyuncs.com/hbcst/20250922/202509221436096438.jpg?x-oss-process=image/resize,w_640",
+      "imageSha256": "5e67b940e226e2afbf12fedb7bf077227e0ce7a8a81f6b93795fb2cc73159edb",
+      "viewHeightEvidence": "作品介绍及视线可见车站整片屋面和远处地平线，未披露机型和高度。"
+    },
+    "station202511": {
+      "sourceType": "camera-photo",
+      "viewType": "elevated",
+      "captureDate": "2025-03-08",
+      "dateEvidence": "同一展览简奇轩作品下方给出拍摄日和驶入杭州西站的列车说明。",
+      "descriptionUrl": "https://apiv4.cst123.cn/cst/news/preview?id=1154787874063777792",
+      "imageUrl": "https://img-hbcst.oss-cn-hangzhou.aliyuncs.com/hbcst/20250922/202509221436095931.jpg?x-oss-process=image/resize,w_640",
+      "imageSha256": "56876c3e1ebc3bda84ff5911d2835707253255479f1bfd117056ed5bb13b49dc",
+      "viewHeightEvidence": "相机位于列车和接触网上方，纵向俯视股道，精确高度未知。"
+    },
+    "hz03180": {
+      "sourceType": "camera-photo",
+      "viewType": "elevated",
+      "captureDate": "2026-03",
+      "dateEvidence": "杭州日报将标有四个塔号的照片明确标注为 2026 年 3 月实景图。",
+      "descriptionUrl": "https://apiv4.cst123.cn/cst/news/shareDetail?id=1218939312821764096",
+      "imageUrl": "https://img-hbcst.oss-cn-hangzhou.aliyuncs.com/hbcst/20260318/20260318150908396.jpg?x-oss-process=image/resize,w_640",
+      "imageSha256": "5e142b71cdda8fe3ff3e7208bb5effb751fa1e720195c55ab1c61152e98786d1",
+      "viewHeightEvidence": "正面可越过裙房看到各楼深度及塔冠，未披露机位高度。"
+    },
+    "zj05227": {
+      "sourceType": "camera-photo",
+      "viewType": "oblique-aerial",
+      "captureDate": "2026",
+      "dateEvidence": "2026 年 3 月带楼号对照照片中钢拱尚未贯通，本图已可见连成一体的首榀桁架，最迟于 5 月 22 日刊出。按可证实的年份记录。",
+      "descriptionUrl": "https://zzhz.zjol.com.cn/zjtd/ycbody/202605/t20260522_31678585.shtml",
+      "imageUrl": "https://meizi-zjol-1577-pub.zjol.com.cn/zjtd/ycbody/202605/2057753181982351370_1280px.jpg",
+      "imageSha256": "8491af65796740ee1d16031466428e0a5e4a004d4d3dd2f4bcf1a99e543129ed",
+      "viewHeightEvidence": "向北拍摄的斜俯视角覆盖东西站场及南广场，飞行高度未披露。"
+    },
+    "zj052210": {
+      "sourceType": "camera-photo",
+      "viewType": "elevated",
+      "captureDate": "2026",
+      "dateEvidence": "与 2026 年 3 月实景图相比，首榀钢拱已成环。最迟在 2026 年 5 月 22 日公开，保守只记录年份。",
+      "descriptionUrl": "https://zzhz.zjol.com.cn/zjtd/ycbody/202605/t20260522_31678585.shtml",
+      "imageUrl": "https://meizi-zjol-1577-pub.zjol.com.cn/zjtd/ycbody/202605/2057753181982351376_1280px.png",
+      "imageSha256": "ded7daf133d3561c3fa2747d37e500c6f2ebd57fa330fcf57cb542bf441ae724",
+      "viewHeightEvidence": "从站北方向越过屋面看见塔楼，拍摄高度未披露。"
+    },
+    "w05226": {
+      "sourceType": "camera-photo",
+      "viewType": "oblique-aerial",
+      "captureDate": "2026-05",
+      "dateEvidence": "杭州发布记录 2026 年 5 月 22 日首榀合龙，画面与首次合龙状态一致，吊机仍在。保留月份精度。",
+      "descriptionUrl": "https://m.thepaper.cn/newsDetail_forward_33218716",
+      "imageUrl": "https://imgpai.thepaper.cn/pphimage/20260523/6f405c21-0fea-4cb9-88f1-209b5f6f6958.jpg",
+      "imageSha256": "64b7475b12024523ad8d306c0ad191400df1705ac101d1f6dc1cb91c4e1403d8",
+      "viewHeightEvidence": "俯视约 280 米处的塔冠根部，照片未披露精确机位及离地高度。"
+    }
+  }
+}

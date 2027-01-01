@@ -810,6 +810,7 @@ def build_roads_glb(
     *,
     extra_builders: Iterable[MeshBuilder] = (),
     compact_vertex_colors: bool = False,
+    compact_indices: bool = False,
 ) -> Dict[str, int]:
     highways = MeshBuilder(
         "roads_arterial",
@@ -912,7 +913,8 @@ def build_roads_glb(
     if brick_builder is not None and brick_builder.vertex_count:
         builders.append(brick_builder)
     builders.extend(builder for builder in extra_builders if builder.vertex_count)
-    return write_glb(out_path, builders, scene_name="Roads", compact_vertex_colors=compact_vertex_colors)
+    return write_glb(out_path, builders, scene_name="Roads", compact_vertex_colors=compact_vertex_colors,
+                     compact_indices=compact_indices)
 
 
 # ---------------------------------------------------------------------------
@@ -1299,7 +1301,14 @@ def build_buildings_lods(
     style_overrides_path: Optional[Path] = None,
     region_cfg: Optional[dict] = None,
     low_only: bool = False,
+    *,
+    landmark_silhouettes=None,
+    compact_indices: bool = False,
 ) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
+    # A registered low replacement can have many source parts or come
+    # from a newer site plan. Keep the full eligible source denominator.
+    proxy_ids, proxies, proxy_height = landmark_silhouettes or (set(), (), 0.)
+    proxy_sources = set()
     replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds, buildings=True)
     footprints = BuildingIndex(landmarks_reg_path, building_features)
     city_context = (region_cfg or {}).get("cityContext") if low_only else None
@@ -1396,6 +1405,16 @@ def build_buildings_lods(
             documented_height = ov["heightM"]
             if math.isfinite(documented_height) and documented_height > 0:
                 height_m, h_src = float(documented_height), "reference"
+        if osm_id in proxy_ids:
+            if osm_id in proxy_sources or (not low_only and not is_cutout):
+                raise ValueError(f"Ambiguous or unregistered silhouette source {osm_id}")
+            proxy_sources.add(osm_id)
+            count_low += 1
+            cutout_skipped += int(not low_only)
+            src_counts[h_src] = src_counts.get(h_src, 0) + 1
+            archetype_stats["landmark"] = archetype_stats.get("landmark", 0) + 1
+            max_h = max(max_h, proxy_height)
+            continue
         # Large civic arenas / train stations without explicit OSM height tag get realistic span height
         if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
             height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
@@ -1694,8 +1713,11 @@ def build_buildings_lods(
 
         count_mid += 1
 
-    low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow",
-                          compact_vertex_colors=city_context == "san-francisco") if low_path is not None else {}
+    if proxy_sources != proxy_ids:
+        raise ValueError(f"Missing silhouette sources: {sorted(proxy_ids - proxy_sources)}")
+    low_stats = write_glb(low_path, [low_mb, *proxies], scene_name="BuildingsLow",
+                          compact_vertex_colors=city_context == "san-francisco",
+                          compact_indices=compact_indices) if low_path is not None else {}
     mid_builders = [
         b
         for b in (
@@ -1726,7 +1748,8 @@ def build_buildings_lods(
         mid_builders.append(context_mb)
     if highrise_builders is not None:
         mid_builders.extend(b for b in highrise_builders.values() if b.vertex_count > 0)
-    mid_stats = {"bytes": 0, "triangles": 0, "vertices": 0, "primitives": 0} if low_only else write_glb(mid_path, mid_builders, scene_name="BuildingsMid")
+    mid_stats = {"bytes": 0, "triangles": 0, "vertices": 0, "primitives": 0} if low_only else write_glb(
+        mid_path, mid_builders, scene_name="BuildingsMid", compact_indices=compact_indices)
     summary = {
         "buildingsLow": count_low,
         "buildingsMid": count_mid,
@@ -1737,6 +1760,8 @@ def build_buildings_lods(
         "archetypes": archetype_stats,
         "maxHeightM": round(max_h, 1),
     }
+    if proxies:
+        summary.update(silhouetteSourceCount=len(proxy_sources), landmarkSilhouettes=len(proxies))
     if regional_context:
         summary["contextStyleStats"] = context_stats
     if highrise_builders is not None:

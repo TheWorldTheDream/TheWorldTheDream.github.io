@@ -77,7 +77,7 @@ def native_export(city, city_dir=DEFAULT_CITY):
     context, districts, landmarks = [], [], []
     for tile in city["contextTiles"]:
         layers = tile["layers"]
-        files = {k: {lod: uri(city_dir / layers[k][lod]) for lod in ("low", "mid")}
+        files = {k: {lod: uri(city_dir / layers[k][lod]) if layers[k].get(lod) else None for lod in ("low", "mid")}
                  for k in ("terrain", "buildings")}
         for k in ("water", "roads"):
             if layers.get(k):
@@ -87,10 +87,11 @@ def native_export(city, city_dir=DEFAULT_CITY):
             "baseLayers": files, **placement(anchor, tile["origin"]),
         })
     overrides = city.get("districtLayers", {})
-    for region in city["districts"]:
+    manifests = [(region, read(ROOT / region / 'manifest.json')) for region in city['districts']]
+    manifests.extend((overlay['id'], overlay) for overlay in city.get('landmarkOverlays', []))
+    for region, district in manifests:
         folder = ROOT / region
         folder.resolve().relative_to(city_dir)
-        district = read(folder / "manifest.json")
         source, layers = district["origin"], district["layers"]
         override = overrides.get(region) or overrides.get(folder.name, {})
         variants = override.get("buildings", {})
@@ -103,7 +104,7 @@ def native_export(city, city_dir=DEFAULT_CITY):
                 files["low"] = uri(folder / low)
                 geometry_bounds(out / files["low"])
         base_layers = {"buildings": files}
-        for key in ("airfield", "airfieldNetwork"):
+        for key in ("airfield", "airfieldNetwork", "siteSurface"):
             if reference := override.get(key) or layers.get(key):
                 base_layers[key] = uri(folder / reference)
         for key in ("roads", "ambientPaths", "roadNetwork"):
@@ -112,6 +113,8 @@ def native_export(city, city_dir=DEFAULT_CITY):
         districts.append({
             "id": region, "bounds": district["bounds"], "wgs84Origin": source,
             "baseLayers": base_layers,
+            **({'sourceKind': 'in-progress-city-landmark-overlay', 'refinement': district['refinement']}
+               if district.get('schemaVersion') == 'theworld.landmark-overlay/v1' else {}),
             **placement(anchor, source),
         })
         for lm in read(folder / layers["landmarks"])["landmarks"]:
@@ -121,7 +124,7 @@ def native_export(city, city_dir=DEFAULT_CITY):
                 "wgs84": {"lon": lm["lon"], "lat": lm["lat"], "baseAltM": lm.get("baseAltM", 0)},
                 **placement(anchor, source, lm),
             }
-            if city.get("tallBuildingInventory"):
+            if city.get("tallBuildingInventory") or district.get('refinement', {}).get('tallBuildingInventory'):
                 for key in ("category", "countsTowardBuildingCoverage", "tallBuildingRank", "towerPartId", "sharedPodiumId"):
                     if key in lm:
                         landmark[key] = lm[key]
@@ -199,11 +202,14 @@ def contents(native, tier):
             yield layers["water"], tile
         if tier == "high" and "roads" in layers:
             yield layers["roads"], tile
-        yield layers["buildings"][lod], tile
+        if layers["buildings"].get(lod):
+            yield layers["buildings"][lod], tile
     for district in native["districtLayers"]:
         layers = district["baseLayers"]
         if "airfield" in layers:
             yield layers["airfield"], district
+        if "siteSurface" in layers:
+            yield layers["siteSurface"], district
         if tier == "high":
             if "roads" in layers:
                 yield layers["roads"], district

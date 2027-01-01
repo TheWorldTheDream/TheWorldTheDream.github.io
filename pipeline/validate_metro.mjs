@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { validateCityLandmarkOverlays } from './validate_city_landmarks.mjs';
 
 const readJson = filename => JSON.parse(readFileSync(filename, 'utf8'));
 const area = ([w, s, e, n]) => (e - w) * (n - s);
@@ -37,6 +38,7 @@ export function validateMetro(cityDir, inspectGlb) {
   let registeredLandmarks = 0;
   let registeredBuildingLandmarks = 0;
   const tallLandmarks = new Map();
+  const districtLandmarkIds = new Set();
   for (const id of city.districts) {
     if (path.posix.dirname(id) !== city.id) fail('District outside metropolitan city');
     const slug = path.posix.basename(id);
@@ -45,6 +47,7 @@ export function validateMetro(cityDir, inspectGlb) {
     registeredBuildingLandmarks += district.stats.landmarkBuildingsCount ?? district.stats.landmarksCount;
     const registry = readJson(path.join(cityDir, slug, district.layers.landmarks));
     for (const landmark of registry.landmarks || []) {
+      districtLandmarkIds.add(landmark.id);
       if (landmark.tallBuildingRank === undefined) continue;
       if (!Number.isSafeInteger(landmark.tallBuildingRank) || tallLandmarks.has(landmark.tallBuildingRank)) {
         fail('Invalid or duplicate tall building rank ' + landmark.tallBuildingRank);
@@ -59,6 +62,15 @@ export function validateMetro(cityDir, inspectGlb) {
       if (uri) assets.add(path.posix.normalize(path.posix.join(slug, uri)));
     }
   }
+  const extraLandmarks = validateCityLandmarkOverlays(cityDir, city, inspectGlb);
+  if ([...extraLandmarks.ids].some(id => districtLandmarkIds.has(id))) fail('City overlay duplicates a district landmark ID');
+  for (const uri of extraLandmarks.assets) assets.add(uri);
+  for (const landmark of extraLandmarks.tallLandmarks) {
+    if (tallLandmarks.has(landmark.tallBuildingRank)) fail('Duplicate city overlay tall building rank');
+    tallLandmarks.set(landmark.tallBuildingRank, landmark);
+  }
+  registeredLandmarks += extraLandmarks.landmarksCount;
+  registeredBuildingLandmarks += extraLandmarks.landmarkBuildingsCount;
   if (new Set(city.districts).size !== city.districts.length || registeredLandmarks !== city.stats.landmarksCount) fail('Inconsistent metropolitan district/landmark count');
   if (city.stats.landmarkBuildingsCount !== undefined && registeredBuildingLandmarks !== city.stats.landmarkBuildingsCount) {
     fail('Inconsistent metropolitan building landmark count');
