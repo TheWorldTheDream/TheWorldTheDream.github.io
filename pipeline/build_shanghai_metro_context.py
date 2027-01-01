@@ -301,14 +301,23 @@ def inspect_mesh(path, checksum):
     return np.concatenate(positions), count
 
 
-def verify(city_dir=CITY, *, cols=SIZE, rows=SIZE, variable_water=False, match_lod_edges=False):
+def verify(city_dir=CITY, *, cols=SIZE, rows=SIZE, variable_water=False, match_lod_edges=False, context_only=False):
     """Verify committed bytes, then compare both sides of every shared bank and terrain edge."""
     manifest = read(city_dir / "metro.json")
     ledger = read(city_dir / manifest["provenance"])
     origin = manifest["origin"]
     city = LocalENU(origin["lon"], origin["lat"])
-    surfaces, triangles = {}, 0
+    surfaces, triangles, overlays = {}, 0, 0
     for uri, checksum in ledger["artifacts"].items():
+        if context_only and not uri.startswith("metro/"):
+            # District transport overlays carry independent native geometry
+            # and material audits (including original procedural textures).
+            # Their exact bytes still belong to the metropolitan ledger.
+            overlay = city_dir / uri
+            if overlay.stat().st_size != checksum["bytes"] or digest(overlay) != checksum["sha256"]:
+                raise ValueError(f"{overlay}: stale overlay provenance")
+            overlays += 1
+            continue
         vertices, count = inspect_mesh(city_dir / uri, checksum)
         triangles += count
         if "/terrain/" in uri or "/water/" in uri:
@@ -358,8 +367,9 @@ def verify(city_dir=CITY, *, cols=SIZE, rows=SIZE, variable_water=False, match_l
         max_gap = max(max_gap, gap)
     if checked != (5 if match_lod_edges else 3) * (cols * (rows - 1) + rows * (cols - 1)):
         raise ValueError("Missing shared edges in the metro grid")
-    print(f"Verified {len(ledger['artifacts'])} GLBs, {triangles:,} triangles, "
-          f"{checked} shared edges. Largest mismatch: {1000 * max_gap:.4f} mm.")
+    print(f"Verified {len(ledger['artifacts']) - overlays} context GLBs, {triangles:,} triangles, "
+          f"{checked} shared edges. Largest mismatch: {1000 * max_gap:.4f} mm."
+          + (f" Verified {overlays} district overlay hashes." if overlays else ""))
 
 
 def main():

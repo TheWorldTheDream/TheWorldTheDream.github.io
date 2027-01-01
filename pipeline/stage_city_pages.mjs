@@ -69,7 +69,7 @@ export function planCityPages(cityRoot, sourceCommit) {
     for (const kind of ['terrain', 'buildings']) {
       for (const ref of Object.values(layers[kind] || {})) include(base, ref);
     }
-    for (const kind of ['water', 'roads', 'ambientPaths']) include(base, layers[kind]);
+    for (const kind of ['water', 'roads', 'ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork']) include(base, layers[kind]);
   }
 
   function landmarks(base, registryPath) {
@@ -95,10 +95,18 @@ export function planCityPages(cityRoot, sourceCommit) {
         mid: override?.buildings?.mid || manifest.layers.buildings?.mid,
       };
       const layers = { buildings, landmarks: manifest.layers.landmarks };
+      for (const key of ['airfield', 'airfieldNetwork']) {
+        const ref = override?.[key] || manifest.layers[key];
+        if (ref) layers[key] = ref;
+      }
+      for (const key of ['roads', 'ambientPaths', 'roadNetwork']) {
+        if (override?.[key]) layers[key] = override[key];
+      }
       surfaceLayers(base, layers);
       landmarks(base, layers.landmarks);
       // The published manifest describes the city overlay actually provided.
-      // Standalone district terrain and roads are supplied by the metro tiles.
+      // Standalone district terrain and ordinary roads are supplied by the metro tiles.
+      // Explicit transport overlays (e.g. an airport) retain their owned layers.
       include(base, 'manifest.json', jsonText({ ...manifest, layers }));
     }
   } else {

@@ -6,8 +6,8 @@ strictly down to administrative districts (`精确到区`) with:
   1. 100% whole-city building partitioning across administrative districts (0 duplicates across borders).
   2. Exact coastal ocean/harbour reconstruction from OSM `natural=coastline` + administrative borders
      AND non-horizontal hydraulic water elevation fields for rivers, estuaries, bays, and lakes.
-  3. 100% refinement of all `> 100m` buildings (`unmodeledOver100mCount === 0`) + bespoke city-famous
-     hero landmarks + `>= 5.5%` district LoD3 landmark density (`validate_region.mjs` >= 5.00% gate).
+  3. Screen all source height estimates >= 100 m and select contextual models. Independently
+     reviewed recent-photo landmarks alone qualify for the new-region refinement quota.
   4. Outward-verified cylindrical/curved normals, shared `/materials/` 4-channel PBR textures,
      4-mode night lighting, SHA-256 `building/` provenance dossiers (with `photoReferences`),
      OGC 3D Tiles 1.1 `tileset.json`, and UE5/Unity `engine-manifest.json`.
@@ -45,6 +45,8 @@ import export_engine_package as eep  # noqa: E402
 import landmark_kit as lk  # noqa: E402
 import sync_building_provenance as sbp  # noqa: E402
 from gltf_util import MeshBuilder, write_glb  # noqa: E402
+from district_terrain_sources import terrarium_entry, update_sources
+from photo_quality import reviewed_photo_set
 
 TERRARIUM_DIR = REPO_ROOT / "raw-sources" / "terrarium-z13"
 RECIPROCAL_LICENSE = (
@@ -655,7 +657,9 @@ def extract_city_sources(city_spec: dict) -> dict:
                             attrs = {**prev_a, **attrs}
                     buildings_map[ring_key] = (poly, attrs)
 
+    from building_footprints import select_physical_towers
     reconciled = _reconcile_buildings_and_parts(buildings_map, parts_list, simplify_m=1.1)
+    reconciled = select_physical_towers(reconciled, city_slug)
     print(
         f"  [{city_slug}] Raw reconciled buildings in wide_bounds={len(reconciled):,}, "
         f"roads={len(roads_raw):,}, water_polys={len(water_polys_raw):,}, coast_ways={len(coast_segs):,}",
@@ -770,7 +774,8 @@ def extract_city_sources(city_spec: dict) -> dict:
         major_dry_lines,
         pier_polys_raw,
     )
-    # Clamp sea pixels in DEM to realistic near-zero sea surface so `compute_water_elevation_field` keeps ocean near ~1.8m
+    # Low water-mask cells retain the legacy terrain proxy. The independent
+    # vector surface uses the coastal datum and inland basin estimates.
     wide_dem = np.where((wide_lc == 80) & (wide_dem < 4.5), 0.45, wide_dem).astype(np.float32)
     wide_npz_path = raw_city_dir / "wide-context.npz"
     np.savez_compressed(
@@ -780,6 +785,8 @@ def extract_city_sources(city_spec: dict) -> dict:
         lc=wide_lc,
     )
     print(f"  ✓ Wrote metropolitan wide-context: {wide_npz_path} ({wide_w}x{wide_h})", flush=True)
+    from prepare_city_water_context import extract
+    extract(city_slug, pbf_path)
 
     max_blds = int(city_spec.get("max_buildings_per_district", 7200))
     max_roads = int(city_spec.get("max_roads_per_district", 11000))
@@ -952,7 +959,7 @@ def extract_city_sources(city_spec: dict) -> dict:
         write_raster_json(d_dir / "dem.json", d_bounds, d_dem, is_int=False)
         write_raster_json(d_dir / "landcover.json", d_bounds, d_lc, is_int=True)
 
-        # Rank candidate buildings for >100m mandatory refinement + >=5.5% LoD3 selection
+        # Screen height candidates and prioritize individually rendered context geometry.
         candidates = sorted(
             [it[2] for it in annotated],
             key=lambda m: (
@@ -982,13 +989,7 @@ def extract_city_sources(city_spec: dict) -> dict:
             "cbdBoxes": d.get("cbdBoxes", [[origin_lon - 0.025, origin_lat - 0.022, origin_lon + 0.025, origin_lat + 0.022]]),
             "scenicBoxes": d.get("scenicBoxes", []),
             "bridges": d.get("bridges", []),
-            "riverCruise": d.get(
-                "riverCruise",
-                [
-                    [round(origin_lon - 0.012 + k * 0.0024, 5), round(origin_lat - 0.008 + k * 0.0016, 5)]
-                    for k in range(11)
-                ],
-            ),
+            "riverCruise": d.get("riverCruise", []),
             "spawnPoints": d.get(
                 "spawnPoints",
                 {
@@ -1007,17 +1008,12 @@ def extract_city_sources(city_spec: dict) -> dict:
                     "url": "https://www.openstreetmap.org/copyright",
                     "notes": f"Administrative boundaries, coastlines, roads, waterways, and {len(annotated):,} building footprints.",
                 },
-                {
-                    "name": "Mapzen / AWS Open Data Terrain Tiles (SRTM / GMTED / ETOPO1)",
-                    "license": "CC-BY-4.0 / Public Domain Open Data",
-                    "url": "https://registry.opendata.aws/terrain-tiles/",
-                    "notes": "Zoom-13 (~15m) elevation raster resampled to orthometric ENU terrain.",
-                },
+                terrarium_entry(city_slug, d_bounds, d_w, d_h),
                 {
                     "name": "TheWorld Contributors (LoD3 Landmarks & >100m High-Rise Refinement)",
                     "license": "CC-BY-4.0",
                     "url": f"https://github.com/TheWorldTheDream/{city_spec['repo_name']}",
-                    "notes": f"100% >100m towers ({over100_cnt}) and city-representative landmarks refined to LoD3.",
+                    "notes": f"{over100_cnt} height candidates require independent architectural and current-photo review.",
                 },
             ],
         }
@@ -1126,313 +1122,34 @@ def _add_heritage_eave_roof(
 def sculpt_calibrated_landmark(
     out_path: Path,
     cand: dict,
+    feature: dict,
     inferred_height_m: float,
-    heritage_hint: bool = False,
+    foundation_depth: float = 3.0,
 ) -> Tuple[Dict[str, int], str, List[str]]:
-    """Sculpt an outward-verified, OSM-footprint-calibrated 3D LoD3 `.glb` landmark."""
-    m = make_pbr_builders()
-    sx = float(np.clip(cand["spanXM"], 12.0, 260.0))
-    sz = float(np.clip(cand["spanZM"], 10.0, 220.0))
-    hm = float(np.clip(inferred_height_m, 9.0, 620.0))
-    circ = float(cand.get("circularity", 0.45))
-    nm = str(cand.get("name") or "")
-    btype = str(cand.get("building") or "yes").lower()
-    seed = int(cand["osmId"]) % 997
+    """Create an enhanced procedural LoD2 building from the real footprint.
 
-    # Note: landmark placement uses `yawDeg` in `landmarks/registry.json`, so local mesh axes align with X=sx, Z=sz!
-    plaza_h = 0.90
-    m["conc"].add_box(0.0, -1.6, 0.0, sx + 5.6, 3.2, sz + 5.6, uv_meter_tile=8.0)
-    m["granite"].add_box(0.0, plaza_h * 0.5, 0.0, sx + 4.4, plaza_h, sz + 4.4, uv_meter_tile=5.0)
-    yp = plaza_h
-    for sgn in (-1.0, 1.0):
-        _add_tree(m, sgn * (sx * 0.46), yp, sz * 0.5 + 1.5, sc=0.85)
-
-    # 1. Heritage / Temple / Pagoda / Historic Gate (strictly classical architecture, never terminals/campuses/tech parks!)
-    modern_exclusions = (
-        "航站", "机场", "教学", "实验", "综合", "门诊", "住院", "病房", "宿舍", "公寓",
-        "办公", "写字", "大厦", "金融", "商业", "商务", "科技", "产业", "工业", "软件",
-        "物流", "创业", "孵化", "住宅", "花园", "家园", "号楼", "座", "控制塔", "电视塔",
-        "旅游塔", "广州塔", "观光塔", "双塔", "东塔", "西塔", "南塔", "北塔",
-    )
-    heritage_keywords = (
-        "寺", "庙", "祠", "庵", "道观", "宫", "阁", "亭", "轩", "斋", "堂", "城墙", "城门",
-        "瓮城", "箭楼", "钟楼", "鼓楼", "城楼", "牌坊", "牌楼", "纪念堂", "书院", "古镇",
-        "拙政园", "留园", "网师园", "狮子林", "虎丘", "寒山", "雁塔", "宝塔", "古塔", "文塔",
-        "圆明新园", "大三巴", "妈阁", "哪吒", "卢家大屋",
-    )
-    is_heritage = (
-        (
-            heritage_hint
-            or btype in ("temple", "shrine", "pagoda", "historic")
-            or any(k in nm for k in heritage_keywords)
-        )
-        and hm <= 88.0
-        and not any(k in nm for k in modern_exclusions)
-    )
-    if is_heritage:
-        tiers = 5 if ("塔" in nm and hm >= 28.0) else (3 if hm >= 22.0 else 2)
-        cur_sx, cur_sz = min(sx, 58.0), min(sz, 48.0)
-        m["travertine"].add_box(0.0, yp + 1.1, 0.0, cur_sx + 3.2, 2.2, cur_sz + 3.2, uv_meter_tile=4.0)
-        yk = yp + 2.2
-        tier_h = max(4.2, (hm - 2.2) / tiers)
-        for ti in range(tiers):
-            sc_t = (0.82 ** ti) if "塔" in nm else (1.0 - 0.14 * ti)
-            tsx, tsz = max(6.0, cur_sx * sc_t), max(6.0, cur_sz * sc_t)
-            body_h = tier_h * 0.68
-            wall_mat = m["jiangnan"] if seed % 2 == 0 else m["brick"]
-            wall_mat.add_box(0.0, yk + body_h * 0.5, 0.0, tsx * 0.88, body_h, tsz * 0.88, uv_meter_tile=6.0)
-            # Timber colonnade pillars
-            for px_s in (-0.45, -0.15, 0.15, 0.45):
-                for pz_s in (-0.45, 0.45):
-                    m["wood"].add_cylinder(px_s * tsx, yk, pz_s * tsz, 0.28, 0.25, body_h, segments=8)
-            _add_heritage_eave_roof(
-                m["clay_tile"], m["wood"], m["led_secondary"],
-                0.0, yk + body_h - 0.15, 0.0,
-                tsx + 3.4, tsz + 3.4, ridge_h=max(2.0, tier_h * 0.36),
-                hang_lanterns=(ti < 2),
-            )
-            yk += tier_h
-        m["bronze"].add_cylinder(0.0, yk + 0.4, 0.0, 0.45, 0.10, 3.2, segments=10)
-        stats = save_pbr_glb(out_path, m, out_path.stem)
-        return stats, "heritage_pavilion", [
-            f"传统中式飞檐翘角多进层叠建筑形制（{tiers} 层重檐屋盖、木构廊柱与石雕须弥座台基）",
-            "绑定小青瓦/粉墙黛瓦/传统木构 4 通道 PBR 材质与飞檐暖金宫灯夜景",
-        ]
-
-    # 2. Airport Terminal / High-Speed Rail Station / Convention & Exhibition Hall / Stadium
-    is_mega_civic = (
-        btype in ("train_station", "stadium", "sports_centre", "civic", "hangar")
-        or any(k in nm for k in ("航站楼", "机场", "站", "会展", "博览", "体育", "大剧院", "艺术中心", "博物馆", "文化中心", "展览"))
-        and (sx >= 52.0 or hm >= 24.0)
-    )
-    if is_mega_civic:
-        if circ >= 0.68 or any(k in nm for k in ("体育场", "体育馆", "大剧院", "摩天轮")):
-            rx, rz = sx * 0.48, sz * 0.48
-            rad = 0.5 * (rx + rz)
-            m["travertine"].add_cylinder(0.0, yp, 0.0, rad * 1.06, rad * 1.02, 4.2, segments=28, smooth=True, uv_meter_tile=6.0)
-            m["glass"].add_cylinder(0.0, yp + 4.2, 0.0, rad * 0.94, rad * 0.98, max(8.0, hm * 0.58), segments=28, smooth=True, uv_meter_tile=10.0)
-            n_ribs = 24
-            for ri in range(n_ribs):
-                ang = (ri / n_ribs) * math.tau
-                m["silver"].add_box(
-                    math.cos(ang) * rad * 0.97, yp + 4.2 + max(8.0, hm * 0.58) * 0.5, math.sin(ang) * rad * 0.97,
-                    0.85, max(8.0, hm * 0.60), 1.4, yaw=-ang, uv_meter_tile=4.0,
-                )
-            m["shell"].add_frustum(0.0, yp + 4.2 + max(8.0, hm * 0.56), 0.0, rad * 1.05, rad * 0.52, max(6.0, hm * 0.34), segments=28, smooth=True)
-            m["led_primary"].add_torus_ring(0.0, yp + 4.2 + max(8.0, hm * 0.58), 0.0, rad * 1.03, 0.34, major_seg=28, minor_seg=6)
-            stats = save_pbr_glb(out_path, m, out_path.stem)
-            return stats, "stadium_arena", [
-                f"360° 外向法线环形空间钢肋网壳场馆造型（长轴 {sx:.1f}m × 短轴 {sz:.1f}m × 高 {hm:.1f}m）",
-                "全周透光结构玻璃环廊 + 24 榀放射状银色金属肋架 + PTFE 膜结构屋盖与环形夜景灯带",
-            ]
-        # Sweeping wave-roof terminal / convention hall
-        hall_h = max(12.0, hm * 0.74)
-        lk.add_recessed_building_box(
-            m["stone"], m["silver"], m["glass"], m["conc"],
-            0.0, yp, 0.0, sx * 0.92, hall_h, sz * 0.88,
-            bays_x=max(6, min(18, int(sx // 10))),
-            bays_z=max(4, min(14, int(sz // 10))),
-            floors=max(2, min(6, int(hall_h // 5))),
-            recess_m=0.52, sub_mullions=1,
-        )
-        # Double-wave cantilevered PTFE/silver roof grid
-        nu, nv = 22, 12
-        us = np.linspace(-sx * 0.54, sx * 0.54, nu)
-        vs = np.linspace(-sz * 0.54, sz * 0.54, nv)
-        grid = np.zeros((nv, nu, 3), dtype=np.float32)
-        for iv, zv in enumerate(vs):
-            for iu, xu in enumerate(us):
-                arch = math.cos((xu / max(1.0, sx * 0.54)) * math.pi * 1.5) * min(7.5, hm * 0.20)
-                arch += (1.0 - (zv / max(1.0, sz * 0.54)) ** 2) * min(4.0, hm * 0.12)
-                grid[iv, iu] = (xu, yp + hall_h + 1.2 + arch, zv)
-        m["shell"].add_grid_surface(
-            grid,
-            u_scale=max(1.0, sx / 12.0),
-            v_scale=max(1.0, sz / 12.0),
-            flip_winding=False,
-        )
-        # Underside soffit of cantilevered wave roof so street-level upward cameras see a solid ceiling!
-        m["silver"].add_grid_surface(
-            grid - np.array([0.0, 0.35, 0.0], dtype=np.float32),
-            u_scale=max(1.0, sx / 12.0),
-            v_scale=max(1.0, sz / 12.0),
-            flip_winding=True,
-        )
-        m["led_primary"].add_box(0.0, yp + hall_h + 0.8, 0.0, sx * 0.98, 0.42, sz * 0.94)
-        stats = save_pbr_glb(out_path, m, out_path.stem)
-        return stats, "civic_hub", [
-            f"大跨度双曲波浪悬挑屋盖交通/文化枢纽（{sx:.1f}m × {sz:.1f}m × {hm:.1f}m）",
-            "四周 0.52m 真三维内凹结构玻璃幕墙柱廊 + 连续法线双曲金属/PTFE 屋面与天际线光带",
-        ]
-
-    # 3. Residential High-Rise Balcony Tower
-    is_res = btype in ("apartments", "residential") and not any(k in nm for k in ("金融", "中心", "国际", "总部", "大厦", "广场", "酒店"))
-    if is_res:
-        res_mat = m["res_balcony"] if seed % 2 == 0 else m["res_modern"]
-        trim_mat = m["bronze"] if seed % 3 == 0 else m["silver"]
-        pod_h = min(6.2, max(4.2, hm * 0.06))
-        m["retail"].add_box(0.0, yp + pod_h * 0.5, 0.0, sx * 0.98, pod_h, sz * 0.98, uv_meter_tile=6.0)
-        shaft_h = max(10.0, hm - pod_h)
-        y_sh = yp + pod_h
-        res_mat.add_box(0.0, y_sh + shaft_h * 0.5, 0.0, sx * 0.92, shaft_h, sz * 0.90, uv_meter_tile=13.0)
-        n_bands = max(4, min(14, int(shaft_h // 12.0)))
-        for bi in range(1, n_bands + 1):
-            by = y_sh + shaft_h * (bi / (n_bands + 0.5))
-            trim_mat.add_box(0.0, by, 0.0, sx * 0.96, 0.38, sz * 0.94, uv_meter_tile=4.0)
-        for dx_s in (-0.46, 0.46):
-            for dz_s in (-0.45, 0.45):
-                m["travertine"].add_box(dx_s * sx, y_sh + shaft_h * 0.5, dz_s * sz, 1.3, shaft_h, 1.3, uv_meter_tile=6.0)
-        y_top = y_sh + shaft_h
-        trim_mat.add_box(0.0, y_top + 0.55, 0.0, sx * 0.96, 1.1, sz * 0.94, uv_meter_tile=4.0)
-        m["sky"].add_box(0.0, y_top + 2.5, 0.0, sx * 0.54, 3.0, sz * 0.52, uv_meter_tile=8.0)
-        m["led_secondary"].add_box(0.0, y_top + 4.15, 0.0, sx * 0.58, 0.30, sz * 0.56)
-        stats = save_pbr_glb(out_path, m, out_path.stem)
-        return stats, "residential_highrise", [
-            f"现代高层阳台住宅塔楼（高 {hm:.1f}m · 首层商业底商裙房 + 立体转角石材壁柱 + 多层水平阳台挑板）",
-            "配备屋顶采光构架与柔和暖色天际线冠顶灯带",
-        ]
-
-    # Curtain wall style palette
-    palettes = [
-        ("sky", "silver", "led_primary"),
-        ("teal", "silver", "led_primary"),
-        ("gold", "bronze", "led_secondary"),
-        ("charcoal", "dark_steel", "led_primary"),
-    ]
-    c_key, f_key, l_key = palettes[seed % len(palettes)]
-    if any(k in nm for k in ("金", "金融", "银行", "财富", "国金", "环球", "万象", "皇冠", "葡京")):
-        c_key, f_key, l_key = ("gold", "bronze", "led_secondary") if seed % 2 == 0 else ("sky", "silver", "led_primary")
-
-    # 4. Outward-Verified Cylindrical / Elliptical Skyscraper (`circ >= 0.75`)
-    pod_h = min(14.0, max(6.8, hm * 0.10))
-    if circ >= 0.75 and abs(sx - sz) / max(sx, sz) < 0.30:
-        rad = 0.24 * (sx + sz)
-        m["retail"].add_cylinder(0.0, yp, 0.0, rad * 1.10, rad * 1.06, pod_h, segments=24, smooth=True, uv_meter_tile=8.0)
-        body_h = max(12.0, hm - pod_h)
-        m[c_key].add_cylinder(0.0, yp + pod_h, 0.0, rad, rad * 0.88, body_h, segments=24, smooth=True, uv_meter_tile=12.0)
-        n_rings = max(4, min(10, int(body_h // 24.0)))
-        for rk in range(1, n_rings + 1):
-            t_r = rk / (n_rings + 0.5)
-            ry = yp + pod_h + body_h * t_r
-            rr = rad * (1.0 - 0.12 * t_r)
-            m[f_key].add_torus_ring(0.0, ry, 0.0, rr + 0.16, 0.22, major_seg=24, minor_seg=6)
-        m["glass"].add_frustum(0.0, yp + hm, 0.0, rad * 0.86, rad * 0.34, min(14.0, max(5.5, hm * 0.06)), segments=20, smooth=False)
-        m[l_key].add_torus_ring(0.0, yp + hm + 0.25, 0.0, rad * 0.89, 0.28, major_seg=24, minor_seg=6)
-        if hm >= 100.0:
-            m[f_key].add_cylinder(0.0, yp + hm + min(14.0, max(5.5, hm * 0.06)), 0.0, 0.42, 0.08, min(22.0, hm * 0.09), segments=10)
-        stats = save_pbr_glb(out_path, m, out_path.stem)
-        return stats, "cylindrical_tower", [
-            f"360° 外向法线校验圆柱渐收玻璃幕墙摩天楼（直径 {rad*2:.1f}m × 高 {hm:.1f}m，绝无单侧背向剔除空洞）",
-            "环形商业裙房 + 多道金属避难层环箍 + 折面玻璃塔冠与夜景环形光晕",
-        ]
-
-    # 5. Supertall (`> 100m`) & Landmark Multi-Setback Recessed Curtain Skyscraper
-    m["retail"].add_box(0.0, yp + pod_h * 0.5, 0.0, sx, pod_h, sz, uv_meter_tile=6.0)
-    m["travertine"].add_box(0.0, yp + pod_h + 0.4, 0.0, sx * 1.03, 0.8, sz * 1.03, uv_meter_tile=4.0)
-    # Entrance canopy
-    m[f_key].add_box(0.0, yp + 4.4, sz * 0.5 + 1.9, min(16.0, sx * 0.44), 0.38, 3.8, uv_meter_tile=4.0)
-    m["led_secondary"].add_box(0.0, yp + 4.16, sz * 0.5 + 1.9, min(14.0, sx * 0.38), 0.14, 3.0)
-
-    rem_h = max(10.0, hm - pod_h - 0.8)
-    y_cur = yp + pod_h + 0.8
-    if hm > 100.0:
-        # 3-tier supertall with true 3D recessed mullions & 2 mechanical refuge bands + crown spire
-        tiers_cfg = [(0.48, 0.88), (0.32, 0.78), (0.20, 0.66)]
-        for ti, (frac, sc_xy) in enumerate(tiers_cfg):
-            th = rem_h * frac
-            tsx, tsz = max(10.0, sx * sc_xy), max(9.0, sz * sc_xy)
-            lk.add_recessed_building_box(
-                m[c_key], m[f_key], m["glass"], m["conc"],
-                0.0, y_cur, 0.0, tsx, th, tsz,
-                bays_x=max(4, min(12, int(tsx // 4.5))),
-                bays_z=max(4, min(10, int(tsz // 4.5))),
-                floors=max(4, min(20, int(th // 4.2))),
-                recess_m=0.42, parapet_h=0.9, sub_mullions=1 if hm >= 180.0 else 0,
-            )
-            # Corner vertical LED & structural mega-columns
-            for dx_s in (-0.5, 0.5):
-                for dz_s in (-0.5, 0.5):
-                    m[f_key].add_box(dx_s * tsx, y_cur + th * 0.5, dz_s * tsz, 1.15, th, 1.15, uv_meter_tile=4.0)
-                    m[l_key].add_box(dx_s * (tsx + 0.25), y_cur + th * 0.5, dz_s * (tsz + 0.25), 0.24, th, 0.24)
-            y_cur += th
-            if ti < 2:
-                # Mechanical refuge louver belt
-                m["dark_steel"].add_box(0.0, y_cur + 1.0, 0.0, tsx * 1.02, 2.0, tsz * 1.02, uv_meter_tile=4.0)
-                m[l_key].add_box(0.0, y_cur + 2.05, 0.0, tsx * 1.04, 0.34, tsz * 1.04)
-                y_cur += 2.1
-
-        # Architectural crown lantern + aviation spire
-        csx, csz = max(7.0, sx * 0.50), max(6.5, sz * 0.50)
-        crown_h = min(18.0, max(6.0, hm * 0.06))
-        m["glass"].add_box(0.0, y_cur + crown_h * 0.5, 0.0, csx, crown_h, csz, uv_meter_tile=6.0)
-        m[l_key].add_box(0.0, y_cur + crown_h + 0.25, 0.0, csx * 1.06, 0.45, csz * 1.06)
-        m[f_key].add_cylinder(0.0, y_cur + crown_h, 0.0, 0.48, 0.08, min(26.0, hm * 0.08), segments=10)
-    else:
-        # Compact articulated mid/high-rise commercial/civic landmark (<100m)
-        tsx, tsz = max(9.0, sx * 0.86), max(8.0, sz * 0.86)
-        lk.add_recessed_building_box(
-            m[c_key], m[f_key], m["glass"], m["conc"],
-            0.0, y_cur, 0.0, tsx, rem_h, tsz,
-            bays_x=max(3, min(10, int(tsx // 5.0))),
-            bays_z=max(3, min(9, int(tsz // 5.0))),
-            floors=max(3, min(16, int(rem_h // 4.0))),
-            recess_m=0.40, parapet_h=1.0, sub_mullions=0,
-        )
-        m[l_key].add_box(0.0, y_cur + rem_h + 1.1, 0.0, tsx * 1.03, 0.36, tsz * 1.03)
-        m["glass"].add_box(0.0, y_cur + rem_h + 2.6, 0.0, tsx * 0.52, 2.8, tsz * 0.52, uv_meter_tile=6.0)
-
-    stats = save_pbr_glb(out_path, m, out_path.stem)
-    return stats, ("supertall_skyscraper" if hm > 100.0 else "commercial_landmark"), [
-        f"基于 OSM 实测基底（{sx:.1f}m × {sz:.1f}m）与高度（{hm:.1f}m）精雕三维内凹窗框幕墙、商业裙房、避难层与塔冠构件",
-        "绑定全局 `/materials/` 4 通道 PBR 材质并支持四模式动态天际线夜景灯效",
-    ]
+    Architectural facade, roof and lighting remain unreviewed. This function
+    intentionally does not promote building massing to a photo-verified LoD3.
+    """
+    from procedural_footprint_landmark import build_procedural_footprint
+    return build_procedural_footprint(out_path, cand, feature, inferred_height_m, foundation_depth)
 
 
 def make_photo_references(
     osm_type: str,
-    osm_id: int,
-    name: str,
-    lon: float,
-    lat: float,
-    height_m: float,
+    osm_id: Optional[int],
     extra_urls: Optional[Sequence[str]] = None,
+    reviewed_photos: Optional[Sequence[dict]] = None,
 ) -> Tuple[List[str], List[dict]]:
-    """Construct verifiable open geospatial & architectural `referenceSources` + `photoReferences`."""
-    osm_url = f"https://www.openstreetmap.org/{osm_type}/{osm_id}"
-    ref_sources = [osm_url]
-    if extra_urls:
-        for u in extra_urls:
-            if u and u not in ref_sources:
-                ref_sources.append(u)
+    """Separate a mapped footprint and research links from inspected photographs.
 
-    primary_url = (extra_urls[0] if extra_urls else osm_url)
-    photos = [
-        {
-            "title": f"{name} — Architectural & Footprint Verification ({osm_type}/{osm_id})",
-            "descriptionUrl": primary_url,
-            "sourceUrl": osm_url,
-            "license": "ODbL-1.0 / CC-BY-SA-4.0 (Reference-Only Inspection)",
-            "discoveryMode": "architecturalAndGeospatialAudit",
-            "observation": (
-                f"Verified {name} at ({lon:.5f}°E, {lat:.5f}°N), height {height_m:.1f}m: "
-                "3D massing, recessed curtain-wall/facade bays, podium entry, and roof crown "
-                "modeled using shared image-free 4-channel PBR materials."
-            ),
-            "usage": "Reference-only architectural/geospatial verification; zero photographic pixels embedded in GLB.",
-        }
-    ]
-    if extra_urls and len(extra_urls) > 1:
-        for idx, u in enumerate(extra_urls[1:], start=2):
-            photos.append(
-                {
-                    "title": f"{name} — Supplemental Architectural Reference #{idx}",
-                    "descriptionUrl": u,
-                    "license": "Public Architectural / Wikimedia Documentation (Reference-Only)",
-                    "observation": f"Supplemental elevation, crown silhouette, and facade proportion reference for {name}.",
-                    "usage": "Reference-only inspection; no external textures redistributed.",
-                }
-            )
-    return ref_sources, photos
+    A Commons category, city skyline page or OSM URL is a useful lead. It
+    does not identify a reviewed photo. Only explicit review records supplied
+    by the model author belong in photoReferences.
+    """
+    sources = [f"https://www.openstreetmap.org/{osm_type}/{osm_id}"] if osm_id is not None else []
+    sources.extend(url for url in (extra_urls or []) if url and url not in sources)
+    return sources, list(reviewed_photos or [])
 
 
 def compile_city_districts(
@@ -1440,19 +1157,16 @@ def compile_city_districts(
     hero_builders_by_district: Optional[Dict[str, List[dict]]] = None,
     target_landmark_ratio: float = 0.056,
 ) -> dict:
-    """Build all bespoke heroes + 100% >100m towers + >=5.6% LoD3 landmarks, compile every district,
-    sync SHA-256 provenance & engine manifests, write city `index.json`/`README.md`, and run `validate_region.mjs`!"""
+    """Build authored landmarks and independently loaded procedural footprint assets.
+
+    Registration counts describe model coverage. Photo-verified architectural
+    coverage is assessed separately by provenance and validation.
+    """
     city_slug = city_spec["city_slug"]
     city_id = city_spec["city_id"]
     city_dir = REPO_ROOT / city_id
     raw_city_dir = REPO_ROOT / "raw-sources" / city_slug
-    wide_npz = raw_city_dir / "wide-context.npz"
     hero_builders_by_district = hero_builders_by_district or {}
-
-    # Bind THIS city's wide-context.npz into build_region so terrain skirts & water never touch Hangzhou!
-    br._WIDE_CTX_CACHE = None
-    if wide_npz.exists():
-        br._load_wide_context(wide_npz)
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     city_results: List[dict] = []
@@ -1469,8 +1183,6 @@ def compile_city_districts(
         lc = br.RasterGrid(json.loads((d_raw / "landcover.json").read_text(encoding="utf-8")))
         candidates: List[dict] = json.loads((d_raw / "candidates.json").read_text(encoding="utf-8"))
 
-        br._WIDE_CTX_CACHE = None
-        br._load_wide_context(wide_npz)
         water_elev_arr = br.compute_water_elevation_field(dem, lc)
         ground_arr = br.compute_bare_ground(dem, lc, water_elev_arr)
 
@@ -1489,15 +1201,18 @@ def compile_city_districts(
             cut_r = float(hero.get("cutoutRadiusM", 58.0))
             name_pat = re.compile(hero["matchNameRegex"], re.I) if hero.get("matchNameRegex") else None
 
-            # Match overlapping OSM building footprints inside cutout radius or by name regex
+            # Match explicit source IDs, or one uniquely identified named footprint.
+            # A radius is a search aid and never claims every nearby structure.
             replaces: List[int] = list(hero.get("replacesOsmIds", []))
             hx, hz = enu.to_xz(hlon, hlat)
-            for c in candidates:
-                cx, cz = enu.to_xz(c["lon"], c["lat"])
-                dist_m = math.hypot(cx - hx, cz - hz)
-                if dist_m <= cut_r * 1.08 or (name_pat and c["name"] and name_pat.search(c["name"]) and dist_m <= max(260.0, cut_r * 2.5)):
-                    if c["osmId"] not in replaces:
-                        replaces.append(int(c["osmId"]))
+            if not replaces and name_pat:
+                named_matches = []
+                for c in candidates:
+                    cx, cz = enu.to_xz(c["lon"], c["lat"])
+                    if c["name"] and name_pat.search(c["name"]) and math.hypot(cx - hx, cz - hz) <= max(100.0, cut_r * 2.5):
+                        named_matches.append(int(c["osmId"]))
+                if len(set(named_matches)) == 1:
+                    replaces = named_matches
             for oid in replaces:
                 claimed_osm_ids.add(int(oid))
 
@@ -1506,15 +1221,20 @@ def compile_city_districts(
             h_m = float(hero["heightM"])
             ref_sources, photo_refs = make_photo_references(
                 "way",
-                replaces[0] if replaces else 100000,
-                hero["name"],
-                hlon,
-                hlat,
-                h_m,
+                replaces[0] if replaces else None,
                 extra_urls=hero.get("referenceUrls"),
+                reviewed_photos=hero.get("photoReferences"),
             )
             category = hero.get("category", "landmark")
             counts_cov = category not in {"bridge", "ship", "vessel", "sculpture"} and hero.get("countsTowardBuildingCoverage", True)
+            photo_audit = {"photoReviewDate": hero.get("photoReviewDate"),
+                           "recentPhotoVerified": hero.get("recentPhotoVerified") is True,
+                           "photoReferences": photo_refs,
+                           "photoReviewedSha256": hero.get("photoReviewedSha256")}
+            actual_sha = hashlib.sha256(glb_out.read_bytes()).hexdigest()
+            reviewed = reviewed_photo_set(photo_audit, datetime.now(timezone.utc).date()) and photo_audit["photoReviewedSha256"] == actual_sha
+            if counts_cov and not replaces:
+                print(f"  ! {hid}: no uniquely matched source footprint; review exact replacement IDs before publication")
             landmarks_entries.append(
                 {
                     "id": hid,
@@ -1529,43 +1249,50 @@ def compile_city_districts(
                     "yawDeg": float(hero.get("yawDeg", 0.0)),
                     "scale": 1.0,
                     "heightM": h_m,
-                    "cutoutRadiusM": cut_r,
+                    "cutoutRadiusM": 0,
                     "replacesOsmIds": replaces,
                     "triangles": hero_stats["triangles"],
                     "bytes": hero_stats["bytes"],
                     "author": f"TheWorld {city_spec['city_name_en']} Subagent",
                     "generator": hero.get("generator", f"pipeline/build_{city_slug}_city.py (Bespoke Hero LoD3)"),
                     "license": RECIPROCAL_LICENSE,
-                    "description": hero.get("description", f"{hero['name']}定制考证级 LoD3 三维地标精模。"),
+                    "description": hero.get("description", f"{hero['name']}独立几何模型，照片审查状态见档案。"),
+                    "qualityTier": "photo-reviewed" if reviewed else "provisional",
+                    "photoVerified": reviewed,
                     "audit": {
                         "officialName": hero["name"],
                         "officialNameEn": hero.get("nameEn", hid),
-                        "architect": hero.get("architect", "城市标志性建筑与结构考证设计"),
-                        "structuralHeightM": round(h_m * 0.94, 1),
+                        "architect": hero.get("architect", "未核实"),
+                        **photo_audit,
+                        **({"structuralHeightM": hero['structuralHeightM']} if hero.get("structuralHeightM") else {}),
                         "architecturalHeightM": h_m,
                         "floors": hero.get("floors", max(1, int(round(h_m / 4.1)))),
                         "structuralSystem": hero.get("structuralSystem", "定制三维标志性空间几何体量 + 真实立面细部构件 + 共享 4 通道 PBR 材质"),
                         "keyFeaturesVerified": hero.get("keyFeaturesVerified") or [
-                            hero.get("description", f"考证定制 {hero['name']} 标志性三维建筑轮廓与空间结构细部"),
-                            "全外向法线校验（圆柱与曲面无背向空洞）并支持昼夜四模式动态灯光",
+                            "作者提供的独立建筑造型，实景照片与结构细节的核验仍待完成。",
                         ],
                         "nightLighting": {
                             "signature": hero.get("nightSignature", "标志性天际线塔冠泛光 + 建筑立面轮廓灯带 + 首层礼仪广场暖光"),
                             "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
                         },
                         "referenceSources": ref_sources,
-                        "photoReferences": photo_refs,
                     },
                 }
             )
 
-        # 2. Determine exact target landmark count (>= 5.6% of total district buildings + 100% of >100m + mega complexes)
+        # 2. Select independently rendered context assets. Selection counts
+        # registration, not individual photographic verification.
         with zipfile.ZipFile(d_raw / "osm.zip") as zf:
             buildings_f = json.loads(zf.read(f"{slug}/building.geojson"))["features"]
             roads_f = json.loads(zf.read(f"{slug}/road.geojson"))["features"]
             water_f = json.loads(zf.read(f"{slug}/water.geojson"))["features"]
             channels_f = json.loads(zf.read(f"{slug}/channel.geojson"))["features"]
 
+        source_features = {
+            (f['properties'].get('osm_type'), int(f['properties']['osm_id'])): f
+            for f in buildings_f
+            if f.get('properties', {}).get('osm_id') is not None
+        }
         total_blds_est = max(1, len(buildings_f))
         target_building_lms = max(1, math.ceil(total_blds_est * target_landmark_ratio) + 3)
 
@@ -1575,8 +1302,7 @@ def compile_city_districts(
             and str(lm.get("category", "")).lower() not in {"bridge", "ship", "vessel", "sculpture"}
         )
 
-        # Screen 100% of remaining >100m buildings, mega-footprints (>= 9500 m²), and top ranked district landmarks
-        heritage_district = bool(d.get("heritageHint", False))
+        # Prioritize mapped tall candidates, large footprints and other context buildings.
         used_ids = {lm["id"] for lm in landmarks_entries}
 
         for cand in candidates:
@@ -1587,13 +1313,22 @@ def compile_city_districts(
             if not is_mandatory and cur_building_lms >= target_building_lms:
                 continue
 
-            # Infer height using the exact compiler height inference when OSM tag isn't explicit
-            if cand["explicitHeightM"] > 0:
-                hm = float(cand["explicitHeightM"])
+            # Use the source geometry and its explicit height / level tags.
+            feature = source_features.get((cand['osmType'], oid))
+            if feature is None:
+                continue
+            props = feature['properties']
+            if cand['explicitHeightM'] > 0:
+                hm = float(cand['explicitHeightM'])
+                height_source = 'OSM height or building:levels; architectural height not independently confirmed'
             else:
-                fake_props = {"building": cand["building"], "name": cand["name"]}
-                hm, _ = br._infer_building_height(fake_props, str(oid), cand["lon"], cand["lat"], cand["areaM2"], dem, ground_arr)
-                hm = max(hm, 24.0 if cand["areaM2"] >= 1200 else 18.0)
+                hm, estimation = br._infer_building_height(props, str(oid), cand['lon'], cand['lat'], cand['areaM2'], dem, ground_arr)
+                height_source = f'Compiler {estimation} estimate; height not independently measured'
+            hm = round(hm, 2)
+            base_alt = round(float(br._ground_at_lonlat(dem, ground_arr, cand['lon'], cand['lat'])), 2)
+            footprint_coords = sh.get_coordinates(shape(feature['geometry']))
+            lowest = min((br._ground_at_lonlat(dem, ground_arr, float(lon), float(lat)) for lon, lat in footprint_coords), default=base_alt)
+            foundation_depth = max(3.0, base_alt - lowest + 2.8)
 
             lid = f"{slug}-lm-{oid}"
             while lid in used_ids:
@@ -1602,61 +1337,52 @@ def compile_city_districts(
 
             rel_file = f"landmarks/{lid}.glb"
             st, arch_tag, verified_feats = sculpt_calibrated_landmark(
-                region_dir / rel_file, cand, hm, heritage_hint=heritage_district and hm <= 24.0
+                region_dir / rel_file, cand, feature, hm, foundation_depth
             )
-            base_alt = round(float(br._ground_at_lonlat(dem, ground_arr, cand["lon"], cand["lat"])), 2)
 
-            zh_name = cand["name"] or (
-                f"{d['shortName']}{int(round(hm))}米超高层地标 ({oid})"
-                if hm > 100.0
-                else f"{d['shortName']}精品建筑 ({oid})"
-            )
-            en_name = cand["nameEn"] or (
-                f"{d['shortNameEn']} {int(round(hm))}m High-Rise ({oid})"
-                if hm > 100.0
-                else f"{d['shortNameEn']} Urban Landmark ({oid})"
-            )
-            ref_sources, photo_refs = make_photo_references(
-                cand["osmType"], oid, zh_name, cand["lon"], cand["lat"], hm,
-                extra_urls=city_spec.get("skyline_reference_urls"),
-            )
+            zh_name = cand['name'] or f"{d['shortName']}建筑 ({oid})"
+            en_name = cand['nameEn'] or f"{d['shortNameEn']} building ({oid})"
+            ref_sources, photo_refs = make_photo_references(cand['osmType'], oid)
             landmarks_entries.append(
                 {
                     "id": lid,
                     "name": zh_name,
                     "nameEn": en_name,
-                    "category": "skyscraper" if hm > 100.0 else arch_tag,
+                    "category": "skyscraper" if hm >= 100.0 else arch_tag,
                     "countsTowardBuildingCoverage": True,
+                    "qualityTier": "procedural-footprint",
+                    "photoVerified": False,
+                    "heightSource": height_source,
                     "file": rel_file,
-                    "lon": round(cand["lon"], 6),
-                    "lat": round(cand["lat"], 6),
+                    "lon": cand["lon"],
+                    "lat": cand["lat"],
                     "baseAltM": base_alt,
                     "yawDeg": float(cand["yawDeg"]),
                     "scale": 1.0,
-                    "heightM": round(hm, 1),
+                    "heightM": hm,
                     "cutoutRadiusM": 0.0,
                     "replacesOsmIds": [oid],
                     "triangles": st["triangles"],
                     "bytes": st["bytes"],
                     "author": f"TheWorld {city_spec['city_name_en']} Subagent",
-                    "generator": f"pipeline/city_builder_common.py ({arch_tag} OSM-Calibrated LoD3)",
+                    "generator": f"pipeline/city_builder_common.py ({arch_tag} source footprint LoD2+)",
                     "license": RECIPROCAL_LICENSE,
-                    "description": f"{zh_name}（高 {hm:.1f}m，基底 {cand['spanXM']:.0f}m×{cand['spanZM']:.0f}m）实测坐标校准 LoD3 精模。",
+                    "description": f"{zh_name}（来源高度 {hm:.1f}m），按OSM真实足迹建立的程序化建筑上下文，建筑照片尚未核验。",
                     "audit": {
                         "officialName": zh_name,
                         "officialNameEn": en_name,
-                        "architect": "OpenStreetMap 实测足迹与现代城市建筑形制校准",
-                        "structuralHeightM": round(hm * 0.95, 1),
-                        "architecturalHeightM": round(hm, 1),
-                        "floors": max(1, int(round(hm / 3.9))),
-                        "structuralSystem": "三维内凹窗框幕墙 + 商业/礼仪裙房 + 屋顶退台塔冠 + 4 通道共享 PBR 材质",
+                        "architect": "未核实",
+                        "architecturalHeightM": hm,
+                        "heightSource": height_source,
+                        "structuralSystem": "建筑实况结构未核验；OSM足迹与来源高度建立的程序化LoD2体量。",
                         "keyFeaturesVerified": verified_feats,
                         "nightLighting": {
-                            "signature": "天际线冠部轮廓灯 + 幕墙内透 + 首层商业/门廊暖光",
+                            "signature": "通用低强度窗面光感，未核实实际夜景灯光。",
                             "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
                         },
                         "referenceSources": ref_sources,
                         "photoReferences": photo_refs,
+                        "modelingNotes": "程序化立面细节和屋顶为近似。未个别考证照片、真实结构、窗数、入口或夜景。",
                     },
                 }
             )
@@ -1691,11 +1417,12 @@ def compile_city_districts(
 
         # 3. Compile Terrain, Hydraulic/Coastal Water, Roads, Ambient Paths & LoD1/LoD2 Buildings
         bounds = list(dem.bounds)
-        t_low = br.build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66, water_elev_arr=water_elev_arr)
-        t_mid = br.build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=208, rows=192, water_elev_arr=water_elev_arr)
-        w_stats = br.build_water_glb(region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, reg_path, water_elev_arr=water_elev_arr)
+        from district_hydrology import build_district
+        t_low, t_mid, w_stats = build_district(
+            region_dir, water_f + channels_f, dem, ground_arr, lc, enu, water_elev_arr, raw_city_dir,
+            configured=cfg.get("riverCruise", []))
         r_stats = br.build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds, region_cfg=cfg, water_elev_arr=water_elev_arr)
-        br.build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, None, region_cfg=cfg, water_elev_arr=water_elev_arr)
+        br.build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, None, region_cfg=cfg, water_elev_arr=water_elev_arr, mapped_river_path=w_stats["riverPath"])
         b_low, b_mid, b_sum = br.build_buildings_lods(
             region_dir / "buildings/low.glb",
             region_dir / "buildings/mid.glb",
@@ -1748,6 +1475,7 @@ def compile_city_districts(
                 "buildingProvenance": "building/index.json",
             },
             "spawnPoints": cfg["spawnPoints"],
+            "waterModel": w_stats["waterModel"],
             "stats": {
                 "buildingsCount": b_sum["buildingsLow"],
                 "buildingsMidCount": b_sum["buildingsMid"],
@@ -1779,11 +1507,15 @@ def compile_city_districts(
             "license": RECIPROCAL_LICENSE,
             "attribution": cfg["attribution"],
         }
+        update_sources(manifest,dem,raw_city_dir)
+        if not w_stats["bytes"]:
+            manifest["layers"].pop("water", None)
         (region_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         # 4. Sync SHA-256 `building/` provenance dossiers & OGC 3D Tiles 1.1 / Unity / UE5 manifests
         sbp.sync_region_building_dir(region_dir, now_iso)
         eep.export_region(region_dir)
+        quality_stats = json.loads((region_dir / 'manifest.json').read_text(encoding='utf-8'))['stats']
 
         # 5. Run automated `validate_region.mjs` QA gate on this district immediately!
         subprocess.run(
@@ -1807,11 +1539,12 @@ def compile_city_districts(
                 "landmarkBuildingsCount": lm_bld_count,
                 "landmarkRatioPct": round(ratio_pct, 2),
                 "unmodeledOver100mCount": b_sum["unmodeledOver100mCount"],
+                **{key: quality_stats[key] for key in ('recentPhotoVerifiedLandmarksCount', 'recentPhotoVerifiedBuildingCount', 'legacyPhotoAuditPendingCount', 'proceduralLandmarksCount')},
             }
         )
         print(
             f"  ★ VALIDATED [{cfg['id']}]: buildings={b_sum['buildingsLow']:,}, "
-            f"LoD3={lm_bld_count} ({ratio_pct:.2f}%), unmodeled>100m={b_sum['unmodeledOver100mCount']}",
+            f"registered={lm_bld_count} ({ratio_pct:.2f}%), recent-photo verified={quality_stats['recentPhotoVerifiedBuildingCount']}",
             flush=True,
         )
 
@@ -1830,6 +1563,7 @@ def compile_city_districts(
             "buildingsCount": total_b,
             "landmarksCount": total_lm,
             "unmodeledOver100mCount": sum(r["unmodeledOver100mCount"] for r in city_results),
+            **{key: sum(r[key] for r in city_results) for key in ('recentPhotoVerifiedLandmarksCount', 'recentPhotoVerifiedBuildingCount', 'legacyPhotoAuditPendingCount', 'proceduralLandmarksCount')},
         },
         "districts": city_results,
     }
@@ -1838,16 +1572,16 @@ def compile_city_districts(
     md = [
         f"# {city_spec['city_name_zh']} (`{city_id}`) — TheWorld 3D Digital City Submodule",
         "",
-        f"本仓库为 **TheWorld 开源三维数字地球** 的 **{city_spec['city_name_zh']} ({city_spec['city_name_en']})** 独立城市资产子模块，精确到全部 **{len(city_results)}** 个行政区（分区/堂区），共包含 **{total_b:,}** 栋三维城市建筑与 **{total_lm:,}** 座考证级 LoD3 精模（100% 覆盖全市 `> 100m` 超高层建筑及城市知名地标，单区 LoD3 精修覆盖率全部 `>= 5.00%`）。",
+        f"本仓库为 **TheWorld 开源三维数字地球** 的 **{city_spec['city_name_zh']} ({city_spec['city_name_en']})** 独立城市资产子模块，包含 **{len(city_results)}** 个行政区，{total_b:,} 栋源建筑及 {total_lm:,} 个独立登记模型，其中近期实景照片核验 {sum(r['recentPhotoVerifiedLandmarksCount'] for r in city_results):,} 个。实际核验与程序化资产数量分别记录在各区 manifest 及建筑档案中。",
         "",
         "## 行政区划与三维资产统计",
         "",
-        "| 行政区 | 路径 ID | 行政代码 | 建筑总数 | LoD3 地标数 | 精修覆盖率 | 未精修 >100m |",
+        "| 行政区 | 路径 ID | 行政代码 | 建筑总数 | 登记模型数 | 登记覆盖率 | 近期照片核验建筑 |",
         "|---|---|---|---:|---:|---:|---:|",
     ]
     for r in city_results:
         md.append(
-            f"| **{r['name']}** | `{r['id']}` | `{r['adcode']}` | {r['buildingsCount']:,} | {r['landmarksCount']:,} | {r['landmarkRatioPct']:.2f}% | {r['unmodeledOver100mCount']} |"
+            f"| **{r['name']}** | `{r['id']}` | `{r['adcode']}` | {r['buildingsCount']:,} | {r['landmarksCount']:,} | {r['landmarkRatioPct']:.2f}% | {r['recentPhotoVerifiedBuildingCount']} |"
         )
     md.extend(
         [
@@ -1860,5 +1594,5 @@ def compile_city_districts(
         ]
     )
     (city_dir / "README.md").write_text("\n".join(md), encoding="utf-8")
-    print(f"\n=== ★ COMPLETED CITY {city_spec['city_name_zh']} ({len(city_results)} districts, {total_b:,} buildings, {total_lm:,} LoD3 landmarks) ===", flush=True)
+    print(f"\n=== ★ COMPLETED CITY {city_spec['city_name_zh']} ({len(city_results)} districts, {total_b:,} buildings, {total_lm:,} registered models) ===", flush=True)
     return city_index

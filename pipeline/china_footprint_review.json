@@ -1,0 +1,712 @@
+{
+  "schema": "theworld.footprint-review/v1",
+  "reviewedPairs": 24,
+  "basis": "Frozen district archives. The repeated shaft is on the same site as the retained tower and occupied substantially the same vertical interval. Most duplicates are shopping podiums expanded into copies of their own upper towers. The identifiers with a podium origin are local split identifiers, not public OSM way numbers. Heights and base elevations are the pre-merge model values, not independent surveys.",
+  "geometryCheck": "Verify each paired trace against its stated ZIP. Require intersection over union of at least 0.85, centroid separation below 4 m and vertical overlap of at least 90% of the shorter registered span. These thresholds only apply to the reviewed pairs in this ledger.",
+  "commands": [
+    "python3 pipeline/test_building_footprints.py",
+    "python pipeline/audit_china_footprints.py --verify-review",
+    "python pipeline/audit_china_footprints.py --strict",
+    "python3 pipeline/audit_building_registrations.py --strict"
+  ],
+  "unresolvedExamples": [
+    {
+      "city": "hong-kong",
+      "district": "north",
+      "source": "raw-sources/hong-kong/north/osm.zip",
+      "centroid": [
+        114.1447186,
+        22.4999195
+      ],
+      "intersectionOverUnion": 1,
+      "first": {
+        "id": "way/208971150",
+        "name": "御庭軒 Grand Regentville",
+        "layer": "1",
+        "building": "yes",
+        "landuse": "residential"
+      },
+      "second": {
+        "id": "way/1329675140",
+        "name": "聯和墟市政大廈 Luen Wo Hui Municipal Services Building",
+        "layer": null,
+        "building": "civic"
+      },
+      "action": "Retain both. Their functions and vertical labels differ. Neither record establishes the height or lower extent of either structure. A coincident exterior alone cannot distinguish a stack from a duplicate."
+    }
+  ],
+  "districts": [
+    {
+      "city": "guangzhou",
+      "district": "yuexiu",
+      "source": "raw-sources/guangzhou/yuexiu/osm.zip",
+      "sha256": "43725c34c0b05ae2c3da5e72bb43cd5deee1d6bfecb2947228cff45ca9c94c65",
+      "pairs": [
+        {
+          "retained": {
+            "id": "yuexiu-lm-9269731471",
+            "sourceId": "9269731471",
+            "name": "世贸大厦商场",
+            "osmEntity": "way/926973147",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 120.0,
+            "baseAltM": 34.09
+          },
+          "superseded": {
+            "id": "yuexiu-lm-2549832101",
+            "sourceId": "2549832101",
+            "name": "广州友谊商店",
+            "osmEntity": "way/254983210",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 120.0,
+            "baseAltM": 34.09
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "yuexiu-lm-9269731472",
+            "sourceId": "9269731472",
+            "name": "世贸大厦商场",
+            "osmEntity": "way/926973147",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 114.0,
+            "baseAltM": 36.26
+          },
+          "superseded": {
+            "id": "yuexiu-lm-2549832102",
+            "sourceId": "2549832102",
+            "name": "广州友谊商店",
+            "osmEntity": "way/254983210",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 114.0,
+            "baseAltM": 36.26
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        }
+      ]
+    },
+    {
+      "city": "shenzhen",
+      "district": "luohu",
+      "source": "raw-sources/shenzhen/luohu/osm.zip",
+      "sha256": "82874702de3554f6ec64a08bcce13f8e23c1e423ce0224535237e9497600daf0",
+      "pairs": [
+        {
+          "retained": {
+            "id": "luohu-lm-1420237956",
+            "sourceId": "1420237956",
+            "name": "B座",
+            "osmEntity": "way/1420237956",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 135.7,
+            "baseAltM": 21.94
+          },
+          "superseded": {
+            "id": "luohu-lm-12717545911",
+            "sourceId": "12717545911",
+            "name": null,
+            "osmEntity": "way/1271754591",
+            "derivedFromPodium": true,
+            "building": "office",
+            "heightM": 135.7,
+            "baseAltM": 21.94
+          },
+          "intersectionOverUnion": 0.999313,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "luohu-lm-1420237955",
+            "sourceId": "1420237955",
+            "name": "A座",
+            "osmEntity": "way/1420237955",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 125.8,
+            "baseAltM": 22.92
+          },
+          "superseded": {
+            "id": "luohu-lm-12717545912",
+            "sourceId": "12717545912",
+            "name": null,
+            "osmEntity": "way/1271754591",
+            "derivedFromPodium": true,
+            "building": "office",
+            "heightM": 125.8,
+            "baseAltM": 22.92
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        }
+      ]
+    },
+    {
+      "city": "shenzhen",
+      "district": "futian",
+      "source": "raw-sources/shenzhen/futian/osm.zip",
+      "sha256": "969f58c959963c216ef4dc4cdfe200351ec397cdf7852661d2824b8f06850929",
+      "pairs": [
+        {
+          "retained": {
+            "id": "futian-lm-345409515",
+            "sourceId": "345409515",
+            "name": "D座",
+            "osmEntity": "way/345409515",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 120.0,
+            "baseAltM": 9.28
+          },
+          "superseded": {
+            "id": "futian-lm-2459781651",
+            "sourceId": "2459781651",
+            "name": null,
+            "osmEntity": "way/245978165",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 120.0,
+            "baseAltM": 9.28
+          },
+          "intersectionOverUnion": 0.977853,
+          "registrationSeparationM": 0.1113,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "futian-lm-345409512",
+            "sourceId": "345409512",
+            "name": "C座",
+            "osmEntity": "way/345409512",
+            "derivedFromPodium": false,
+            "building": "commercial",
+            "heightM": 120.0,
+            "baseAltM": 8.01
+          },
+          "superseded": {
+            "id": "futian-lm-2459781652",
+            "sourceId": "2459781652",
+            "name": null,
+            "osmEntity": "way/245978165",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 120.0,
+            "baseAltM": 8.01
+          },
+          "intersectionOverUnion": 0.983923,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "futian-lm-345409513",
+            "sourceId": "345409513",
+            "name": "深圳大中华希尔顿酒店",
+            "osmEntity": "way/345409513",
+            "derivedFromPodium": false,
+            "building": "yes",
+            "heightM": 120.0,
+            "baseAltM": 8.28
+          },
+          "superseded": {
+            "id": "futian-lm-2459781653",
+            "sourceId": "2459781653",
+            "name": null,
+            "osmEntity": "way/245978165",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 120.0,
+            "baseAltM": 8.28
+          },
+          "intersectionOverUnion": 0.983947,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "futian-lm-345409514",
+            "sourceId": "345409514",
+            "name": "A座",
+            "osmEntity": "way/345409514",
+            "derivedFromPodium": false,
+            "building": "commercial",
+            "heightM": 180.0,
+            "baseAltM": 8.11
+          },
+          "superseded": {
+            "id": "futian-lm-2459781654",
+            "sourceId": "2459781654",
+            "name": null,
+            "osmEntity": "way/245978165",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 180.0,
+            "baseAltM": 8.11
+          },
+          "intersectionOverUnion": 0.982553,
+          "registrationSeparationM": 0.1028,
+          "verticalOverlapOfShorterSpan": 1.0
+        }
+      ]
+    },
+    {
+      "city": "hong-kong",
+      "district": "wan-chai",
+      "source": "raw-sources/hong-kong/wan-chai/osm.zip",
+      "sha256": "058ca8f67e6cfee1b06cb7a6fa0979db1e4c87ec2bee948733593c70e8a27fa6",
+      "pairs": [
+        {
+          "retained": {
+            "id": "wan-chai-lm-107497701",
+            "sourceId": "107497701",
+            "name": "華潤大廈 China Resources Building",
+            "osmEntity": "way/107497701",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 178.0,
+            "baseAltM": 30.99
+          },
+          "superseded": {
+            "id": "wan-chai-lm-200238688",
+            "sourceId": "200238688",
+            "name": null,
+            "osmEntity": "way/200238688",
+            "derivedFromPodium": false,
+            "building": "retail",
+            "heightM": 178.0,
+            "baseAltM": 30.99
+          },
+          "intersectionOverUnion": 0.902432,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "wan-chai-lm-18183384",
+            "sourceId": "18183384",
+            "name": "海港中心 Harbour Centre",
+            "osmEntity": "relation/18183384",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 146.0,
+            "baseAltM": 16.79
+          },
+          "superseded": {
+            "id": "wan-chai-lm-404911532",
+            "sourceId": "404911532",
+            "name": null,
+            "osmEntity": "way/40491153",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 136.8,
+            "baseAltM": 16.79
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "wan-chai-lm-18183385",
+            "sourceId": "18183385",
+            "name": "鷹君中心 Great Eagle Centre",
+            "osmEntity": "relation/18183385",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 146.0,
+            "baseAltM": 26.24
+          },
+          "superseded": {
+            "id": "wan-chai-lm-404911531",
+            "sourceId": "404911531",
+            "name": null,
+            "osmEntity": "way/40491153",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 136.8,
+            "baseAltM": 26.24
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        }
+      ]
+    },
+    {
+      "city": "hong-kong",
+      "district": "north",
+      "source": "raw-sources/hong-kong/north/osm.zip",
+      "sha256": "65e279dc745f4e86b4700dc73863dc53f53388dba9559eb99b84c0b617d9b6aa",
+      "pairs": [
+        {
+          "retained": {
+            "id": "north-lm-756221062",
+            "sourceId": "756221062",
+            "name": "清濤苑 Ching Tao Court",
+            "osmEntity": "way/756221062",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 131.2,
+            "baseAltM": 12.44
+          },
+          "superseded": {
+            "id": "north-lm-1298784947",
+            "sourceId": "1298784947",
+            "name": "清濤商場 Ching Tao Shopping Centre",
+            "osmEntity": "way/1298784947",
+            "derivedFromPodium": false,
+            "building": "commercial",
+            "heightM": 155.8,
+            "baseAltM": 12.44
+          },
+          "intersectionOverUnion": 0.993729,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        }
+      ]
+    },
+    {
+      "city": "hong-kong",
+      "district": "central-and-western",
+      "source": "raw-sources/hong-kong/central-and-western/osm.zip",
+      "sha256": "06c90f3cc4501239304bd88f351ea1dd4935facd5c2caa821ded04240b3a0a87",
+      "pairs": [
+        {
+          "retained": {
+            "id": "central-and-western-lm-184706139",
+            "sourceId": "184706139",
+            "name": "招商局大廈 China Merchants Tower",
+            "osmEntity": "way/184706139",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 155.8,
+            "baseAltM": 35.33
+          },
+          "superseded": {
+            "id": "central-and-western-lm-149378221",
+            "sourceId": "149378221",
+            "name": "信德中心 Shun Tak Centre",
+            "osmEntity": "relation/14937822",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 155.8,
+            "baseAltM": 35.33
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "central-and-western-lm-184706138",
+            "sourceId": "184706138",
+            "name": "西座 West Tower",
+            "osmEntity": "way/184706138",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 155.8,
+            "baseAltM": 53.87
+          },
+          "superseded": {
+            "id": "central-and-western-lm-149378222",
+            "sourceId": "149378222",
+            "name": "信德中心 Shun Tak Centre",
+            "osmEntity": "relation/14937822",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 155.8,
+            "baseAltM": 53.87
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "central-and-western-lm-540177790",
+            "sourceId": "540177790",
+            "name": "2座 Block 2",
+            "osmEntity": "way/540177790",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 147.2,
+            "baseAltM": 130.07
+          },
+          "superseded": {
+            "id": "central-and-western-lm-12735971691",
+            "sourceId": "12735971691",
+            "name": null,
+            "osmEntity": "way/1273597169",
+            "derivedFromPodium": true,
+            "building": "yes",
+            "heightM": 147.2,
+            "baseAltM": 130.22
+          },
+          "intersectionOverUnion": 0.902323,
+          "registrationSeparationM": 1.0607,
+          "verticalOverlapOfShorterSpan": 0.99898
+        },
+        {
+          "retained": {
+            "id": "central-and-western-lm-815414027",
+            "sourceId": "815414027",
+            "name": "1座 Block 1",
+            "osmEntity": "way/815414027",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 140.8,
+            "baseAltM": 121.86
+          },
+          "superseded": {
+            "id": "central-and-western-lm-12735971692",
+            "sourceId": "12735971692",
+            "name": null,
+            "osmEntity": "way/1273597169",
+            "derivedFromPodium": true,
+            "building": "yes",
+            "heightM": 140.8,
+            "baseAltM": 121.4
+          },
+          "intersectionOverUnion": 0.871488,
+          "registrationSeparationM": 1.3711,
+          "verticalOverlapOfShorterSpan": 0.99673
+        },
+        {
+          "retained": {
+            "id": "central-and-western-lm-107353963",
+            "sourceId": "107353963",
+            "name": null,
+            "osmEntity": "way/107353963",
+            "derivedFromPodium": false,
+            "building": "yes",
+            "heightM": 126.0,
+            "baseAltM": 9.78
+          },
+          "superseded": {
+            "id": "central-and-western-lm-1576033052",
+            "sourceId": "1576033052",
+            "name": null,
+            "osmEntity": "way/1576033052",
+            "derivedFromPodium": false,
+            "building": "commercial",
+            "heightM": 126.0,
+            "baseAltM": 9.78
+          },
+          "intersectionOverUnion": 0.975693,
+          "registrationSeparationM": 0.366,
+          "verticalOverlapOfShorterSpan": 1.0,
+          "evidence": {
+            "rawSource": "raw-sources/pbf-cache/hong-kong.osm.pbf",
+            "sha256": "b4a92fddea9d859e39355925c30e246c375ed4d6f829c68810f0d524754b9e80",
+            "osmSource": "https://www.openstreetmap.org/relation/13998995",
+            "heightSource": "https://www.openstreetmap.org/way/107353963/history/6",
+            "secondSource": "https://www.openstreetmap.org/way/1576033052/history/1",
+            "notes": "The relation has one 34-storey outline and five glass parts 1047673348 through 1047673344 rising successively to 60, 76, 92, 108 and 126 m. Both ways were edited 2026-11-06T10:44:53Z and share nine consecutive vertices. The secondary commercial trace has no independent height, layer or minimum height. Its processed 126 m shaft comes from the same parts. The two previous meshes project to 99.13% overlap of the smaller trace above 63 m and above 100.8 m."
+          }
+        }
+      ]
+    },
+    {
+      "city": "hong-kong",
+      "district": "kowloon-city",
+      "source": "raw-sources/hong-kong/kowloon-city/osm.zip",
+      "sha256": "b55c48e1d33497d44980e342cab737e2db52c63accade4e3c090adb60d9e2447",
+      "pairs": [
+        {
+          "retained": {
+            "id": "kowloon-city-lm-1315343985",
+            "sourceId": "1315343985",
+            "name": "第1座 Tower 1",
+            "osmEntity": "way/1315343985",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 147.2,
+            "baseAltM": 5.44
+          },
+          "superseded": {
+            "id": "kowloon-city-lm-180412871",
+            "sourceId": "180412871",
+            "name": "天璽·天Mall Cullinan Sky Mall",
+            "osmEntity": "relation/18041287",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 174.8,
+            "baseAltM": 5.44
+          },
+          "intersectionOverUnion": 1.0,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "kowloon-city-lm-151396658",
+            "sourceId": "151396658",
+            "name": "第2座 Tower 2",
+            "osmEntity": "way/151396658",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 105.6,
+            "baseAltM": 21.42
+          },
+          "superseded": {
+            "id": "kowloon-city-lm-4287035961",
+            "sourceId": "4287035961",
+            "name": "昇御商場 Chatham Place",
+            "osmEntity": "way/428703596",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 125.4,
+            "baseAltM": 21.37
+          },
+          "intersectionOverUnion": 0.86722,
+          "registrationSeparationM": 2.1062,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "kowloon-city-lm-151396656",
+            "sourceId": "151396656",
+            "name": "第1座 Tower 1",
+            "osmEntity": "way/151396656",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 105.6,
+            "baseAltM": 23.15
+          },
+          "superseded": {
+            "id": "kowloon-city-lm-4287035962",
+            "sourceId": "4287035962",
+            "name": "昇御商場 Chatham Place",
+            "osmEntity": "way/428703596",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 125.4,
+            "baseAltM": 23.27
+          },
+          "intersectionOverUnion": 0.873039,
+          "registrationSeparationM": 2.0423,
+          "verticalOverlapOfShorterSpan": 0.99886
+        }
+      ]
+    },
+    {
+      "city": "hong-kong",
+      "district": "yau-tsim-mong",
+      "source": "raw-sources/hong-kong/yau-tsim-mong/osm.zip",
+      "sha256": "af00e0f6834851d3c9d306c8559e02f8aeb42eea7699081460d54fbc477626d0",
+      "pairs": [
+        {
+          "retained": {
+            "id": "yau-tsim-mong-lm-1500261130",
+            "sourceId": "1500261130",
+            "name": "Tower 2",
+            "osmEntity": "way/1500261130",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 95.0,
+            "baseAltM": 2.8
+          },
+          "superseded": {
+            "id": "yau-tsim-mong-lm-204612111",
+            "sourceId": "204612111",
+            "name": "Stage IGC",
+            "osmEntity": "relation/20461211",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 95.0,
+            "baseAltM": 2.8
+          },
+          "intersectionOverUnion": 0.993664,
+          "registrationSeparationM": 0.0,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "yau-tsim-mong-lm-1500261134",
+            "sourceId": "1500261134",
+            "name": "Tower 1",
+            "osmEntity": "way/1500261134",
+            "derivedFromPodium": false,
+            "building": "office",
+            "heightM": 117.8,
+            "baseAltM": 7.65
+          },
+          "superseded": {
+            "id": "yau-tsim-mong-lm-204612112",
+            "sourceId": "204612112",
+            "name": "Stage IGC",
+            "osmEntity": "relation/20461211",
+            "derivedFromPodium": true,
+            "building": "retail",
+            "heightM": 117.8,
+            "baseAltM": 7.65
+          },
+          "intersectionOverUnion": 0.995616,
+          "registrationSeparationM": 0.1113,
+          "verticalOverlapOfShorterSpan": 1.0
+        },
+        {
+          "retained": {
+            "id": "yau-tsim-mong-lm-25608721",
+            "sourceId": "25608721",
+            "name": "天璽II The Cullinan II",
+            "osmEntity": "way/25608721",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 270.0,
+            "baseAltM": 17.68
+          },
+          "superseded": {
+            "id": "yau-tsim-mong-lm-222821821",
+            "sourceId": "222821821",
+            "name": null,
+            "osmEntity": "relation/22282182",
+            "derivedFromPodium": true,
+            "building": "yes",
+            "heightM": 270.0,
+            "baseAltM": 17.63
+          },
+          "intersectionOverUnion": 0.885922,
+          "registrationSeparationM": 3.5887,
+          "verticalOverlapOfShorterSpan": 0.99981
+        },
+        {
+          "retained": {
+            "id": "yau-tsim-mong-lm-200726114",
+            "sourceId": "200726114",
+            "name": "天璽I The Cullinan I",
+            "osmEntity": "way/200726114",
+            "derivedFromPodium": false,
+            "building": "apartments",
+            "heightM": 270.0,
+            "baseAltM": 14.59
+          },
+          "superseded": {
+            "id": "yau-tsim-mong-lm-222821822",
+            "sourceId": "222821822",
+            "name": null,
+            "osmEntity": "relation/22282182",
+            "derivedFromPodium": true,
+            "building": "yes",
+            "heightM": 270.0,
+            "baseAltM": 14.27
+          },
+          "intersectionOverUnion": 0.886034,
+          "registrationSeparationM": 3.5756,
+          "verticalOverlapOfShorterSpan": 0.99881
+        }
+      ]
+    }
+  ]
+}

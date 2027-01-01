@@ -102,9 +102,16 @@ def native_export(city, city_dir=DEFAULT_CITY):
             if low:
                 files["low"] = uri(folder / low)
                 geometry_bounds(out / files["low"])
+        base_layers = {"buildings": files}
+        for key in ("airfield", "airfieldNetwork"):
+            if reference := override.get(key) or layers.get(key):
+                base_layers[key] = uri(folder / reference)
+        for key in ("roads", "ambientPaths", "roadNetwork"):
+            if reference := override.get(key):
+                base_layers[key] = uri(folder / reference)
         districts.append({
             "id": region, "bounds": district["bounds"], "wgs84Origin": source,
-            "baseLayers": {"buildings": files},
+            "baseLayers": base_layers,
             **placement(anchor, source),
         })
         for lm in read(folder / layers["landmarks"])["landmarks"]:
@@ -193,9 +200,15 @@ def contents(native, tier):
         if tier == "high" and "roads" in layers:
             yield layers["roads"], tile
         yield layers["buildings"][lod], tile
+    for district in native["districtLayers"]:
+        layers = district["baseLayers"]
+        if "airfield" in layers:
+            yield layers["airfield"], district
+        if tier == "high":
+            if "roads" in layers:
+                yield layers["roads"], district
+            yield layers["buildings"]["mid"], district
     if tier == "high":
-        for district in native["districtLayers"]:
-            yield district["baseLayers"]["buildings"]["mid"], district
         for lm in native["landmarks"]:
             yield lm["file"], lm
 

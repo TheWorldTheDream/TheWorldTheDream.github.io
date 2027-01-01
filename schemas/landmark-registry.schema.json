@@ -17,6 +17,7 @@
           "name": { "type": "string" },
           "nameEn": { "type": "string" },
           "category": { "type": "string" },
+          "qualityTier": { "type": "string", "enum": ["procedural-footprint", "photo-reviewed", "provisional"] },
           "countsTowardBuildingCoverage": { "type": "boolean" },
           "tallBuildingRank": { "type": "integer", "minimum": 1 },
           "towerPartId": { "type": "string" },

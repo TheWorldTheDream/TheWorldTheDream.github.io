@@ -90,12 +90,15 @@ scene.add(xiaoshan.group);
 
 ## 常用开发与质检命令
 
+城市分块、真实照片考证、交通枢纽和多层级质量控制，见 [城市三维建模方法论](docs/CITY_MODELING_METHOD.md)。
+
 ```bash
 # 重新生成 16 套通用共享 4 通道 PBR 建筑材质库 (/materials)
 npm run build:materials
 
-# 重新生成杭州萧山 LoD1/LoD2 城区模型 + 7 座 GTA 级 LoD3 地标 + 跨引擎清单
-npm run build:xiaoshan
+# 在已安装 NumPy 与 Shapely 的 Python 环境中，由本地 raw-sources 杭州 GIS 数据及已审核构件参数复建重点地标
+# 大、小莲花已按实际行政位置归入滨江。复建产生登记候选补丁，改动形态或位置需重新复核。
+# 萧山机场由最新生成器单独产生候选 GLB，保留已核验发布版本；实际复核后按 --reviewed-sha 发布。
 npm run build:xiaoshan:landmarks
 npm run export:engines
 
@@ -105,6 +108,9 @@ npm run catalog:sync
 
 # 运行全仓自动化 QA 验收门禁（GLB 头校验、面数/体积预算、/building SHA-256 溯源、许可合规）
 npm run validate
+
+# 独立回读水面/地形几何（需安装 NumPy 与 Shapely ≥ 2.1）
+npm run audit:water
 ```
 
 ## 双轨互惠许可协议 (Dual-Track Reciprocal License: 献半城，享全库)

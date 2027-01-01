@@ -12,7 +12,7 @@
  *  - Invoker Commands Copy Button (`command="--copy"` + VoiceOver `\u00A0` dedupe)
  */
 
-import { DICT, detectInitialLang, saveLang } from './i18n.js';
+import { DICT, detectInitialLang, saveLang } from './i18n.js?v=13';
 import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=10';
 
 const HANGZHOU_METRO='asia/china/zhejiang/hangzhou';
@@ -62,6 +62,7 @@ function applyTranslations() {
   renderRegionCatalogCards(activeCatalog);
   renderMaterialsSwatchGrid(activeMaterialsCatalog);
   renderLandmarkChipsAndGallery(activeRegion, true);
+  renderAirfieldSummary();
   if (lastTelemetry) renderTelemetryHud(lastTelemetry);
 }
 
@@ -426,6 +427,66 @@ function landmarkDistance(lm, position) {
   return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
 }
 
+// Airport views are independent of the landmark ledger and never force high LOD.
+const airfieldsIn = region => (region?.subRegions || (region ? [region] : [])).filter(r => r.airfieldViewId);
+let selectedAirfield = null;
+function closeAirfieldSummary() {
+  selectedAirfield = null;
+  document.getElementById('airfield-summary')?.remove();
+}
+
+function renderAirfieldSummary() {
+  const graph = selectedAirfield?.graph;
+  const container = document.querySelector('.landmark-recommendations');
+  if (!container || !graph?.runways?.length) return;
+  const zh = currentLang === 'zh';
+  const card = document.createElement('div');
+  card.id = 'airfield-summary';
+  card.className = 'telemetry-pill';
+  card.style.cssText = 'position:absolute;inset-inline-end:0;inset-block-end:calc(100% + .35rem);max-inline-size:min(46rem,100%);flex-wrap:nowrap;gap:.4rem;font-family:inherit';
+  const summary = document.createElement('span');
+  summary.setAttribute('role', 'status');
+  summary.style.cssText = 'display:flex;flex:1 1 auto;flex-wrap:wrap;gap:.25rem .8rem';
+  const append = (text, tag='span') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    summary.append(node);
+  };
+  for (const {ref, lengthM, widthM} of graph.runways) {
+    append(`${ref}   ${lengthM} × ${widthM} m`, 'strong');
+  }
+  for (const item of graph.future || []) {
+    const works = item.status === 'under-construction';
+    const taxiway = /taxiway|滑行道/i.test(item.ref || item.name || '');
+    const label = zh ? item.name || (taxiway ? '滑行道' : '跑道')
+      : item.nameEn || (taxiway ? 'Taxiway' : item.name?.includes('第三跑道') ? 'Third runway' : 'Runway');
+    const status = works ? (zh ? '施工中' : 'under construction')
+      : (item.status === 'planned' ? (zh ? '规划中' : 'planned') : item.status);
+    append(`${label}${item.lengthM ? ' ' + item.lengthM + ' m' : ''} · ${status}`);
+  }
+  append(zh ? '仅供模拟，不能用于导航' : 'Simulation only · Not for navigation');
+  const dismiss = document.createElement('button');
+  dismiss.className = 'hud-btn';
+  dismiss.type = 'button';
+  dismiss.textContent = '×';
+  dismiss.setAttribute('aria-label', zh ? '关闭跑道信息' : 'Close runway details');
+  dismiss.addEventListener('click', closeAirfieldSummary);
+  card.append(summary, dismiss);
+  document.getElementById(card.id)?.remove();
+  container.prepend(card);
+}
+
+function openAirfield(airport) {
+  closeAirfieldSummary();
+  activeDemo?.flyToLandmark(airport.airfieldViewId, airport.id);
+  const request = selectedAirfield = {};
+  airport.loadAirfieldNetwork().then(graph => {
+    if (selectedAirfield !== request) return;
+    request.graph = graph;
+    renderAirfieldSummary();
+  }).catch(err => console.warn('Runway details unavailable', err));
+}
+
 function renderLandmarkChipsAndGallery(region, force = false) {
   const bar=document.getElementById('landmark-bar');
   if (!bar || !region) return;
@@ -438,19 +499,36 @@ function renderLandmarkChipsAndGallery(region, force = false) {
     sort==='name'?(currentLang==='zh'?a.lm.name:a.lm.nameEn||a.lm.name).localeCompare(currentLang==='zh'?b.lm.name:b.lm.nameEn||b.lm.name,currentLang):a.distance-b.distance);
   const visible=recommended.slice(0,24);
   const distanceLabel=meters=>meters<1000?`${Math.round(meters/10)*10} m`:`${(meters/1000).toFixed(1)} km`;
-  const signature=visible.map(({lm,distance})=>`${lm.regionId}/${lm.id}:${sort==='height'?lm.heightM:distanceLabel(distance)}`).join('|');
+  const airports = airfieldsIn(region);
+  const signature=airports.map(a=>a.id).join('|')+';'+visible.map(({lm,distance})=>`${lm.regionId}/${lm.id}:${sort==='height'?lm.heightM:distanceLabel(distance)}`).join('|');
   if (!force && signature===recommendationSignature) return;
   recommendationSignature=signature;
   // Don't reorder a control while someone is pointing at it or navigating it with the keyboard.
   if (!force && (bar.matches(':hover')||bar.contains(document.activeElement))) {recommendationSignature='';return;}
   bar.replaceChildren();
-  if (!visible.length) {bar.textContent=t('landmarkNone');return;}
+  for (const airport of airports) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'landmark-chip';
+    button.dataset.airfield = airport.airfieldViewId;
+    const labels = { 'xiaoshan-airfield': ['萧山', 'Xiaoshan'], 'hongqiao-airfield': ['虹桥', 'Hongqiao'] };
+    const label = labels[airport.airfieldViewId];
+    button.textContent = currentLang === 'zh' ? (label?.[0] || '机场') + '跑道全景' : (label?.[1] || 'Airport') + ' runways';
+    button.addEventListener('click', () => {
+      openAirfield(airport);
+      // The refreshed nearest list must be available after the camera arrives.
+      if (document.activeElement === button) document.getElementById('landmark-sort')?.focus({ preventScroll: true });
+    });
+    bar.append(button);
+  }
+  if (!visible.length && !airports.length) {bar.textContent=t('landmarkNone');return;}
   for (const {lm,distance} of visible) {
     const button=document.createElement('button');button.className='landmark-chip';button.type='button';
     const name=document.createElement('span');name.textContent=currentLang==='zh'?lm.name:lm.nameEn||lm.name;
     const detail=document.createElement('span');detail.className='chip-h';detail.textContent=sort==='height'?`${lm.heightM??0} m`:distanceLabel(distance);
     button.append(name,detail);button.addEventListener('click',async()=>{
       if(!activeDemo)return;
+      closeAirfieldSummary();
       if(activeRegion.beginStreaming && activeRegion.lod!=='high') {
         activeDemo.flyToLandmark(lm.id,lm.regionId);
         activeDemo.setLod('high').catch(err=>console.warn('Unable to load landmark detail:',err));
@@ -552,8 +630,9 @@ function renderRegionCatalogCards(catalog) {
   const ready=cities.filter(city=>city.ready);
   const sort=document.getElementById('city-sort')?.value||'priority';
   const landmarks=city=>city.metro?.stats?.landmarksCount??city.regions.reduce((n,r)=>n+(r.stats?.landmarksCount||0),0);
+  const verified=city=>city.regions.reduce((n,r)=>n+(r.stats?.recentPhotoVerifiedLandmarksCount||0),0);
   if(sort==='name')ready.sort((a,b)=>cityLabel(a).localeCompare(cityLabel(b),currentLang));
-  if(sort==='landmarks')ready.sort((a,b)=>landmarks(b)-landmarks(a)||a.priority-b.priority);
+  if(sort==='landmarks')ready.sort((a,b)=>verified(b)-verified(a)||a.priority-b.priority);
   host.replaceChildren();
   for(const city of ready){
     const card=document.createElement('article');card.className='portal-city-card';
@@ -566,6 +645,11 @@ function renderRegionCatalogCards(catalog) {
     const country=document.createElement('span');country.textContent=geographicName(city.country);
     const contributor=document.createElement('a');contributor.href=`https://github.com/${city.repo||'TheWorldTheDream/TheWorldTheDream.github.io'}/graphs/contributors`;contributor.target='_blank';contributor.rel='noopener';contributor.textContent=t('cityContributors');
     meta.append(live,country);
+    if(city.regions.some(region=>region.stats?.recentPhotoVerifiedLandmarksCount!==undefined)) {
+      const quality=document.createElement('span');
+      quality.textContent=currentLang==='zh'?`近照核验 ${verified(city)} / 登记 ${landmarks(city)}`:`Recent photo audit ${verified(city)} / ${landmarks(city)} registered`;
+      meta.append(quality);
+    }
     const cityAudit=activeContributorLedger?.cityCompletionAudits?.find(entry=>entry.cityId===city.id);
     const handles=[...new Set((cityAudit?.contributors||[]).map(entry=>entry.contributor).filter(name=>/^@[A-Za-z0-9-]+$/.test(name)))];
     for(const handle of handles){const author=document.createElement('a');author.href=`https://github.com/${handle.slice(1)}`;author.target='_blank';author.rel='noopener';author.textContent=handle;meta.append(author);}
@@ -637,6 +721,9 @@ export async function initWorldExperience(options = {}) {
     : 'asian_games';
   const initialFx = params.get('fx') === 'fast' ? 'fast' : 'ultra';
   let pendingLandmarkId = params.get('landmark') || '';
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && selectedAirfield) closeAirfieldSummary();
+  });
 
   const fullscreenBtn = document.getElementById('btn-fullscreen');
   if (fullscreenBtn && viewport) {
@@ -673,7 +760,7 @@ export async function initWorldExperience(options = {}) {
   }
 
   await Promise.all([
-    fetch('./catalog.json?v=11', { cache: 'no-cache' })
+    fetch('./catalog.json?v=13', { cache: 'no-cache' })
       .then((r) => (r?.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -710,7 +797,7 @@ export async function initWorldExperience(options = {}) {
   applyTranslations();
   document.getElementById('city-sort')?.addEventListener('change', () => renderRegionCatalogCards(activeCatalog));
   if (!viewport) return;
-  const { mountWorldDemo } = await import('./world-demo.js?v=12');
+  const { mountWorldDemo } = await import('./world-demo.js?v=13');
   document.getElementById('continent-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'continent'));
   document.getElementById('country-select')?.addEventListener('change', () => populateRegionSelect(activeCatalog, 'country'));
   document.getElementById('landmark-sort')?.addEventListener('change', () => renderLandmarkChipsAndGallery(activeRegion, true));
@@ -780,7 +867,9 @@ export async function initWorldExperience(options = {}) {
             const targetId = pendingLandmarkId;
             pendingLandmarkId = '';
             setTimeout(() => {
-              activeDemo?.flyToLandmark(targetId, initialRegion);
+              const airport = airfieldsIn(region).find(r => r.airfieldViewId === targetId);
+              if (airport) openAirfield(airport);
+              else activeDemo?.flyToLandmark(targetId, initialRegion);
             }, 120);
           }
         },
@@ -790,6 +879,7 @@ export async function initWorldExperience(options = {}) {
           if (lod === 'high') renderLandmarkChipsAndGallery(activeRegion);
         },
         onModeChange(mode) {
+          if (mode !== 'map') closeAirfieldSummary();
           setPressedGroup('mode', mode);
           setPressedGroup('scenario-demo', mode);
           if (autoTourBtn) autoTourBtn.hidden = mode === 'map';
@@ -873,7 +963,10 @@ export async function initWorldExperience(options = {}) {
         activeDemo.setFxMode(nextUltra ? 'ultra' : 'fast');
       });
     }
-    document.getElementById('btn-reset-view')?.addEventListener('click', () => activeDemo.resetView());
+    document.getElementById('btn-reset-view')?.addEventListener('click', () => {
+      closeAirfieldSummary();
+      activeDemo.resetView();
+    });
   } catch (err) {
     if (loaderText) loaderText.textContent = `3D Load Error: ${err.message}`;
   }

@@ -14,9 +14,65 @@
 import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs';
+import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
+import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
+import { createBuildingDetail } from './theworld-building-detail.mjs';
 
 const RAD = Math.PI / 180;
+
+// Keep surveyed pavement in its original ENU frame. At approach distances
+// centimetres between paint, paving and grass can round to the same depth.
+// Draw in construction order, with a small integer bias for each surface.
+const airfieldOrder = { grass: 1, apron: 2, shoulder: 3, taxiway: 4, runway: 5, yellow: 6, white: 7 };
+
+// Keep subpixel edge lights visible on distant night approaches. The analytic
+// halo stays centred on each connected GLB lens. No new fixture positions.
+function lampBloom(THREE, mesh, src) {
+  const { index, attributes: { position: p } } = mesh.geometry;
+  if (!index || !p || src.map || src.emissiveMap) return src;
+  const parents = Array.from({ length: p.count }, (_, i) => i);
+  const root = i => {
+    while (parents[i] !== i) i = parents[i];
+    return i;
+  };
+  for (let i = 0; i < index.count; i += 3) {
+    const a = root(index.getX(i));
+    parents[root(index.getX(i + 1))] = a;
+    parents[root(index.getX(i + 2))] = a;
+  }
+  const centres = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const id = root(i);
+    if (!centres.has(id)) centres.set(id, new THREE.Vector3());
+    const c = centres.get(id);
+    c.x += p.getX(i);
+    c.z += p.getZ(i);
+    c.y++;
+  }
+  const spread = new Float32Array(2 * p.count);
+  for (let i = 0; i < p.count; i++) {
+    const c = centres.get(root(i));
+    const dx = p.getX(i) - c.x / c.y;
+    const dz = p.getZ(i) - c.z / c.y;
+    if (dx * dx + dz * dz > 1) return src;
+    spread.set([dx, dz], i * 2);
+  }
+  mesh.geometry.setAttribute('lampOffset', new THREE.BufferAttribute(spread, 2));
+  const mat = new THREE.MeshStandardNodeMaterial({
+    name: src.name, color: src.color, emissive: src.emissive, emissiveIntensity: src.emissiveIntensity,
+    roughness: src.roughness, metalness: src.metalness, side: src.side,
+  });
+  const night = mat.userData.airfieldGlow = TSL.uniform(0);
+  const offset = TSL.attribute('lampOffset', 'vec2');
+  const depth = TSL.modelViewMatrix.mul(TSL.vec4(TSL.positionLocal, 1)).z.negate();
+  // A 1.5-pixel diameter in the current render target. Never shrink a close
+  // light or enlarge a distant one beyond 6.4 times the authored radius.
+  const apparentRadius = depth.mul(1.5).div(TSL.cameraProjectionMatrix.element(1).y.mul(TSL.screenSize.y));
+  const spreadFactor = TSL.clamp(apparentRadius.div(TSL.max(TSL.length(offset), .02)).sub(1), 0, 5.4).mul(night);
+  mat.positionNode = TSL.positionLocal.add(TSL.vec3(offset.x, 0, offset.y).mul(spreadFactor));
+  src.dispose();
+  return mat;
+}
 
 export function createEnuProjection(origin) {
   const lon0 = Number(origin.lon);
@@ -365,11 +421,16 @@ export class TheWorldClient {
 
     onProgress({ stage: 'manifest', label: '读取行政区块清单…', percent: 8 });
     const { regionBase, manifest } = options.source || await this._readManifest(regionId);
-    // The city tiles already include all low-detail buildings. Districts only
-    // contribute the detailed models inside their cutouts at mid/high.
+    // City tiles include low-detail buildings. Districts supply the detailed
+    // cutouts, airfields, and any access roads excluded from the city tiles.
     const overlay = options.buildingsOnly;
     const layers = overlay ? {
       landmarks: manifest.layers.landmarks,
+      airfield: options.districtLayers?.airfield ?? manifest.layers.airfield,
+      airfieldNetwork: options.districtLayers?.airfieldNetwork ?? manifest.layers.airfieldNetwork,
+      roads: options.districtLayers?.roads,
+      roadNetwork: options.districtLayers?.roadNetwork ?? manifest.layers.roadNetwork,
+      ambientPaths: options.districtLayers?.ambientPaths,
       buildings: {
         low: options.streamed ? options.districtLayers?.buildings?.low || manifest.layers.buildings?.low : null,
         mid: options.districtLayers?.buildings?.mid || manifest.layers.buildings?.mid,
@@ -410,6 +471,7 @@ export class TheWorldClient {
       terrainMid: null,
       water: null,
       roads: null,
+      airfield: null,
       buildingsLow: null,
       buildingsMid: null,
       trees: null,
@@ -426,11 +488,18 @@ export class TheWorldClient {
     let currentTheme = initialTheme;
     let currentLightMode = initialLightMode;
     let elapsedTime = 0;
+    let waterSampler = null;
+    let waterSourceLoaded = false;
+    let waterCoverage = null;
+    let delegatedWaterHeight = null;
+    let worldSamplerBounds = null;
+    const waterPoint = new THREE.Vector3();
 
     // Categorized PBR material sets for dynamic Day/Dusk/Night & Multi-Mode Light Shows
     const matGroups = {
       water: new Set(),
       roads: new Set(),
+      airfieldLights: new Set(),
       facades: new Set(),
       clearGlass: new Set(),
       petalShells: new Set(),
@@ -449,13 +518,57 @@ export class TheWorldClient {
       (this.useNodeShaders && layers.water
         ? createReflectiveWaterRig(THREE, this.waterNormal, {
             resolutionScale: 0.36,
-            waterLevelM: manifest.waterLevelM ?? 4.15,
+            waterLevelM: (manifest.waterLevelM ?? 4.15) - (manifest.origin.altM || 0),
             glintGain: manifest.lighting?.waterGlintGain ?? 1,
           })
         : null);
     if (waterShaderRig && ownsWaterRig) {
       rootGroup.add(waterShaderRig.target);
     }
+
+    const sampleLocalWater = (x, z) => {
+      if (waterSampler) return waterSampler.sample(x, z);
+      if (!delegatedWaterHeight) return null;
+      const world = rootGroup.localToWorld(waterPoint.set(x, 0, z));
+      const y = delegatedWaterHeight(world.x, world.z);
+      return Number.isFinite(y) ? rootGroup.worldToLocal(waterPoint.setY(y)).y : null;
+    };
+    const currentWaterReference = () => {
+      if (!waterSampler) return null;
+      const [w, s, e, n] = waterSampler.bounds;
+      return { height: rootGroup.localToWorld(new THREE.Vector3(0, waterSampler.referenceHeight, 0)).y,
+        area: (e - w) * (n - s) };
+    };
+    const prepareWaterSurface = (scene) => {
+      if (!scene) return;
+      waterSourceLoaded = true;
+      if (waterCoverage && !scene.userData.waterCoverageClipped) {
+        clipWaterCoverage(THREE, scene, waterCoverage);
+        scene.userData.waterCoverageClipped = true;
+      }
+      waterSampler = createWaterSurfaceSampler(THREE, rootGroup, scene);
+      worldSamplerBounds = null;
+      if (waterSampler) {
+        const [w, s, e, n] = waterSampler.bounds;
+        const a = rootGroup.localToWorld(new THREE.Vector3(w, 0, s));
+        const b = rootGroup.localToWorld(new THREE.Vector3(e, 0, n));
+        worldSamplerBounds = [Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)];
+      }
+      if (ownsWaterRig && waterShaderRig && waterSampler) {
+        const localStage = Number.isFinite(manifest.waterLevelM)
+          ? manifest.waterLevelM - (manifest.origin.altM || 0) : waterSampler.referenceHeight;
+        waterShaderRig.setReferenceLevel(rootGroup.localToWorld(new THREE.Vector3(0, localStage, 0)).y, localStage);
+      }
+    };
+    const waterCoverageBounds = () => {
+      if (!manifest.bounds || !layers.water) return null;
+      const [w, s, e, n] = manifest.bounds;
+      const southwest = enu.wgs84ToLocal(w, s, manifest.origin.altM || 0);
+      const northeast = enu.wgs84ToLocal(e, n, manifest.origin.altM || 0);
+      const a = rootGroup.localToWorld(new THREE.Vector3(southwest.x, southwest.y, southwest.z));
+      const b = rootGroup.localToWorld(new THREE.Vector3(northeast.x, northeast.y, northeast.z));
+      return [Math.min(a.x, b.x), Math.min(a.z, b.z), Math.max(a.x, b.x), Math.max(a.z, b.z)];
+    };
 
     const boostTextureQuality = (mat) => {
       for (const slot of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
@@ -500,6 +613,7 @@ export class TheWorldClient {
     };
 
     // Shared per-region canonical PBR material pool: deduplicates `/materials/mat_*` GPU textures across 100-500 landmarks!
+    const detail = createBuildingDetail(this, manifest, rootGroup, options);
     const canonicalMatPool = new Map();
     const disposeDuplicateMaterial = (dupMat, keepMat) => {
       if (!dupMat || dupMat === keepMat) return;
@@ -510,7 +624,9 @@ export class TheWorldClient {
       dupMat.dispose?.();
     };
 
-    const enhanceMaterial = (obj, kind) => {
+    const enhanceMaterial = (obj, kind, lm) => {
+      const procedural = lm && detail?.prepareLandmark(obj, lm);
+      if (procedural) obj.updateMatrixWorld(true);
       obj.traverse((child) => {
         if (!child.isMesh) return;
         let mat = child.material;
@@ -518,15 +634,20 @@ export class TheWorldClient {
 
         // Real-time directional shadow casting & receiving
         child.castShadow = kind === 'landmark' || kind === 'buildings';
-        child.receiveShadow = kind === 'terrain' || kind === 'roads' || kind === 'buildings' || kind === 'landmark';
+        child.receiveShadow = kind === 'terrain' || kind === 'roads' || kind === 'airfield' ||
+          kind === 'buildings' || kind === 'landmark';
 
         const name = String(mat.name || '');
         const canPool =
           kind === 'landmark' &&
           name.startsWith('mat_') &&
-          Boolean(mat.map) &&
+          (Boolean(mat.map) || procedural) &&
           !mat.vertexColors;
-        const poolKey = canPool ? `${name}:${mat.color?.getHexString?.() || 'ffffff'}:${mat.side}` : null;
+        const finish = procedural && !mat.map
+          ? [mat.metalness, mat.roughness, mat.opacity, mat.emissive?.getHexString?.()].join('/')
+          : '';
+        const poolKey = canPool ? [procedural ? 'context' : 'base', name,
+          mat.color?.getHexString?.(), mat.side, finish].join(':') : null;
         if (poolKey && canonicalMatPool.has(poolKey)) {
           const shared = canonicalMatPool.get(poolKey);
           disposeDuplicateMaterial(mat, shared);
@@ -546,15 +667,33 @@ export class TheWorldClient {
             child.material = waterShaderRig.material;
           } else {
             mat.normalMap = this.waterNormal;
-            mat.normalScale = new THREE.Vector2(0.45, 0.45);
-            mat.roughness = 0.08;
-            mat.metalness = 0.52;
-            mat.envMapIntensity = 1.8;
-            mat.transparent = true;
-            mat.opacity = 0.95;
+            mat.normalScale = new THREE.Vector2(0.18, 0.18);
+            mat.roughness = 0.24;
+            mat.metalness = 0;
+            mat.envMapIntensity = 0.65;
+            mat.transparent = false;
+            mat.opacity = 1;
+            mat.depthWrite = true;
+            mat.depthTest = true;
             mat.polygonOffset = true;
             mat.polygonOffsetFactor = -1;
+            mat.polygonOffsetUnits = -1;
             matGroups.water.add(mat);
+          }
+        } else if (kind === 'airfield') {
+          // Keep baked PBR and navigation-light hues out of the city light shows.
+          child.layers.set(1);
+          const surface = name.toLowerCase().replace(/^airfield[._-]?/, '');
+          const light = surface.startsWith('light');
+          const order = light ? 8 : airfieldOrder[surface] ?? 2;
+          if (light && this.useNodeShaders) mat = child.material = lampBloom(THREE, child, mat);
+          child.renderOrder = order;
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -0.12 * order;
+          mat.polygonOffsetUnits = -order;
+          if (light && mat.emissive) {
+            mat.userData.nightIntensity ??= mat.emissiveIntensity;
+            matGroups.airfieldLights.add(mat);
           }
         } else if (kind === 'roads') {
           // Layer 1: skipped automatically by planar water reflector camera for huge GPU savings!
@@ -580,6 +719,22 @@ export class TheWorldClient {
 
           mat.envMapIntensity = kind === 'landmark' ? 1.85 : 1.55;
           if (mat.aoMap) mat.aoMapIntensity = 1.25;
+          if (detail?.legacy && (kind === 'buildings' || procedural)) {
+            // Repeated context towers stay below the brightness of individually authored landmarks.
+            mat.userData.contextGain = name === 'mat_glass_clear_structural' ? 0.044
+              : name.startsWith('mat_led_accent_') ? 0.37 : 0.66;
+            if (procedural && name === 'mat_glass_clear_structural') {
+              mat.envMapIntensity = 1.18;
+              mat.metalness = 0.64;
+              mat.roughness = 0.19;
+            }
+          } else if (detail && kind === 'buildings' && name === 'mat_shell_ptfe_perforated') {
+            // A generic podium canopy should not illuminate like an arena.
+            mat.userData.contextGain = 0.13;
+          }
+          if (mat.map?.userData?.sharedSheet && mat.emissiveMap) {
+            mat.userData.contextGain = name.startsWith('mat_glass') ? 0.38 : 0.58;
+          }
           if (poolKey) canonicalMatPool.set(poolKey, mat);
 
           if (name.startsWith('mat_glass_curtain_') || name.startsWith('mat_facade_')) {
@@ -607,10 +762,14 @@ export class TheWorldClient {
       const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), version || assetVersion));
       scene.name = key;
       scene.visible = false;
+      if (kind === 'reference') return scene;
+      if (key === 'buildingsLow' || (key === 'buildingsMid' && detail?.context)) await detail?.prepareLow(scene);
+      if (key === 'buildingsMid') detail?.prepareMid(scene);
       enhanceMaterial(scene, kind);
       // Water owns the planar reflector render pass so it lives directly under rootGroup; static meshes go in staticBundle!
       if (kind === 'water') {
         rootGroup.add(scene);
+        prepareWaterSurface(scene);
       } else {
         staticBundle.add(scene);
         bumpStaticBundle();
@@ -642,6 +801,7 @@ export class TheWorldClient {
     const mountSingleLandmark = async (lm) => {
       try {
         const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+        if (regionDisposed) return;
         const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
         lmScene.name = `landmark:${lm.id}`;
         lmScene.userData.landmark = lm;
@@ -649,7 +809,7 @@ export class TheWorldClient {
         lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
         const s = lm.scale || 1.0;
         lmScene.scale.set(s, s, s);
-        enhanceMaterial(lmScene, 'landmark');
+        enhanceMaterial(lmScene, 'landmark', lm);
         layerGroups.landmarks.add(lmScene);
       } catch (err) {
         console.warn(`Failed loading landmark ${lm.id}:`, err);
@@ -661,13 +821,14 @@ export class TheWorldClient {
         chunkLms.map(async (lm) => {
           try {
             const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+            if (regionDisposed) return;
             const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
             lmScene.position.set(local.x, local.y, local.z);
             lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
             const s = lm.scale || 1.0;
             lmScene.scale.set(s, s, s);
             lmScene.updateMatrixWorld(true);
-            enhanceMaterial(lmScene, 'landmark');
+            enhanceMaterial(lmScene, 'landmark', lm);
             return lmScene;
           } catch (err) {
             console.warn(`Failed loading landmark ${lm.id}:`, err);
@@ -815,16 +976,39 @@ export class TheWorldClient {
       return landmarksPromise;
     };
 
+    // Graphs are optional for simulation clients. Rendering only needs the GLBs.
+    const networkReader = path => {
+      let pending;
+      return () => {
+        if (!path) return Promise.resolve(null);
+        return pending ??= (async () => {
+          const url = withCacheTag(joinUrl(regionBase, path), assetVersion);
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`Transport network unavailable (${res.status}): ${url}`);
+          return res.json();
+        })().catch(err => {
+          pending = null;
+          throw err;
+        });
+      };
+    };
+
     // GPU-Instanced Living City System: 1,680 Boulevard Trees (2 draws) + 480 Flowing Cars (3 draws) + 12 River Vessels (3 draws)!
+    let ambientPathsPromise;
+    const loadAmbientPaths = () => {
+      if (ambientData || !layers.ambientPaths) return Promise.resolve(ambientData);
+      return ambientPathsPromise ??= (async () => {
+        try {
+          const res = await fetch(withCacheTag(joinUrl(regionBase, layers.ambientPaths), assetVersion));
+          if (res.ok) ambientData = await res.json();
+        } catch { /* A missing ambient path leaves manual navigation available. */ }
+        return ambientData;
+      })();
+    };
     const ensureAmbientLife = async () => {
-      if (ambientData || !layers.ambientPaths) return;
-      try {
-        const res = await fetch(withCacheTag(joinUrl(regionBase, layers.ambientPaths), assetVersion));
-        if (!res.ok) return;
-        ambientData = await res.json();
-      } catch {
-        return;
-      }
+      if (ambientAnimator || !layers.ambientPaths) return;
+      await loadAmbientPaths();
+      if (ambientAnimator || !ambientData || regionDisposed) return;
 
       const dummy = new THREE.Object3D();
 
@@ -881,7 +1065,11 @@ export class TheWorldClient {
           total += Math.max(0.5, d);
           cum.push(total);
         }
-        if (total > 120) roadDefs.push({ pts, cum, total });
+        if (total > 120) roadDefs.push({
+          pts, cum, total, oneway: rd.oneway === true,
+          laneOffsetM: Number.isFinite(rd.laneOffsetM) ? rd.laneOffsetM : 3.2,
+          speedMps: Number.isFinite(rd.speedMps) && rd.speedMps > 0 ? rd.speedMps : null,
+        });
       }
 
       const carCount = roadDefs.length > 0 ? (options.carCount ?? 480) : 0;
@@ -921,8 +1109,8 @@ export class TheWorldClient {
           const rIdx = i % roadDefs.length;
           carRoadIdx[i] = rIdx;
           carProgress[i] = ((i * 0.371) % 1.0) * roadDefs[rIdx].total;
-          carSpeed[i] = 15.0 + (i % 7) * 2.6;
-          carDir[i] = i % 2 === 0 ? 1 : -1;
+          carSpeed[i] = roadDefs[rIdx].speedMps ?? (15.0 + (i % 7) * 2.6);
+          carDir[i] = roadDefs[rIdx].oneway || i % 2 === 0 ? 1 : -1;
           cCol.setHex(carPalette[i % carPalette.length]);
           bodiesIM.setColorAt(i, cCol);
         }
@@ -951,7 +1139,7 @@ export class TheWorldClient {
             const dx = p1[0] - p0[0];
             const dz = p1[2] - p0[2];
             const yaw = Math.atan2(-dx * carDir[i], -dz * carDir[i]);
-            const laneOff = 3.2;
+            const laneOff = rd.laneOffsetM;
             const invL = 1.0 / Math.max(0.5, Math.hypot(dx, dz));
             const rx = -dz * invL * laneOff * carDir[i];
             const rz = dx * invL * laneOff * carDir[i];
@@ -1039,9 +1227,20 @@ export class TheWorldClient {
             const lz = dx * invL * sLateral[i];
             const yaw = Math.atan2(-dx * sDir[i], -dz * sDir[i]);
 
-            dummy.position.set(p0[0] + dx * t + lx, (manifest.waterLevelM ?? 4.15) + Math.sin(elapsed * 1.4 + i) * 0.16, p0[2] + dz * t + lz);
+            const centerX = p0[0] + dx * t, centerZ = p0[2] + dz * t;
+            let x = centerX + lx, z = centerZ + lz;
+            let surfaceY = sampleLocalWater(x, z);
+            if (!Number.isFinite(surfaceY)) {
+              x = centerX; z = centerZ;
+              surfaceY = sampleLocalWater(x, z);
+            }
+            // Before a streamed water layer arrives, use the source river-path stage.
+            // Once loaded, a missing facet means land: do not put a ship or wake there.
+            if (!waterSourceLoaded && !delegatedWaterHeight) surfaceY = p0[1] + (p1[1] - p0[1]) * t;
+            const afloat = Number.isFinite(surfaceY);
+            dummy.position.set(x, (afloat ? surfaceY : 0) + Math.sin(elapsed * 1.4 + i) * 0.12, z);
             dummy.rotation.set(0, yaw, Math.sin(elapsed * 1.1 + i) * 0.018);
-            dummy.scale.setScalar(0.85 + (i % 3) * 0.22);
+            dummy.scale.setScalar(afloat ? 0.85 + (i % 3) * 0.22 : 0);
             dummy.updateMatrix();
             hullsIM.setMatrixAt(i, dummy.matrix);
             cabinsIM.setMatrixAt(i, dummy.matrix);
@@ -1076,6 +1275,7 @@ export class TheWorldClient {
       const isNight = currentTheme === 'night';
       const isDusk = currentTheme === 'dusk';
       const litFactor = isNight ? 1.0 : isDusk ? 0.52 : 0.0;
+      detail?.light(currentLod, litFactor);
 
       // Mode palettes for nighttime choreography
       const mode = currentLightMode;
@@ -1094,7 +1294,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.95, 0.88);
           m.emissiveIntensity = 1.15 * litFactor;
         }
-        m.emissiveIntensity *= manifest.lighting?.facadeGain ?? 1;
+        m.emissiveIntensity *= (manifest.lighting?.facadeGain ?? 1) * (m.userData.contextGain ?? 1);
       }
 
       // 2. 3D-mullioned clear architectural glass & domes
@@ -1111,7 +1311,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.90, 0.74);
           m.emissiveIntensity = 0.78 * litFactor;
         }
-        m.emissiveIntensity *= glassGain;
+        m.emissiveIntensity *= glassGain * (m.userData.contextGain ?? 1);
       }
 
       // 3. Big & Small Lotus PTFE stadium petals & G20 wave roof
@@ -1128,6 +1328,7 @@ export class TheWorldClient {
           m.emissive.setRGB(0.10, 0.88, 1.0);
           m.emissiveIntensity = 1.35 * litFactor;
         }
+        m.emissiveIntensity *= m.userData.contextGain ?? 1;
       }
 
       // 4. Hangzhou Gate linear mullion LEDs, crown wing rims & catenary arch lights
@@ -1144,6 +1345,7 @@ export class TheWorldClient {
           m.emissive.setRGB(0.05, 0.96, 1.0);
           m.emissiveIntensity = 2.85 * litFactor;
         }
+        m.emissiveIntensity *= m.userData.contextGain ?? 1;
       }
 
       for (const m of matGroups.ledSecondary) {
@@ -1159,6 +1361,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.18, 0.86);
           m.emissiveIntensity = 2.85 * litFactor;
         }
+        m.emissiveIntensity *= m.userData.contextGain ?? 1;
       }
 
       // 5. Boulevard streetlamps, bridge lamps & Xianghu palace lanterns
@@ -1176,7 +1379,7 @@ export class TheWorldClient {
 
       // 6. Water, Terrain Bounce & Roads
       if (terrainShaderRig) {
-        terrainShaderRig.uniforms.nightBounce.value = isNight ? 1.0 : isDusk ? 0.45 : 0.0;
+        terrainShaderRig.uniforms.nightBounce.value = (isNight ? 1.0 : isDusk ? 0.45 : 0.0) * (detail ? 0.18 : 1);
       }
       if (waterShaderRig) {
         waterShaderRig.uniforms.nightGlow.value = isNight ? 1.0 : isDusk ? 0.55 : 0.0;
@@ -1184,9 +1387,13 @@ export class TheWorldClient {
         waterShaderRig.uniforms.shallowWater.value.setHex(isNight ? 0x071e34 : isDusk ? 0x123e5a : 0x11526e);
       }
       for (const m of matGroups.water) {
-        m.color.setHex(isNight ? 0x092a44 : isDusk ? 0x13466c : 0x1c6ca1);
-        m.emissive.setHex(isNight ? 0x041829 : isDusk ? 0x0a2338 : 0x051a2b);
-        m.emissiveIntensity = isNight ? 0.65 : isDusk ? 0.45 : 0.20;
+        m.color.setHex(isNight ? 0x071c2d : isDusk ? 0x103447 : 0x22556e);
+        m.emissive.setHex(isNight ? 0x041322 : isDusk ? 0x081c29 : 0x051720);
+        m.emissiveIntensity = isNight ? 0.22 : isDusk ? 0.12 : 0.03;
+      }
+      for (const m of matGroups.airfieldLights) {
+        m.emissiveIntensity = m.userData.nightIntensity * litFactor;
+        if (m.userData.airfieldGlow) m.userData.airfieldGlow.value = litFactor;
       }
       for (const m of matGroups.roads) {
         if (litFactor === 0) {
@@ -1198,6 +1405,7 @@ export class TheWorldClient {
           m.emissive.setRGB(1.0, 0.82, 0.52);
           m.emissiveIntensity = 0.22 * litFactor;
         }
+        if (detail?.legacy) m.emissiveIntensity *= 0.43;
         m.emissiveIntensity *= manifest.lighting?.roadGain ?? 1;
       }
       ambientAnimator?.syncTheme(currentTheme);
@@ -1224,18 +1432,33 @@ export class TheWorldClient {
         await Promise.all([
           ensureLayer('terrainLow', layers.terrain?.low, 'terrain'),
           ensureLayer('water', layers.water, 'water'),
+          ensureLayer('airfield', layers.airfield, 'airfield'),
           !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings'),
         ]);
       } else {
         await Promise.all([
           ensureLayer('terrainMid', layers.terrain?.mid || layers.terrain?.low, 'terrain'),
           ensureLayer('water', layers.water, 'water'),
+          ensureLayer('airfield', layers.airfield, 'airfield'),
           ensureLayer('roads', layers.roads, 'roads'),
           ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
+          !isHigh && detail && manifest.stats?.landmarkCutouts &&
+            ensureLayer('buildingsLow', layers.buildings?.low || manifest.layers.buildings?.low, 'buildings'),
           ensureAmbientLife(),
         ]);
         if (isHigh) {
           await ensureLandmarks();
+        } else if (detail && layerGroups.buildingsMid !== layerGroups.buildingsLow) {
+          // Some districts have a metro-specific mid mesh sampled at a
+          // different grade. Compare against the matching district pair so
+          // that copies removed along administrative seams stay excluded.
+          const variants = options.districtLayers?.buildings;
+          if (variants?.mid && !variants.low) {
+            const ref = await ensureLayer('districtMidReference', manifest.layers.buildings.mid, 'reference');
+            detail.fillMid(layerGroups.buildingsMid, ref);
+          } else {
+            detail.fillMid(layerGroups.buildingsMid);
+          }
         }
       }
 
@@ -1244,13 +1467,18 @@ export class TheWorldClient {
         if (layerGroups.terrainLow) layerGroups.terrainLow.visible = isLow;
         if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow || layerGroups.terrainMid === layerGroups.terrainLow;
         if (layerGroups.water) layerGroups.water.visible = true;
+        if (layerGroups.airfield) layerGroups.airfield.visible = true;
         if (layerGroups.roads) layerGroups.roads.visible = !isLow;
-        if (layerGroups.buildingsLow) layerGroups.buildingsLow.visible = lod === 'low';
+        // A district's low mesh may have been read solely for mid-level infill.
+        // In that case the metro tile already owns all visible low massing.
+        const showLow = lod === 'low' && Boolean(layers.buildings?.low);
+        if (layerGroups.buildingsLow) layerGroups.buildingsLow.visible = showLow;
         if (layerGroups.buildingsMid) layerGroups.buildingsMid.visible = !surfaceOnly &&
-          (!isLow || layerGroups.buildingsMid === layerGroups.buildingsLow);
+          (!isLow || (showLow && layerGroups.buildingsMid === layerGroups.buildingsLow));
         if (layerGroups.trees) layerGroups.trees.visible = !isLow;
         dynamicAmbientGroup.visible = !isLow;
         layerGroups.landmarks.visible = isHigh;
+        detail?.show(lod);
         bumpStaticBundle();
         applyLightingState();
       };
@@ -1273,6 +1501,7 @@ export class TheWorldClient {
           'terrain',
         ),
         ensureLayer('water', layers.water, 'water'),
+        ensureLayer('airfield', layers.airfield, 'airfield'),
         initialLod === 'low' ? Promise.resolve() : ensureLayer('roads', layers.roads, 'roads'),
         ensureLandmarkRegistry(),
       ]);
@@ -1290,10 +1519,12 @@ export class TheWorldClient {
       onProgress({ stage: 'ready', label: '加载完成', percent: 100 });
     }
 
-    // Keep water and terrainLow resident. Evict other layers only after the
+    // Keep water, airfields and terrainLow resident. Evict other layers only after the
     // next window is ready, and never dispose the shared surface shaders.
     const releaseDetail = () => {
       if (!options.streamed) return;
+      detail?.reset();
+      if (detail) canonicalMatPool.clear();
       const scenes = new Set(layerGroups.landmarks.children);
       for (const key of ['terrainMid', 'roads', 'buildingsLow', 'buildingsMid']) {
         const scene = layerGroups[key];
@@ -1317,7 +1548,7 @@ export class TheWorldClient {
       }
       for (const mat of materials) {
         for (const set of Object.values(matGroups)) set.delete(mat);
-        for (const tex of Object.values(mat)) if (tex?.isTexture) tex.dispose();
+        for (const tex of Object.values(mat)) if (tex?.isTexture && !tex.userData?.sharedSheet) tex.dispose();
         mat.dispose();
       }
     };
@@ -1330,7 +1561,8 @@ export class TheWorldClient {
         drawCalls++;
         const idx = obj.geometry.index;
         const pos = obj.geometry.attributes.position;
-        triangles += idx ? Math.floor(idx.count / 3) : pos ? Math.floor(pos.count / 3) : 0;
+        const instances = obj.isInstancedMesh && obj.name.startsWith('procedural-') ? obj.count : 1;
+        triangles += instances * (idx ? Math.floor(idx.count / 3) : pos ? Math.floor(pos.count / 3) : 0);
       });
       return { triangles, drawCalls };
     };
@@ -1344,12 +1576,18 @@ export class TheWorldClient {
       manifest,
       group: rootGroup,
       layers: layerGroups,
+      get airfieldViewId() {
+        return layerGroups.airfield ? manifest.id.split('/').pop().replace(/-airport$/, '') + '-airfield' : null;
+      },
       get landmarks() {
         return landmarkRegistry?.landmarks || [];
       },
       get ambientPaths() {
         return ambientData;
       },
+      loadAmbientPaths,
+      loadAirfieldNetwork: networkReader(layers.airfieldNetwork),
+      loadRoadNetwork: networkReader(layers.roadNetwork),
       get lod() {
         return currentLod;
       },
@@ -1358,6 +1596,37 @@ export class TheWorldClient {
       },
       wgs84ToLocal: enu.wgs84ToLocal,
       localToWgs84: enu.localToWgs84,
+      waterCoverageBounds,
+      waterCoverageExtent() {
+        const terrain = layerGroups.terrainLow || layerGroups.terrainMid;
+        if (!terrain) return null;
+        const box = new THREE.Box3().setFromObject(terrain);
+        return box.isEmpty() ? null : [box.min.x, box.min.z, box.max.x, box.max.z];
+      },
+      setWaterCoverage(coverage) {
+        waterCoverage = coverage;
+        if (layerGroups.water) prepareWaterSurface(layerGroups.water);
+      },
+      setStaticOverlapOffset(y) {
+        staticBundle.position.y = y;
+      },
+      waterReferenceStage: currentWaterReference,
+      setWaterSamplerDelegate(sample) {
+        delegatedWaterHeight = sample;
+      },
+      sampleWaterHeight(x, z) {
+        if (!layerGroups.water?.visible || !waterSampler || !worldSamplerBounds) return null;
+        const [w, s, e, n] = worldSamplerBounds;
+        if (x < w - 1e-4 || x > e + 1e-4 || z < s - 1e-4 || z > n + 1e-4) return null;
+        const local = rootGroup.worldToLocal(waterPoint.set(x, 0, z));
+        const height = waterSampler.sample(local.x, local.z);
+        return Number.isFinite(height) ? rootGroup.localToWorld(waterPoint.setY(height)).y : null;
+      },
+      setWaterReflectionStage(y) {
+        if (ownsWaterRig && waterShaderRig && Number.isFinite(y)) {
+          waterShaderRig.setReferenceLevel(y, rootGroup.worldToLocal(waterPoint.set(0, y, 0)).y);
+        }
+      },
       prepareLod,
       releaseDetail,
       setLod,
@@ -1365,6 +1634,7 @@ export class TheWorldClient {
       setLightMode,
       bindMainCamera(mainCam) {
         if (!mainCam) return;
+        detail?.bind(mainCam);
         // Main camera sees Layer 0 (terrain, landmarks, buildings, water) + Layer 1 (roads, 1680 trees, 480 cars, ships)
         mainCam.layers.enable(1);
         // Planar water reflector virtual camera sees ONLY Layer 0 — skipping 2,200+ detail instances in reflection pass!
@@ -1380,13 +1650,12 @@ export class TheWorldClient {
         }
       },
       setReflectorEnabled(enabled) {
-        if (waterShaderRig?.mirror?.reflector) {
-          waterShaderRig.mirror.reflector.resolutionScale = enabled ? 0.36 : 0.10;
-        }
+        waterShaderRig?.setEnabled(enabled, 0.36);
       },
       countVisibleStats,
       update(dt, allowMotion = true) {
         elapsedTime += dt;
+        detail?.update(currentLod);
         if (allowMotion && dynamicAmbientGroup.visible && ambientAnimator) {
           ambientAnimator.update(dt, elapsedTime);
         }
@@ -1408,29 +1677,30 @@ export class TheWorldClient {
 
             for (const m of matGroups.ledPrimary) {
               m.emissive.copy(tmpCol1);
-              m.emissiveIntensity = 2.55 * pulse * litFactor;
+              m.emissiveIntensity = 2.55 * pulse * litFactor * (m.userData.contextGain ?? 1);
             }
             for (const m of matGroups.ledSecondary) {
               m.emissive.copy(tmpCol2);
-              m.emissiveIntensity = 2.40 * pulse * litFactor;
+              m.emissiveIntensity = 2.40 * pulse * litFactor * (m.userData.contextGain ?? 1);
             }
             for (const m of matGroups.petalShells) {
               m.emissive.copy(tmpCol1);
-              m.emissiveIntensity = (0.95 + 0.28 * Math.sin(elapsedTime * 1.6)) * litFactor;
+              m.emissiveIntensity = (0.95 + 0.28 * Math.sin(elapsedTime * 1.6)) * litFactor * (m.userData.contextGain ?? 1);
             }
             for (const m of matGroups.clearGlass) {
               m.emissive.copy(tmpCol2);
-              m.emissiveIntensity = 0.85 * litFactor * glassGain;
+              m.emissiveIntensity = 0.85 * litFactor * glassGain * (m.userData.contextGain ?? 1);
             }
           } else if (currentLightMode === 'cyber_pulse') {
             const beat = 1.25 + 0.38 * Math.sin(elapsedTime * 3.4);
-            for (const m of matGroups.ledPrimary) m.emissiveIntensity = 2.35 * beat * litFactor;
-            for (const m of matGroups.ledSecondary) m.emissiveIntensity = 2.35 * (2.5 - beat) * litFactor;
+            for (const m of matGroups.ledPrimary) m.emissiveIntensity = 2.35 * beat * litFactor * (m.userData.contextGain ?? 1);
+            for (const m of matGroups.ledSecondary) m.emissiveIntensity = 2.35 * (2.5 - beat) * litFactor * (m.userData.contextGain ?? 1);
           }
         }
       },
       dispose() {
         regionDisposed = true;
+        detail?.reset();
         if (ownsWaterRig) {
           waterShaderRig?.mirror?.dispose?.();
         }
@@ -1468,6 +1738,7 @@ export class TheWorldClient {
     const waterLevelM = city?.waterLevelM ?? 4.15;
     const coastalContext = ['san-francisco', 'sydney'].includes(city?.contextStyle) ||
       ['north-america/united-states/california/san-francisco', 'oceania/australia/new-south-wales/sydney'].includes(city?.id);
+    const coastalWater = coastalContext || options.clusterId === 'asia/china/hong-kong/hong-kong';
     const progressive = Boolean(coastalContext && city?.streaming && this.assetSource !== 'local');
     const largeDistrictCluster = !city && (districtIds?.length || 0) >= 6;
     if (progressive || largeDistrictCluster) this.glbLimit = 16;
@@ -1476,7 +1747,7 @@ export class TheWorldClient {
     const sharedWaterRig = this.useNodeShaders
       ? createReflectiveWaterRig(THREE, this.waterNormal, {
           resolutionScale: reflectionScale, waterLevelM,
-          glintGain: coastalContext ? Math.min(0.32, city?.lighting?.waterGlintGain ?? 1) : city?.lighting?.waterGlintGain ?? 1,
+          glintGain: coastalWater ? Math.min(0.32, city?.lighting?.waterGlintGain ?? 1) : city?.lighting?.waterGlintGain ?? 1,
         })
       : null;
     if (sharedWaterRig) {
@@ -1501,6 +1772,7 @@ export class TheWorldClient {
     const allRegions = await Promise.all([
       ...tiles.map((tile, idx) => this.loadRegion(tile.id, {
         ...shared,
+        contextCity: city.id,
         source: {
           regionBase: source.regionBase,
           manifest: { buildId: city.buildId, origin: city.origin, lighting: city.lighting, waterLevelM, ...tile },
@@ -1517,6 +1789,34 @@ export class TheWorldClient {
     ]);
     const contextTiles = allRegions.slice(0, tiles.length);
     const subRegions = allRegions.slice(tiles.length);
+    let surfaceRegions = city ? contextTiles : subRegions;
+    const sampleMetroWater = (x, z) => {
+      for (const sr of surfaceRegions) {
+        const height = sr.sampleWaterHeight(x, z);
+        if (Number.isFinite(height)) return height;
+      }
+      return null;
+    };
+    let legacyWaterAssigned = false;
+    const refreshLegacyReflection = () => {
+      if (city) return;
+      const districtsWithWater = subRegions.filter(sr => sr.manifest.layers.water);
+      if (!legacyWaterAssigned && subRegions.length === districtIds.length &&
+          districtsWithWater.every(sr => sr.layers.water && sr.waterCoverageExtent())) {
+        surfaceRegions = waterCoverageOrder(districtsWithWater);
+        legacyWaterAssigned = true;
+      }
+      if (!sharedWaterRig) return;
+      const reference = surfaceRegions.map(sr => sr.waterReferenceStage()).filter(Boolean).sort((a, b) => b.area - a.area)[0];
+      if (reference) sharedWaterRig.setReferenceLevel(reference.height);
+    };
+    if (city) {
+      for (const sr of subRegions) sr.setWaterSamplerDelegate(sampleMetroWater);
+    } else {
+      // The older district-only city has no single declared stage. Reflect at
+      // the measured mesh's dominant water body; other heights use local sky reflection.
+      refreshLegacyReflection();
+    }
     let contextFacade;
     const syncContextFacade = (lod) => {
       if (!this.useNodeShaders || !city) return;
@@ -1608,6 +1908,10 @@ export class TheWorldClient {
       return changeLod(lod);
     };
     let setViewCenter;
+    const onFocus = (x, z) => {
+      const stage = sampleMetroWater(x, z);
+      if (!coastalWater && Number.isFinite(stage)) sharedWaterRig?.setReferenceLevel(stage);
+    };
     let beginStreaming;
     if (selectWindow) {
       const overview = city?.spawnPoints?.overview ?? subRegions[0]?.manifest?.spawnPoints?.overview ?? anchor;
@@ -1642,6 +1946,7 @@ export class TheWorldClient {
       setViewCenter = ({ x, z }) => {
         if (disposed || Math.hypot(x - focus.x, z - focus.z) < 300) return;
         focus = { x, z };
+        onFocus(x, z);
         if (tracking) return;
         tracking = true;
         const refresh = async () => {
@@ -1665,10 +1970,11 @@ export class TheWorldClient {
     for (let idx = 0; idx < allRegions.length; idx++) {
       const sr = allRegions[idx];
       if (!city && idx > 0) {
-        sr.group.position.y -= idx * 0.03;
+        sr.setStaticOverlapOffset(-idx * 0.03);
       }
       metroGroup.add(sr.group);
     }
+    refreshLegacyReflection();
     onProgress({ stage: 'ready', label: '全域加载完成', percent: 100 });
 
     const totalBuildings = city?.stats?.buildingsCount ??
@@ -1734,6 +2040,10 @@ export class TheWorldClient {
       },
       wgs84ToLocal: enu.wgs84ToLocal,
       localToWgs84: enu.localToWgs84,
+      sampleWaterHeight: sampleMetroWater,
+      setWaterReflectionStage(y) {
+        if (!coastalWater && Number.isFinite(y)) sharedWaterRig?.setReferenceLevel(y);
+      },
       setLod,
       setViewCenter,
       beginStreaming,
@@ -1746,6 +2056,7 @@ export class TheWorldClient {
       bindMainCamera(mainCam) {
         if (!mainCam) return;
         mainCam.layers.enable(1);
+        for (const sr of subRegions) sr.bindMainCamera(mainCam);
         if (sharedWaterRig?.mirror?.reflector?.getVirtualCamera) {
           const vCam = sharedWaterRig.mirror.reflector.getVirtualCamera(mainCam);
           vCam.layers.disable(1);
@@ -1758,9 +2069,7 @@ export class TheWorldClient {
         }
       },
       setReflectorEnabled(enabled) {
-        if (sharedWaterRig?.mirror?.reflector) {
-          sharedWaterRig.mirror.reflector.resolutionScale = enabled ? reflectionScale : city?.streaming ? 0.22 : 0.10;
-        }
+        sharedWaterRig?.setEnabled(enabled, reflectionScale);
       },
       countVisibleStats() {
         let triangles = 0;
@@ -1770,7 +2079,8 @@ export class TheWorldClient {
           drawCalls++;
           const idx = obj.geometry.index;
           const pos = obj.geometry.attributes.position;
-          triangles += idx ? Math.floor(idx.count / 3) : pos ? Math.floor(pos.count / 3) : 0;
+          const instances = obj.isInstancedMesh && obj.name.startsWith('procedural-') ? obj.count : 1;
+          triangles += instances * (idx ? Math.floor(idx.count / 3) : pos ? Math.floor(pos.count / 3) : 0);
         });
         return { triangles, drawCalls };
       },

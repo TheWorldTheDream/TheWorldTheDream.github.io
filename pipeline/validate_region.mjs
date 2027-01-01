@@ -10,12 +10,35 @@
  */
 
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { validateMetro } from "./validate_metro.mjs";
+import { captureCutoff, qualityStatus, reviewedPhotoSet } from "./photo_quality.mjs";
 
 const ROOT = process.cwd();
+const publishedPhotoRegistry = JSON.parse(readFileSync(new URL('./legacy_photo_registry.json', import.meta.url), 'utf8')).regions;
+const qaDate = new Date();
+qaDate.setUTCHours(0, 0, 0, 0);
+const cityRegistrations = new Map();
+
+function registeredLocations(cityDirectory) {
+  if (cityRegistrations.has(cityDirectory)) return cityRegistrations.get(cityDirectory);
+  const owners = new Map();
+  for (const entry of readdirSync(cityDirectory, { withFileTypes: true })) {
+    const registryFile = path.join(cityDirectory, entry.name, 'landmarks/registry.json');
+    if (!entry.isDirectory() || !existsSync(registryFile)) continue;
+    const registry = JSON.parse(readFileSync(registryFile, 'utf8'));
+    for (const landmark of registry.landmarks || []) {
+      const locations = owners.get(landmark.id) || new Set();
+      locations.add(registry.regionId);
+      owners.set(landmark.id, locations);
+    }
+  }
+  cityRegistrations.set(cityDirectory, owners);
+  return owners;
+}
 const CONTINENTS = new Set([
   "asia",
   "europe",
@@ -31,6 +54,7 @@ const BUDGETS = {
   terrainMid: { maxMb: 6.0, maxTris: 125_000 },
   water: { maxMb: 3.0, maxTris: 55_000 },
   roads: { maxMb: 9.0, maxTris: 160_000 },
+  airfield: { maxMb: 12.0, maxTris: 200_000 },
   buildingsLow: { maxMb: 12.0, maxTris: 260_000 },
   buildingsMid: { maxMb: 36.0, maxTris: 720_000 },
   landmark: { maxMb: 8.0, maxTris: 160_000 },
@@ -139,6 +163,70 @@ function findAllRegionDirs(baseDir) {
   return results;
 }
 
+function inspectAirportRoadNetwork(network) {
+  const canonical = network.schema === 'theworld.road-network/v1';
+  if (!canonical && network.schemaVersion !== 'theworld.airport-road-network/v1') {
+    throw new Error('Invalid airport road network schema');
+  }
+  const validPosition = point => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
+  const nodes = new Set();
+  const graphEdges = new Map();
+  if (canonical) {
+    if (!Array.isArray(network.nodes) || !Array.isArray(network.edges)) throw new Error('Missing canonical road graph');
+    for (const node of network.nodes) {
+      if (typeof node.id !== 'string' || nodes.has(node.id) || !validPosition(node.position)) throw new Error(`Invalid road node ${node.id}`);
+      nodes.add(node.id);
+    }
+    for (const edge of network.edges) {
+      if (typeof edge.id !== 'string' || graphEdges.has(edge.id) || !nodes.has(edge.fromNode) || !nodes.has(edge.toNode) ||
+          !Array.isArray(edge.pts) || edge.pts.length < 2 || !edge.pts.every(validPosition) ||
+          !Number.isFinite(edge.widthM) || edge.widthM <= 0 || !Number.isFinite(edge.lengthM) || edge.lengthM <= 0) {
+        throw new Error(`Invalid road edge ${edge.id}`);
+      }
+      graphEdges.set(edge.id, edge);
+    }
+  }
+  const ways = Object.entries(network.ways || {});
+  for (const [id, way] of ways) {
+    if (!Array.isArray(way.nodeIds) || way.nodeIds.length < 2 || !way.nodeIds.every(Number.isSafeInteger) ||
+        !Array.isArray(way.points) || way.points.length !== way.nodeIds.length ||
+        !way.points.every(validPosition) ||
+        !Number.isFinite(way.widthM) || way.widthM <= 0 || typeof way.oneway !== 'boolean') {
+      throw new Error(`Invalid geometry or topology for road ${id}`);
+    }
+  }
+  for (const route of network.routes || []) {
+    if (!Array.isArray(route.sections) || !route.sections.length) throw new Error(`Empty road route ${route.id}`);
+    let lastNode;
+    for (const { wayId, startIndex, endIndex } of route.sections) {
+      const way = network.ways[wayId];
+      if (!way || !Number.isInteger(startIndex) || !Number.isInteger(endIndex) ||
+          startIndex < 0 || endIndex < 0 || startIndex >= way.nodeIds.length || endIndex >= way.nodeIds.length ||
+          startIndex === endIndex || (way.oneway && endIndex < startIndex)) {
+        throw new Error(`Invalid road route direction or segment ${route.id}/${wayId}`);
+      }
+      if (lastNode !== undefined && lastNode !== way.nodeIds[startIndex]) throw new Error(`Disconnected road route ${route.id}/${wayId}`);
+      lastNode = way.nodeIds[endIndex];
+    }
+  }
+  for (const route of network.verifiedRoutes || []) {
+    if (!Array.isArray(route.sections) || !route.sections.length) throw new Error(`Empty graph route ${route.id}`);
+    let lastNode;
+    for (const { edgeId, reversed } of route.sections) {
+      const edge = graphEdges.get(edgeId);
+      if (!edge || edge.public === false || (reversed && edge.oneway === 1) || (!reversed && edge.oneway === -1)) {
+        throw new Error(`Invalid graph route direction or access ${route.id}/${edgeId}`);
+      }
+      const start = reversed ? edge.toNode : edge.fromNode;
+      const end = reversed ? edge.fromNode : edge.toNode;
+      if (lastNode !== undefined && lastNode !== start) throw new Error(`Disconnected graph route ${route.id}/${edgeId}`);
+      lastNode = end;
+    }
+  }
+  return { ways: ways.length || network.stats?.sourceWays || 0, edges: network.edges?.length || 0,
+    routes: (network.routes?.length || 0) + (network.verifiedRoutes?.length || 0) };
+}
+
 function validateRegion(regionDir) {
   const rel = path.relative(ROOT, regionDir) || ".";
   const relPosix = rel.split(path.sep).join("/");
@@ -214,12 +302,71 @@ function validateRegion(regionDir) {
   checkAsset(layers.terrain?.low, "terrainLow", "terrain.low");
   checkAsset(layers.terrain?.mid, "terrainMid", "terrain.mid");
   checkAsset(layers.water, "water", "water");
-  checkAsset(layers.roads, "roads", "roads");
+  const roadsAsset = checkAsset(layers.roads, "roads", "roads");
+  if (layers.roadNetwork) {
+    try {
+      const networkPath = path.join(regionDir, layers.roadNetwork);
+      const network = JSON.parse(readFileSync(networkPath, 'utf8'));
+      const counts = inspectAirportRoadNetwork(network);
+      if (network.asset) {
+        const roadPath = layers.roads && path.join(regionDir, layers.roads);
+        if (!roadsAsset || path.resolve(path.dirname(networkPath), network.asset.path) !== path.resolve(roadPath) ||
+            network.asset.sha256 !== createHash('sha256').update(readFileSync(roadPath)).digest('hex') ||
+            network.asset.bytes !== roadsAsset.bytes || network.asset.triangles !== roadsAsset.triangles) {
+          throw new Error('Road network geometry provenance mismatch');
+        }
+      }
+      console.log(`    ✓ Airport road network: ${counts.ways} source ways, ${counts.edges} connected graph edges, ${counts.routes} verified traffic routes`);
+    } catch (error) {
+      errors.push(`Invalid airport road network: ${error.message}`);
+    }
+  }
+  if (layers.airfield || layers.airfieldNetwork) {
+    const surface = checkAsset(layers.airfield, "airfield", "airfield");
+    const networkPath = layers.airfieldNetwork && path.join(regionDir, layers.airfieldNetwork);
+    try {
+      if (!surface || !networkPath || !existsSync(networkPath)) throw new Error('Both airfield mesh and aviation network are required');
+      const network = JSON.parse(readFileSync(networkPath, 'utf8'));
+      const validPoint = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
+      if (network.schema !== 'theworld.airfield-network/v1' || network.crs !== 'EPSG:4326' ||
+          !Array.isArray(network.runways) || !network.runways.length || !Array.isArray(network.taxiways) || !Array.isArray(network.aprons)) {
+        throw new Error('Invalid airfield network schema');
+      }
+      for (const runway of network.runways) {
+        if (runway.status !== 'operational' || !Array.isArray(runway.designators) || runway.designators.length !== 2 ||
+            !Number.isFinite(runway.lengthM) || runway.lengthM <= 0 || !Number.isFinite(runway.widthM) || runway.widthM <= 0 ||
+            !Array.isArray(runway.endpoints) || runway.endpoints.length !== 2 || !runway.endpoints.every(validPoint) ||
+            !runway.sourceUrls?.length) throw new Error(`Invalid operational runway ${runway.ref || '?'}`);
+      }
+      const file = path.join(regionDir, layers.airfield);
+      if (network.asset?.sha256 !== createHash('sha256').update(readFileSync(file)).digest('hex') ||
+          network.asset?.bytes !== surface.bytes || network.asset?.triangles !== surface.triangles ||
+          path.resolve(path.dirname(networkPath), network.asset?.path || '') !== path.resolve(file)) {
+        throw new Error('Airfield mesh provenance mismatch');
+      }
+      if (manifest.stats?.bytes?.airfield !== undefined && manifest.stats.bytes.airfield !== surface.bytes ||
+          manifest.stats?.triangles?.airfield !== undefined && manifest.stats.triangles.airfield !== surface.triangles) {
+        throw new Error('Airfield manifest geometry statistics mismatch');
+      }
+      console.log(`    ✓ Airfield network: ${network.runways.length} runway(s), ${network.taxiways.length} taxiway feature(s), ${network.aprons.length} apron feature(s)`);
+    } catch (error) {
+      errors.push(`Invalid airport surface/network: ${error.message}`);
+    }
+  }
   checkAsset(layers.buildings?.low, "buildingsLow", "buildings.low");
   checkAsset(layers.buildings?.mid, "buildingsMid", "buildings.mid");
 
   let registeredLandmarks = 0;
   let registeredBuildingLandmarks = 0;
+  let qualifiedCoverage = 0;
+  let verifiedBuildings = 0;
+  const qualityCounts = { 'verified-recent': 0, 'legacy-unverified': 0, procedural: 0 };
+  const previouslyPublished = Object.hasOwn(publishedPhotoRegistry, relPosix);
+  const cityPrefix = relPosix.slice(0, relPosix.lastIndexOf('/') + 1);
+  const historicalIds = new Set(publishedPhotoRegistry[relPosix] || []);
+  const sameCityHistoricalIds = new Set(previouslyPublished
+    ? Object.entries(publishedPhotoRegistry).filter(([id]) => id.slice(0, id.lastIndexOf('/') + 1) === cityPrefix).flatMap(([, ids]) => ids) : []);
+  const currentLocations = previouslyPublished ? registeredLocations(path.dirname(regionDir)) : new Map();
   let provenanceBuildingCount;
   if (layers.landmarks) {
     const regFull = path.join(regionDir, layers.landmarks);
@@ -253,7 +400,9 @@ function validateRegion(regionDir) {
         );
       }
 
+      const records = new Map((bIndex?.landmarks || []).map(record => [record.slug, record]));
       for (const lm of landmarks) {
+        const isBuilding = lm.countsTowardBuildingCoverage !== false && !["bridge", "ship", "vessel", "sculpture"].includes(String(lm.category || "").toLowerCase());
         if (!lm.id || !lm.name || !lm.file || !lm.license || !lm.author) {
           errors.push(`Landmark entry missing required metadata: ${JSON.stringify(lm.id || lm)}`);
         }
@@ -267,7 +416,7 @@ function validateRegion(regionDir) {
 
         // Enforce per-region 3D building provenance & architectural audit dossier in `<region>/building/`!
         if (bIndex) {
-          const hit = (bIndex.landmarks || []).find((e) => e.slug === lm.id);
+          const hit = records.get(lm.id);
           const recRel = hit?.recordFile || `building/${lm.id}.json`;
           const recFull = path.join(regionDir, recRel);
           if (!hit || !existsSync(recFull)) {
@@ -279,14 +428,36 @@ function validateRegion(regionDir) {
             if (dossier.modelArtifact?.sha256 !== actualSha) {
               errors.push(`Landmark ${lm.id} SHA-256 mismatch with ${rel}/${recRel} (run npm run provenance:sync)`);
             }
-            if (!dossier.architecturalAudit?.keyFeaturesVerified?.length) {
-              errors.push(`Landmark ${lm.id} provenance dossier lacks architecturalAudit.keyFeaturesVerified[]`);
+            const audit = dossier.architecturalAudit || {};
+            if (audit.recentPhotoVerified === true && !audit.keyFeaturesVerified?.length) {
+              errors.push(`Landmark ${lm.id} claims recent verification without architecturalAudit.keyFeaturesVerified[]`);
             }
-            if (!legacy) {
-              const audit = dossier.architecturalAudit || {};
-              if (!audit.photoReferences?.length) {
-                errors.push(`Landmark ${lm.id} provenance must include actual photo reference sources`);
-              }
+            const status = qualityStatus(lm, audit, assetInfo?.triangles ?? 0, qaDate);
+            qualityCounts[status]++;
+            const verified = status === 'verified-recent';
+            if (verified && isBuilding) verifiedBuildings++;
+            const historical = historicalIds.has(lm.id) || (sameCityHistoricalIds.has(lm.id) && currentLocations.get(lm.id)?.size === 1);
+            if ((verified || historical) && (legacy || isBuilding)) qualifiedCoverage++;
+            if (audit.recentPhotoVerified === true && (!reviewedPhotoSet(audit, qaDate) || !verified)) {
+              errors.push(`Landmark ${lm.id} claims recent photo verification without sufficient geometry and dated, observed photographs captured since ${captureCutoff(qaDate).toISOString().slice(0, 10)}`);
+            }
+            if (audit.recentPhotoVerified === true && audit.photoReviewedSha256 !== actualSha) {
+              errors.push(`Landmark ${lm.id} photo review does not match the actual geometry SHA-256`);
+            }
+            if (lm.qualityTier === 'photo-reviewed' && !verified) {
+              errors.push(`Landmark ${lm.id} is labeled photo-reviewed without valid recent real-camera exterior evidence`);
+            }
+            if (!historical && !verified && assetInfo?.triangles >= 5000 && lm.qualityTier !== 'procedural-footprint') {
+              errors.push(`New detailed landmark ${lm.id} requires actual recent exterior camera photography; satellite imagery, orthophotos and renders cannot establish LoD3`);
+            }
+            if (!historical && !verified && lm.qualityTier !== 'procedural-footprint' && audit.recentPhotoVerified !== false) {
+              errors.push(`New landmark ${lm.id} requires a valid recent photo audit or an explicit provisional quality designation`);
+            }
+            if (!historical && lm.tallBuildingRank !== undefined && !verified) {
+              errors.push(`New confirmed high-rise ${lm.id} requires recent photo verification`);
+            }
+            if (dossier.qualityStatus && (dossier.qualityStatus !== status || hit.qualityStatus !== status)) {
+              errors.push(`Landmark ${lm.id} quality status is stale; run provenance:sync`);
             }
           }
         }
@@ -295,7 +466,7 @@ function validateRegion(regionDir) {
   }
 
   const bldsCount = Number(manifest.stats?.buildingsCount || 0);
-  const lmsCount = legacy ? registeredLandmarks : registeredBuildingLandmarks;
+  const lmsCount = qualifiedCoverage;
   const minLandmarkRatio = CUSTOM_MIN_LANDMARK_RATIOS.get(relPosix) ?? (legacy ? 0.01 : BUDGETS.minLandmarkRatio);
   if (Number(manifest.stats?.landmarksCount || 0) !== registeredLandmarks) {
     errors.push(`manifest.stats.landmarksCount must match the ${registeredLandmarks} registered LoD3 landmarks`);
@@ -303,6 +474,13 @@ function validateRegion(regionDir) {
   if (manifest.stats?.landmarkBuildingsCount !== undefined &&
       manifest.stats.landmarkBuildingsCount !== registeredBuildingLandmarks) {
     errors.push(`manifest.stats.landmarkBuildingsCount must match the ${registeredBuildingLandmarks} registered building landmarks`);
+  }
+  if (manifest.stats?.recentPhotoVerifiedBuildingCount !== undefined && (
+    manifest.stats.recentPhotoVerifiedBuildingCount !== verifiedBuildings ||
+    manifest.stats.recentPhotoVerifiedLandmarksCount !== qualityCounts['verified-recent'] ||
+    manifest.stats.legacyPhotoAuditPendingCount !== qualityCounts['legacy-unverified'] ||
+    manifest.stats.proceduralLandmarksCount !== qualityCounts.procedural)) {
+    errors.push('Manifest photo/geometry quality totals are stale; run provenance:sync');
   }
   if (!Number.isSafeInteger(bldsCount) || bldsCount < 0 || (!legacy && bldsCount === 0)) {
     errors.push("manifest.stats.buildingsCount must declare the valid building footprint count");
@@ -330,9 +508,10 @@ function validateRegion(regionDir) {
       );
     } else {
       console.log(
-        `    ✓ Landmark density ratio: ${lmsCount} / ${bldsCount} = ${(ratio * 100).toFixed(2)}% (>= ${threshold}${legacy && !CUSTOM_MIN_LANDMARK_RATIOS.has(relPosix) ? " legacy gate; upgrade target 5.00%" : " mandatory gate"})`,
+        `    ✓ Landmark coverage: ${lmsCount} / ${bldsCount} = ${(ratio * 100).toFixed(2)}% (>= ${threshold}${previouslyPublished ? " transitional historical inventory gate" : " recent-photo verified gate"})`,
       );
     }
+    console.log(`    Recent-photo verified buildings: ${verifiedBuildings} / ${bldsCount} (${(verifiedBuildings / bldsCount * 100).toFixed(2)}%); ${qualityCounts.procedural} procedural, ${qualityCounts['legacy-unverified']} pending review`);
   }
 
   const totalMb = totalBytes / (1024 * 1024);
@@ -419,6 +598,13 @@ function main() {
         validateMetro(cityDir, inspectGlb);
       } catch (err) {
         console.error(`  ✗ Metropolitan scene ${path.relative(ROOT, cityDir)}: ${err.message}`);
+        totalErrors++;
+      }
+    }
+    if (dirs.some(dir => path.relative(ROOT, dir).split(path.sep).join('/').startsWith('asia/china/'))) {
+      const duplicateCheck = spawnSync('python3', ['pipeline/audit_building_registrations.py', '--strict'], { cwd: ROOT, stdio: 'inherit' });
+      if (duplicateCheck.status !== 0) {
+        console.error('  ✗ Chinese city physical landmark registration audit failed');
         totalErrors++;
       }
     }

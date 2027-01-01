@@ -2,11 +2,11 @@
 """Prepare 4-District Hangzhou Geospatial Source Bundles & Wide-Area Context (`raw-sources/hangzhou/`).
 
 Generates:
-  - `raw-sources/hangzhou/wide-context.npz` : 1-arcsecond metropolitan Hangzhou bare-earth DEM + real OSM water/biome grid [119.92, 30.00, 120.46, 30.44]
+  - `raw-sources/hangzhou/wide-context.npz` : Terrarium z13 resampled at 1 arcsecond and derived land cover [119.92, 29.88, 120.66, 30.44]
   - `raw-sources/hangzhou/<district>/` for `xiaoshan` (330109), `binjiang` (330108), `shangcheng` (330102), `xihu` (330106):
       * `osm.zip`           (district-clipped building/road/water/channel GeoJSONs)
-      * `dem.json`          (1-arcsecond metric DEM raster JSON)
-      * `landcover.json`    (1-arcsecond WorldCover-class biome & exact OSM water raster JSON)
+      * `dem.json`          (resampled Terrarium z13 elevation, up to 960 by 800 cells)
+      * `landcover.json`    (OSM and terrain-derived classes with optional local WorldCover patch)
       * `region-config.json`(manifest metadata, spawnPoints, river/lake cruise splines, scenic/CBD zones)
       * `candidates.json`   (exact in-bounds building count, required >=1.10% LoD3 target, and ranked real OSM footprints with PCA yaw & dimensions)
 """
@@ -589,7 +589,7 @@ def main() -> None:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     prepare_wide_water_source(OUT_ROOT / "wide-water.geojson")
 
-    # 1. Build 1-arcsecond Wide-Area Hangzhou Context [119.92, 30.00, 120.46, 30.44]
+    # 1. Build the 1-arcsecond source grid over WIDE_BOUNDS.
     wide_w = int(round((WIDE_BOUNDS[2] - WIDE_BOUNDS[0]) * 3600))
     wide_h = int(round((WIDE_BOUNDS[3] - WIDE_BOUNDS[1]) * 3600))
     print(f"Building wide-area Hangzhou context ({wide_w}x{wide_h} @ 1 arcsec)…")
@@ -600,6 +600,7 @@ def main() -> None:
         bounds=np.array(WIDE_BOUNDS, dtype=np.float64),
         dem=wide_dem.astype(np.float32),
         lc=wide_lc.astype(np.uint8),
+        worldCoverOverlay=np.bool_((AXIO_XIAOSHAN_DIR/"terrain"/"landcover.json").exists()),
     )
     print(f"  ✓ Saved wide-context.npz (elev {wide_dem.min():.1f}m .. {wide_dem.max():.1f}m, water_px={int((wide_lc == 80).sum())})")
 
@@ -671,7 +672,7 @@ def main() -> None:
                     )
             b_feats = merged_layers["building"]
 
-        # Keep DEM/landcover grid dimensions bounded (<= 960x800) so JSON I/O stays fast while retaining crisp 1-1.5 arcsec accuracy
+        # Cap the number of cells. Actual spacing depends on each district.
         dw = min(960, int(round((b[2] - b[0]) * 3600)))
         dh = min(800, int(round((b[3] - b[1]) * 3600)))
         d_dem = sample_terrarium_grid(b, dw, dh, zoom=13)

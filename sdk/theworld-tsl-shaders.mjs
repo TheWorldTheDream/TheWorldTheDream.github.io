@@ -75,17 +75,20 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
   const deepWaterUniform = uniform(new THREE.Color(0x062438));
   const shallowWaterUniform = uniform(new THREE.Color(0x0d445c));
   const nightGlowUniform = uniform(0.0);
-  const waveStrengthUniform = uniform(0.48);
+  const waveStrengthUniform = uniform(0.24);
+  const referenceYUniform = uniform(options.waterLevelM ?? 4.15);
+  const reflectionStrengthUniform = uniform(1.0);
 
   const mirror = reflector({
     resolutionScale: options.resolutionScale ?? 0.45,
     bounces: false,
+    generateMipmaps: true,
   });
   // ReflectorBaseNode transforms local (0, 0, +1) by target.matrixWorld to compute plane normal.
-  // Rotating -90 deg around X orients the mirror plane normal to world +Y (horizontal river surface at y = 4.5m)!
+  // Planar reflection is valid only on nearly horizontal facets at this stage.
   mirror.target.name = 'theworld-water-reflector-plane';
   mirror.target.rotation.x = -Math.PI / 2;
-  mirror.target.position.set(0, options.waterLevelM ?? 4.5, 0);
+  mirror.target.position.set(0, referenceYUniform.value, 0);
 
   const normalTexNode = texture(waterNormalTex);
 
@@ -102,31 +105,39 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     const n3 = normalTexNode.sample(uv3).rgb.mul(2.0).sub(1.0);
 
     const blended = n0.mul(0.34).add(n1.mul(0.30)).add(n2.mul(0.22)).add(n3.mul(0.14));
-    return normalize(vec3(blended.x.mul(waveStrengthUniform), float(1.0), blended.y.mul(waveStrengthUniform)));
+    return vec3(blended.x.mul(waveStrengthUniform), float(0.0), blended.y.mul(waveStrengthUniform));
   });
 
-  const mat = new THREE.MeshPhysicalNodeMaterial({
-    roughness: 0.08,
-    metalness: 0.06,
-    transparent: true,
-    opacity: 0.96,
+  // Diffuse water-body scattering receives scene lights and shadows. The
+  // explicit Fresnel reflection below supplies the complete specular term;
+  // a second PBR specular lobe would amplify the HDR sun and overexpose water.
+  const mat = new THREE.MeshLambertNodeMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    opacity: 1,
     polygonOffset: true,
-    polygonOffsetFactor: -3,
-    polygonOffsetUnits: -3,
+    // Preserve a small frontward bias at sub-decimetre shoreline separation.
+    // Moving water behind the surveyed bed hides entire reaches at a far camera.
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 
-  const waveN = sampleWaveNormal(positionWorld.xz);
+  const surfaceN = normalize(normalWorld.y.lessThan(0).select(normalWorld.negate(), normalWorld));
+  // Real sloping facets supply the base normal; small wind ripples add detail without flattening them.
+  const rippleN = sampleWaveNormal(positionWorld.xz);
+  const waveN = normalize(surfaceN.add(rippleN));
   const toEye = cameraPosition.sub(positionWorld);
   const eyeDist = max(float(1.0), length(toEye));
   const viewDir = normalize(toEye);
 
   // Distance-attenuated fine river-ripple UV distortion (sharp vertical reflection trails without blotchy ocean swells)
-  const uvDistort = waveN.xz.mul(float(0.011).add(float(3.2).div(eyeDist)));
+  const uvDistort = rippleN.xz.mul(float(0.005).add(min(float(0.012), float(0.35).div(eyeDist))));
   mirror.uvNode = mirror.uvNode.add(uvDistort);
 
   const NdotV = clamp(dot(viewDir, waveN), 0.0, 1.0);
-  // Effective rippled-water Schlick Fresnel (micro-facet wave slopes reflect sky & landmarks even at elevated angles)
-  const fresnel = clamp(float(0.14).add(float(0.84).mul(pow(float(1.0).sub(NdotV), 3.1))), 0.14, 0.98);
+  // The air-water interface reflects about 2% at normal incidence and rises toward grazing angles.
+  const fresnel = clamp(float(0.022).add(float(0.978).mul(pow(float(1.0).sub(NdotV), 5.0))), 0.022, 1.0);
 
   // Diffuse subsurface Beer-Lambert river scatter (receives scene lights & building shadows naturally)
   mat.colorNode = Fn(() => {
@@ -139,20 +150,20 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     return bodyCol.mul(float(1.0).sub(fresnel));
   })();
 
-  const refWaterY = float(options.waterLevelM ?? 4.15);
-
   // Air-water surface Fresnel mirror radiance + multi-altitude 3D sky/horizon reflection + solar/lunar glints
   mat.emissiveNode = Fn(() => {
     const reflDir = reflect(viewDir.negate(), waveN);
     const reflSun = reflect(sunDirUniform.negate(), waveN);
-    const specTight = pow(max(dot(viewDir, reflSun), 0.0), 240.0).mul(3.2);
-    const specBroad = pow(max(dot(viewDir, reflSun), 0.0), 36.0).mul(0.26);
-    const sunGlitter = sunColorUniform.mul(specTight.add(specBroad)).mul(options.glintGain ?? 1);
+    const specTight = pow(max(dot(viewDir, reflSun), 0.0), 160.0).mul(0.16);
+    const specBroad = pow(max(dot(viewDir, reflSun), 0.0), 34.0).mul(0.023);
+    const sunGlitter = sunColorUniform.mul(specTight.add(specBroad))
+      .mul(Math.min(1, options.glintGain ?? 1)).mul(mix(1.0, 0.12, nightGlowUniform));
 
     // Planar reflector is exact near its reference stage; sloped upstream/downstream reaches & elevated lakes/reservoirs
     // smoothly blend into true 3D normal-reflected sky/horizon/city-glow radiance (zero horizontal plane clipping!).
-    const elevDiff = abs(positionWorld.y.sub(refWaterY));
-    const planarWeight = float(1.0).sub(smoothstep(float(0.85), float(2.6), elevDiff));
+    const elevDiff = abs(positionWorld.y.sub(referenceYUniform));
+    const planarWeight = float(1.0).sub(smoothstep(float(0.12), float(0.5), elevDiff))
+      .mul(smoothstep(float(0.998), float(0.99995), surfaceN.y)).mul(reflectionStrengthUniform);
 
     const skyElev = clamp(reflDir.y, 0.0, 1.0);
     const horizonBand = pow(float(1.0).sub(skyElev), 3.4);
@@ -164,17 +175,25 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     );
     const envReflRgb = mix(daySkyHorizon, daySkyZenith, pow(skyElev, 0.55));
 
-    const planarRgb = mirror.rgb.mul(float(0.96).add(nightGlowUniform.mul(0.45)));
+    const planarRgb = clamp(mirror.rgb, vec3(0.0), vec3(1.0)).mul(float(0.88).add(nightGlowUniform.mul(0.12)));
     const reflRgb = mix(envReflRgb, planarRgb, planarWeight);
     return reflRgb.mul(fresnel).add(sunGlitter);
   })();
-
-  mat.roughnessNode = float(0.06).add(clamp(eyeDist.div(9000.0), 0.0, 0.14));
 
   return {
     material: mat,
     target: mirror.target,
     mirror,
+    setReferenceLevel(level, localLevel = level) {
+      if (!Number.isFinite(level)) return;
+      referenceYUniform.value = level;
+      mirror.target.position.y = localLevel;
+    },
+    setEnabled(enabled, resolutionScale = options.resolutionScale ?? 0.45) {
+      reflectionStrengthUniform.value = enabled ? 1.0 : 0.0;
+      mirror.reflector.resolutionScale = resolutionScale;
+      mirror.reflector.updateBeforeType = enabled ? TSL.NodeUpdateType.FRAME : TSL.NodeUpdateType.NONE;
+    },
     uniforms: {
       sunDir: sunDirUniform,
       sunColor: sunColorUniform,

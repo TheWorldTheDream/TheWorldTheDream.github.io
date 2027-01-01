@@ -136,6 +136,7 @@ def export_region(region_dir: Path, bundle_zip: Path | None = None) -> None:
         (layers.get("terrain", {}).get("mid") or layers.get("terrain", {}).get("low"), 240.0),
         (layers.get("water"), 180.0),
         (layers.get("roads"), 140.0),
+        (layers.get("airfield"), 140.0),
     ]:
         if uri and (region_dir / uri).exists():
             tile_children.append(

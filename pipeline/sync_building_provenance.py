@@ -16,9 +16,10 @@ import argparse
 import hashlib
 import json
 import struct
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Dict, List
+from typing import List
+from photo_quality import date_range, quality_status, recent_reference, two_year_cutoff
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTINENTS = {
@@ -30,172 +31,6 @@ CONTINENTS = {
     "oceania",
     "antarctica",
 }
-
-# Curated Real-World Architectural Audits for Xiaoshan's 7 Representative Landmarks
-ARCHITECTURAL_AUDITS: Dict[str, dict] = {
-    "hangzhou-gate": {
-        "officialName": "绿地杭州世纪中心（杭州之门）",
-        "officialNameEn": "Greenland Hangzhou Century Center (The Gate of Hangzhou / Hangzhou Arch)",
-        "architect": "SOM (Skidmore, Owings & Merrill) + 华东建筑设计研究院 (ECADI)",
-        "structuralHeightM": 282.0,
-        "architecturalHeightM": 310.0,
-        "floors": 64,
-        "clearSpanM": 60.0,
-        "archClearHeightM": 22.0,
-        "structuralSystem": "刚性钢筋混凝土核心筒双塔 + 底部 60m×22m 钢结构月洞门拱连桥 + 上方双曲马鞍面悬链线玻璃钢索垂幕（刚柔并济抗震体系）",
-        "keyFeaturesVerified": [
-            "64 层双塔结构高 282m，外侧展翅斜切塔冠升至 310m（呼应‘双峰插云’与杭州首字母 H）",
-            "双塔之间中央 60m 地面轴线完全敞开并设镜面水池，绝无实心裙房封堵门洞",
-            "底部跨度 60m、净高 22m 拱形钢连桥，下缘与水面倒影围合成江南传统‘月洞门’",
-            "连桥上方悬挂双曲马鞍面形悬链线玻璃与菱形钢索网格垂幕（非外部笨重交叉钢笼）",
-            "立面采用流畅竖向铝合金窗框肋条，内嵌连续竖向线性 LED 灯带直达 310m 塔冠",
-        ],
-        "nightLighting": {
-            "signature": "竖向幕墙窗框线性 LED 轮廓阵列 + 310m 斜切翼冠光带 + 悬链线垂幕与月洞门拱腹洗墙灯",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["mat_glass_curtain_sky", "mat_led_accent_primary", "mat_led_accent_secondary"],
-        },
-        "referenceSources": [
-            "SOM (Skidmore, Owings & Merrill) Hangzhou Century Center Project Monograph",
-            "CTBUH Skyscraper Center — Greenland Hangzhou Century Center (310m, 64F)",
-            "华东建筑设计研究院《绿地杭州世纪中心超限高层与悬链线垂幕结构设计》",
-        ],
-    },
-    "olympic-big-lotus": {
-        "officialName": "杭州奥体中心主体育场（大莲花）",
-        "officialNameEn": "Hangzhou Olympic Sports Center Stadium (Big Lotus)",
-        "architect": "NBBJ + CCDI 悉地国际",
-        "structuralHeightM": 59.4,
-        "architecturalHeightM": 64.0,
-        "floors": 6,
-        "capacitySeats": 80800,
-        "structuralSystem": "28 片大花瓣 + 27 片小花瓣双曲面空间管桁架钢网壳 + 钢筋混凝土三层看台碗",
-        "keyFeaturesVerified": [
-            "外圈 28 片大花瓣与内圈 27 片小花瓣穿插交织，每片具备独立三维空间管桁架主次龙骨",
-            "红/橙/蓝渐变三层 8 万人看台碗、标准 400m 八道田径跑道与 FIFA 天然草坪标线",
-            "二层架空圆形奥运平台及 8 座放射状大台阶，底部 360° 玻璃环廊与环场香樟树阵",
-        ],
-        "nightLighting": {
-            "signature": "55 片双曲面白色花瓣内外泛光染色（支持亚运流光渐变、盛典暖金、日常洁白呼吸）+ 场内环梁投光灯",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["mat_shell_ptfe_perforated", "stadium_floodlights"],
-        },
-        "referenceSources": [
-            "NBBJ / CCDI Hangzhou Olympic Sports Center Architectural Documentation",
-            "杭州第 19 届亚运会主场馆建设与夜景泛光照明技术档案",
-        ],
-    },
-    "hangzhou-intl-expo": {
-        "officialName": "杭州国际博览中心（G20 杭州峰会主会场）",
-        "officialNameEn": "Hangzhou International Expo Center (G20 Summit Main Venue)",
-        "architect": "北京市建筑设计研究院 (BIAD)",
-        "structuralHeightM": 62.0,
-        "architecturalHeightM": 82.0,
-        "floors": 5,
-        "structuralSystem": "大跨度钢结构波浪悬挑屋面 + 屋顶 44m 直径球形单层钢网壳空中花园穹顶（城市客厅）",
-        "keyFeaturesVerified": [
-            "全四周真 3D 内凹玻璃幕墙展厅与 42 根香槟金礼仪巨柱柱廊",
-            "飘逸双波浪悬挑大屋面及底部外露钢结构空间桁架梁",
-            "屋顶标志性 44m 球形香槟金菱形钢网玻璃穹顶（内含空中花园露台与绿植树木）",
-        ],
-        "nightLighting": {
-            "signature": "屋顶 44m 球形城市客厅晶莹金光透射 + 香槟金柱廊洗墙暖光 + 展厅内透",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["mat_glass_clear_structural", "g20_warm_lights"],
-        },
-        "referenceSources": [
-            "北京市建筑设计研究院《G20 杭州峰会主会场——杭州国际博览中心建筑设计》",
-        ],
-    },
-    "olympic-small-lotus": {
-        "officialName": "杭州奥体中心网球中心（小莲花）",
-        "officialNameEn": "Hangzhou Olympic Sports Center Tennis Center (Small Lotus)",
-        "architect": "CCDI 悉地国际（运动场馆设计研究中心）",
-        "structuralHeightM": 38.0,
-        "architecturalHeightM": 42.0,
-        "floors": 4,
-        "capacitySeats": 10000,
-        "structuralSystem": "下部 24 片螺旋空间钢桁架花瓣壳体 + 顶部 8 片世界首创旋转开合花瓣屋盖",
-        "keyFeaturesVerified": [
-            "下部 24 片带动态旋转扭角的三维花瓣钢网壳，顶部 8 片可开合花瓣冠顶",
-            "下沉式双层一万人网球看台碗与标准大满贯蓝硬地网球场及球网标线",
-        ],
-        "nightLighting": {
-            "signature": "与大莲花联动的 24+8 片花瓣泛光呼吸灯效及顶部环梁光环",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["mat_shell_ptfe_perforated", "tennis_halo_lights"],
-        },
-        "referenceSources": [
-            "CCDI《杭州奥体博览城网球中心开合屋盖结构与建筑设计》",
-        ],
-    },
-    "qiantang-bridge": {
-        "officialName": "钱塘江双层跨江斜拉景观大桥（钱江世纪城段）",
-        "officialNameEn": "Qiantang River Double-Deck Cable-Stayed Bridge",
-        "architect": "市政与桥梁工程标准双层钢桁梁斜拉桥",
-        "structuralHeightM": 123.0,
-        "architecturalHeightM": 126.0,
-        "floors": 2,
-        "structuralSystem": "126m 钻石型清水混凝土双主塔 + 80 根双索面扇形斜拉索 + 64 节双层华伦式钢桁架主梁",
-        "keyFeaturesVerified": [
-            "上层双向六车道沥青高速桥面（含中央防撞护栏、标线与全桥单臂路灯），下层轨交与慢行观景层",
-            "钻石型收腰主塔顶部设纯透玻璃肋观景舱与航标灯，水中流线型破冰分水桥墩",
-        ],
-        "nightLighting": {
-            "signature": "双塔冠航标与观景舱内透 + 桥面连续金色路灯链与护栏轮廓光带",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["bridge_luminaires", "mat_glass_clear_structural"],
-        },
-        "referenceSources": [
-            "OpenStreetMap Qiantang River Crossing Alignment + Municipal Double-Deck Truss Specification",
-        ],
-    },
-    "xiaoshan-civic-center": {
-        "officialName": "萧山区行政中心与人民广场礼仪建筑群",
-        "officialNameEn": "Xiaoshan Civic Center & People's Square Complex",
-        "architect": "现代新古典政务中轴对称建筑群",
-        "structuralHeightM": 88.0,
-        "architecturalHeightM": 92.0,
-        "floors": 16,
-        "structuralSystem": "16 层阶梯退台主楼 + 东西对称 6 层院落辅楼 + 12 柱古典南向柱廊 + 24 肋玻璃采光穹顶",
-        "keyFeaturesVerified": [
-            "全部主辅楼四面均采用真 3D 内凹 0.5m 洞石窗龛、铝合金窗梃与纯反射清玻（彻底杜绝平面格子贴图）",
-            "屋顶 24 根香槟金三维经向肋骨 + 4 道纬向环梁纯透玻璃穹顶，12 柱门厅配旋转门与筒灯",
-            "南向人民广场礼仪大台阶、双镜面水池石材护岸、三座旗杆、20 棵香樟树池与 12 盏双臂庭院灯",
-        ],
-        "nightLighting": {
-            "signature": "门厅柱廊檐下暖色洗墙筒灯 + 玻璃穹顶柔和内透 + 广场双臂路灯暖光",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["mat_glass_clear_structural", "civic_warm_luminaires"],
-        },
-        "referenceSources": [
-            "OpenStreetMap 萧山区人民广场与市心中路中轴线坐标 + 现代政务建筑立面细部规范",
-        ],
-    },
-    "xianghu-water-gate": {
-        "officialName": "湘湖城山阁与跨湖桥水岸古建群",
-        "officialNameEn": "Xianghu Vaulted Stone Bridge & Chengshan Jiangnan Pavilions",
-        "architect": "江南宋韵传统水岸石拱廊桥与重檐歇山楼阁",
-        "structuralHeightM": 33.0,
-        "architecturalHeightM": 36.0,
-        "floors": 3,
-        "structuralSystem": "五孔镂空圆拱石券古桥 + 汉白玉望柱石栏 + 中央三重檐与两侧二重檐飞檐翘角木构楼阁",
-        "keyFeaturesVerified": [
-            "五座完全镂空贯通的半圆石拱桥洞（游船视线通透），桥面呈江南传统弧形拱背",
-            "屋面采用立体小青瓦法线贴图、四条暗木戗脊起翘与檐口斗拱，首层桥面中央穿堂敞开",
-            "每层翼角下悬挂传统暖黄宫灯，顶部设鎏金葫芦宝顶",
-        ],
-        "nightLighting": {
-            "signature": "飞檐翼角悬垂宫灯暖金光晕 + 桥栏望柱夜航灯 + 楼阁花格木窗暖黄内透",
-            "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
-            "emissiveMaterials": ["palace_lantern_warm"],
-        },
-        "referenceSources": [
-            "杭州萧山湘湖国家旅游度假区跨湖桥与城山阁传统江南营造形制参考",
-        ],
-    },
-}
-
 
 def inspect_glb_provenance(glb_path: Path) -> dict:
     raw = glb_path.read_bytes()
@@ -249,12 +84,33 @@ def find_region_dirs(root: Path) -> List[Path]:
     return found
 
 
+def write_json(path: Path, record: dict, timestamp_field: str | None = None) -> None:
+    if path.exists():
+        previous_text = path.read_text(encoding="utf-8")
+        if timestamp_field:
+            try:
+                previous = json.loads(previous_text)
+            except json.JSONDecodeError:
+                previous = {}
+            if (previous.get(timestamp_field) and
+                    {k: v for k, v in previous.items() if k != timestamp_field} ==
+                    {k: v for k, v in record.items() if k != timestamp_field}):
+                record[timestamp_field] = previous[timestamp_field]
+        text = json.dumps(record, ensure_ascii=False, indent=2) + "\n"
+        if previous_text == text:
+            return
+    else:
+        text = json.dumps(record, ensure_ascii=False, indent=2) + "\n"
+    path.write_text(text, encoding="utf-8")
+
+
 def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     manifest_path = region_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     region_id = manifest["id"]
     adcode = str(manifest.get("adcode") or region_dir.name)
     prefix = f"cn-{adcode}" if region_id.startswith("asia/china/") else adcode
+    as_of = date.fromisoformat(now_iso[:10])
 
     b_dir = region_dir / "building"
     b_dir.mkdir(parents=True, exist_ok=True)
@@ -263,9 +119,11 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     layers = manifest.setdefault("layers", {})
     if layers.get("buildingProvenance") != "building/index.json":
         layers["buildingProvenance"] = "building/index.json"
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_json(manifest_path, manifest)
 
     landmark_entries: List[dict] = []
+    quality_counts = {"verified-recent": 0, "legacy-unverified": 0, "procedural": 0}
+    verified_buildings = 0
     reg_rel = layers.get("landmarks")
     if reg_rel and (region_dir / reg_rel).exists():
         reg = json.loads((region_dir / reg_rel).read_text(encoding="utf-8"))
@@ -275,39 +133,74 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
             g_info = inspect_glb_provenance(glb_file)
 
             existing_rec_path = b_dir / f"{bid}.json"
+            existing_record = {}
             existing_audit = {}
             if existing_rec_path.exists():
                 try:
-                    existing_audit = json.loads(existing_rec_path.read_text(encoding="utf-8")).get("architecturalAudit") or {}
+                    existing_record = json.loads(existing_rec_path.read_text(encoding="utf-8"))
+                    existing_audit = existing_record.get("architecturalAudit") or {}
                 except Exception:
                     existing_audit = {}
 
-            audit = lm.get("audit") or ARCHITECTURAL_AUDITS.get(bid) or existing_audit or {
+            # An explicitly dated, human/agent-reviewed dossier supersedes a
+            # stale registry template or the historic curated defaults.
+            audit = (existing_audit if existing_audit.get("photoReviewDate") else None) or lm.get("audit") or existing_audit or {
                 "officialName": lm["name"],
                 "officialNameEn": lm.get("nameEn", lm["name"]),
-                "architect": lm.get("architect", "现代城市地标与公共建筑考证形制"),
+                "architect": lm.get("architect"),
                 "structuralHeightM": lm.get("structuralHeightM", lm.get("heightM", 0)),
                 "architecturalHeightM": lm.get("heightM", 0),
-                "floors": lm.get("floors", max(1, int(round(float(lm.get("heightM", 18)) / 4.0)))),
-                "structuralSystem": lm.get("structuralSystem", "三维内凹窗框幕墙 + 实体竖向格栅/飞檐构件 + 街道级台阶门廊体系"),
-                "keyFeaturesVerified": lm.get("keyFeaturesVerified") or [
-                    lm.get("description") or f"基于 OpenStreetMap 实测基底坐标与朝向精雕 {lm['name']} LoD3 建筑体量与立面细部",
-                    "绑定全局共享 4 通道 PBR 材质库并具备昼夜四模式动态夜景灯效",
-                ],
+                "floors": lm.get("floors"),
+                "structuralSystem": lm.get("structuralSystem"),
+                "keyFeaturesVerified": lm.get("keyFeaturesVerified") or [],
+                "modelAssumptions": ["模型与登记轮廓来自已有地理数据；建筑原型、细部与当前外观待实景核验。"],
                 "nightLighting": lm.get("nightLighting") or {
-                    "signature": "建筑天际线冠部轮廓灯 + 幕墙内透光感 + 首层门廊暖光照明",
+                    "signature": "程序化夜间材质配色，真实灯光布置待核验",
                     "supportedModes": ["daily", "asian_games", "golden_gala", "cyber_pulse"],
                 },
                 "referenceSources": lm.get("referenceSources") or [
-                    f"OpenStreetMap WGS84 实测建筑轮廓与坐标 ({lm['lon']:.5f}E, {lm['lat']:.5f}N)",
+                    f"登记位置 ({lm['lon']:.5f}E, {lm['lat']:.5f}N)，建筑资料待补充。",
                 ],
             }
+
+            audit = dict(audit)
+            if (audit.get("recentPhotoVerified") is True and not audit.get("photoReviewedSha256")
+                    and existing_record.get("modelArtifact", {}).get("sha256") == g_info["sha256"]):
+                audit["photoReviewedSha256"] = g_info["sha256"]
+            if audit.get("recentPhotoVerified") is not True:
+                # Preserve historic evidence without treating undated or old
+                # images as current appearance evidence. An explicit current
+                # verification claim is never silently repaired here: QA fails it.
+                active = []
+                historical = list(audit.get("historicalPhotoReferences") or [])
+                unresolved = list(audit.get("unresolvedPhotoReferences") or [])
+                for photo in audit.get("photoReferences") or []:
+                    if recent_reference(photo, as_of):
+                        active.append(photo)
+                    else:
+                        period = date_range(photo.get("captureDate")) if isinstance(photo, dict) else None
+                        destination = historical if period and period[1] < two_year_cutoff(as_of) else unresolved
+                        if photo not in destination:
+                            destination.append(photo)
+                audit["photoReferences"] = active
+                audit["recentPhotoVerified"] = False
+                if historical:
+                    audit["historicalPhotoReferences"] = historical
+                if unresolved:
+                    audit["unresolvedPhotoReferences"] = unresolved
+            status = quality_status(lm, audit, g_info["triangles"], as_of)
+            tier = {"verified-recent": "LoD3-Hero", "legacy-unverified": "LoD3-Unverified", "procedural": "LoD2-Enhanced"}[status]
+            quality_counts[status] += 1
+            is_building = lm.get("countsTowardBuildingCoverage") is not False and str(lm.get("category", "")).lower() not in {"bridge", "ship", "vessel", "sculpture"}
+            verified_buildings += int(status == "verified-recent" and is_building)
+            same_geometry = existing_record.get("modelArtifact", {}).get("sha256") == g_info["sha256"]
 
             record = {
                 "schemaVersion": "theworld.building-provenance/v1",
                 "buildingId": f"{prefix}-{bid}",
                 "slug": bid,
-                "tier": "LoD3-Hero",
+                "tier": tier,
+                "qualityStatus": status,
                 "regionId": region_id,
                 "adcode": adcode,
                 "name": lm["name"],
@@ -334,16 +227,17 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
                     "skill": ".agent/skills/craft-landmark-lod3/SKILL.md",
                     "license": lm.get("license", "TheWorld-Reciprocal-1.0 (Non-Commercial Default / >=50%-City Commercial Grant)"),
                     "commercialUsePolicy": "Unlocked upon completing >=50% of 1 Qualifying City (see LICENSE-COMMERCIAL-RECIPROCITY.md)",
-                    "verifiedAt": now_iso,
+                    "verifiedAt": (existing_record.get("provenance", {}).get("verifiedAt") or now_iso) if same_geometry else now_iso,
                 },
             }
-            existing_rec_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            write_json(existing_rec_path, record)
 
             landmark_entries.append(
                 {
                     "buildingId": record["buildingId"],
                     "slug": bid,
-                    "tier": "LoD3-Hero",
+                    "tier": tier,
+                    "qualityStatus": status,
                     "name": record["name"],
                     "nameEn": record["nameEn"],
                     "lon": lm["lon"],
@@ -392,7 +286,7 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
             "verifiedAt": now_iso,
         }
         batch_path = b_dir / "batch-lod2-buildings.json"
-        batch_path.write_text(json.dumps(batch_rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_json(batch_path, batch_rec, "verifiedAt")
         batches_out.append(
             {
                 "batchId": batch_rec["batchId"],
@@ -401,6 +295,14 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
             }
         )
 
+    stats = manifest.setdefault("stats", {})
+    stats.update({
+        "recentPhotoVerifiedLandmarksCount": quality_counts["verified-recent"],
+        "recentPhotoVerifiedBuildingCount": verified_buildings,
+        "legacyPhotoAuditPendingCount": quality_counts["legacy-unverified"],
+        "proceduralLandmarksCount": quality_counts["procedural"],
+    })
+    write_json(manifest_path, manifest)
     ledger = {
         "schemaVersion": "theworld.building-index/v1",
         "regionId": region_id,
@@ -409,18 +311,22 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
         "nameEn": manifest.get("nameEn", region_id),
         "updatedAt": now_iso,
         "summary": {
-            "heroLandmarksCount": len(landmark_entries),
+            "heroLandmarksCount": quality_counts["verified-recent"],
+            "registeredLandmarksCount": len(landmark_entries),
+            "recentPhotoVerifiedBuildingCount": verified_buildings,
+            "qualityCounts": quality_counts,
+            "photoCaptureCutoff": two_year_cutoff(as_of).isoformat(),
             "batchBuildingsCount": manifest.get("stats", {}).get("buildingsCount", 0),
         },
         "landmarks": landmark_entries,
         "batches": batches_out,
     }
-    (b_dir / "index.json").write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_json(b_dir / "index.json", ledger, "updatedAt")
 
     readme_lines = [
         f"# `{region_id}/building/` — 本行政区已 3D 化建筑物溯源与质量考证台账",
         "",
-        f"本目录随行政区块 `{region_id}`（行政区划代码 `{adcode}`）自包含分发（支持独立 Git Submodule 与跨站联邦 `baseUrl`），记录本区块所有已完成三维化的地标精模（LoD3）与城市批量建筑（LoD1/LoD2）的建筑原型考证、PBR 材质绑定、夜景灯效与 GLB SHA-256 校验摘要。",
+        f"本目录随行政区块 `{region_id}`（行政区划代码 `{adcode}`）自包含分发。已登记资产 {len(landmark_entries)} 个，其中近期照片核验 {quality_counts['verified-recent']} 个、历史待核验 {quality_counts['legacy-unverified']} 个、程序化增强模型 {quality_counts['procedural']} 个。记录建筑原型资料、PBR 材质绑定、夜景灯效与 GLB SHA-256 校验摘要。",
         "",
         "## 文件清单",
         "",
@@ -428,7 +334,7 @@ def sync_region_building_dir(region_dir: Path, now_iso: str) -> None:
     ]
     for e in landmark_entries:
         readme_lines.append(
-            f"- [`{e['slug']}.json`](./{e['slug']}.json) — **{e['name']}**（{e['heightM']}m · {e['triangles']:,} tris · `{e['license']}`）"
+            f"- [`{e['slug']}.json`](./{e['slug']}.json) — **{e['name']}**（{e['heightM']}m · {e['triangles']:,} tris · `{e['qualityStatus']}` · `{e['license']}`）"
         )
     if batches_out:
         readme_lines.append(

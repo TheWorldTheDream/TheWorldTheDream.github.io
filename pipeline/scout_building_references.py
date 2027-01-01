@@ -24,12 +24,14 @@ import argparse
 import json
 import math
 import os
+import re
 import urllib.parse
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
+from photo_quality import recent_reference, two_year_cutoff
 
 USER_AGENT = "TheWorld3DCommonsReferenceScout/1.0 (https://github.com/theworld-3d/theworld; MIT/ODbL)"
 
@@ -62,9 +64,9 @@ def search_wikimedia_commons(lon: float, lat: float, query_name: str, radius_m: 
             "ggsnamespace": "6",  # File: namespace
             "ggsradius": str(min(10000, max(100, radius_m))),
             "ggscoord": f"{lat:.6f}|{lon:.6f}",
-            "ggslimit": str(limit),
+            "ggslimit": str(min(50, limit * 5)),
             "prop": "imageinfo|coordinates",
-            "iiprop": "url|extmetadata",
+            "iiprop": "url|extmetadata|mime",
             "iiurlwidth": "640",
             "format": "json",
         }
@@ -80,9 +82,9 @@ def search_wikimedia_commons(lon: float, lat: float, query_name: str, radius_m: 
                 "generator": "search",
                 "gsrsearch": f"{query_name}",
                 "gsrnamespace": "6",
-                "gsrlimit": str(limit),
+                "gsrlimit": str(min(50, limit * 5)),
                 "prop": "imageinfo",
-                "iiprop": "url|extmetadata",
+                "iiprop": "url|extmetadata|mime",
                 "iiurlwidth": "640",
                 "format": "json",
             }
@@ -98,20 +100,31 @@ def search_wikimedia_commons(lon: float, lat: float, query_name: str, radius_m: 
             seen_titles.add(title)
             ii = (page.get("imageinfo") or [{}])[0]
             ext = ii.get("extmetadata") or {}
-            lic = (ext.get("LicenseShortName") or {}).get("value", "Wikimedia Open")
+            lic = (ext.get("LicenseShortName") or {}).get("value", "")
+            if (not re.match(r"^(?:CC0|CC BY(?:-SA)?\b|Public domain)", lic, re.I)
+                    or re.search(r"(?:-NC|-ND)", lic, re.I)
+                    or not str(ii.get("mime", "")).startswith("image/")):
+                continue
             artist = (ext.get("Artist") or {}).get("value", "")
-            results.append(
-                {
+            # DateTimeOriginal describes image capture. Upload, revision and
+            # page dates do not establish when a photograph was taken.
+            original = str((ext.get("DateTimeOriginal") or {}).get("value", ""))
+            match = re.match(r"^(\d{4})[-:](\d{2})[-:](\d{2})(?:\b|T)", original.strip())
+            candidate = {
                     "title": title,
                     "discoveryMode": source_mode,
                     "thumbUrl": ii.get("thumburl") or ii.get("url", ""),
                     "descriptionUrl": ii.get("descriptionurl", ""),
                     "license": lic,
                     "artistHtml": artist[:160],
+                    "captureDate": "-".join(match.groups()) if match else None,
+                    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: " + original if match else "Original capture date unavailable",
+                    "sourceType": "unreviewed-photo-candidate",
                 }
-            )
+            if recent_reference(candidate, datetime.now(timezone.utc).date()):
+                results.append(candidate)
             if len(results) >= limit:
-                break
+                return results
     return results
 
 
@@ -137,14 +150,24 @@ def build_streetview_vantages(lon: float, lat: float) -> dict:
         )
         m_data = _http_get_json(m_url, headers={"Authorization": f"OAuth {token}"})
         for item in (m_data or {}).get("data", []):
-            mapillary_hits.append(
-                {
+            captured = item.get("captured_at")
+            try:
+                capture_date = datetime.fromtimestamp(float(captured) / 1000, timezone.utc).date().isoformat()
+            except (TypeError, ValueError, OverflowError, OSError):
+                capture_date = None
+            candidate = {
                     "imageId": item.get("id"),
                     "compassAngle": item.get("compass_angle"),
                     "thumb1024Url": item.get("thumb_1024_url"),
                     "license": "CC-BY-SA-4.0 (Mapillary)",
+                    "descriptionUrl": f"https://www.mapillary.com/app/?pKey={item.get('id')}",
+                    "captureDate": capture_date,
+                    "dateEvidence": "Mapillary API captured_at (UTC)" if capture_date else "Capture date unavailable",
+                    "sourceType": "camera-photo",
+                    "viewType": "ground",
                 }
-            )
+            if item.get("id") and recent_reference(candidate, datetime.now(timezone.utc).date()):
+                mapillary_hits.append(candidate)
 
     return {
         "mapillaryViewerUrl": f"https://www.mapillary.com/app/?lat={lat:.6f}&lng={lon:.6f}&z=17",
@@ -263,12 +286,14 @@ def main() -> None:
     parser.add_argument("--region-dir", default="asia/china/zhejiang/hangzhou/xiaoshan", help="Target region directory")
     parser.add_argument("--osm-zip", default="", help="Optional OSM zip archive to generate bulk named-building overrides")
     parser.add_argument("--online", action="store_true", help="Query live Wikimedia Commons & Mapillary APIs for top landmarks")
+    parser.add_argument("--landmark-id", action="append", default=[], help="Limit to one or more specified landmark IDs")
     args = parser.parse_args()
 
     region_dir = Path(args.region_dir).resolve()
     ref_dir = region_dir / "building" / "references"
     ref_dir.mkdir(parents=True, exist_ok=True)
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(timezone.utc)
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     manifest = json.loads((region_dir / "manifest.json").read_text(encoding="utf-8"))
     bounds = manifest["bounds"]
@@ -281,14 +306,19 @@ def main() -> None:
     if reg_path.exists():
         reg = json.loads(reg_path.read_text(encoding="utf-8"))
         for lm in reg.get("landmarks", []):
+            if args.landmark_id and lm["id"] not in args.landmark_id:
+                continue
             lon, lat = float(lm["lon"]), float(lm["lat"])
             q_str = f"{lm['name']} {lm.get('nameEn', '')}".strip()
             views = review.get("landmarkViews", {}).get(lm["id"])
             if views:
                 # Keep reviewed photos instead of unvetted proximity search results.
-                photos = [review["photos"][view] for view in views]
+                photos = [review["photos"][view] for view in views
+                          if recent_reference(review["photos"][view], now.date())]
             else:
-                photos = search_wikimedia_commons(lon, lat, q_str, radius_m=1500, limit=4) if args.online else []
+                photos = []
+            if not photos and args.online:
+                photos = search_wikimedia_commons(lon, lat, q_str, radius_m=1500, limit=4)
             sv = build_streetview_vantages(lon, lat)
             scouted_landmarks.append(
                 {
@@ -370,6 +400,7 @@ def main() -> None:
         "schemaVersion": "theworld.building-references/v1",
         "regionId": manifest["id"],
         "scoutedAt": now_iso,
+        "captureDateCutoff": two_year_cutoff(now.date()).isoformat(),
         "landmarks": scouted_landmarks,
     }
     (ref_dir / "scouted-references.json").write_text(

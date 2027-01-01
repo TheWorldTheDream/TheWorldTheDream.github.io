@@ -45,6 +45,8 @@ def sync_city(city_dir):
     photo_urls = set()
     references = 0
     with_photos = 0
+    current_references = 0
+    current_verified = 0
     low_height_evidence = {}
     tall_model_triangles = {}
     for region_id in metro["districts"]:
@@ -60,14 +62,19 @@ def sync_city(city_dir):
             if landmark.get("tallBuildingRank") is not None:
                 tall_model_triangles[landmark["tallBuildingRank"]] = dossier.get("modelArtifact", {}).get("triangles")
             photos = audit.get("photoReferences") or []
+            historical = audit.get("historicalPhotoReferences") or []
+            unresolved = audit.get("unresolvedPhotoReferences") or []
+            all_photos = photos + historical + unresolved
             refs = audit.get("referenceSources") or []
-            urls = {url for photo in photos if (url := photo_url(photo))}
+            urls = {url for photo in all_photos if (url := photo_url(photo))}
             photo_urls.update(urls)
-            for photo in photos:
+            for photo in all_photos:
                 if evidence := documented_agl(photo):
                     low_height_evidence[evidence["url"]] = evidence
-            references += len(photos)
-            with_photos += bool(photos)
+            references += len(all_photos)
+            with_photos += bool(all_photos)
+            current_references += len(photos)
+            current_verified += dossier.get("qualityStatus") == "verified-recent"
             landmarks.append({
                 "id": landmark["id"],
                 "name": landmark.get("name"),
@@ -79,6 +86,9 @@ def sync_city(city_dir):
                 "dossierFile": dossier_path.relative_to(city_dir).as_posix(),
                 "modelFile": (region_dir / landmark["file"]).relative_to(city_dir).as_posix(),
                 "photoReferences": photos,
+                "historicalPhotoReferences": historical,
+                "unresolvedPhotoReferences": unresolved,
+                "qualityStatus": dossier.get("qualityStatus", "legacy-unverified"),
                 "referenceSources": refs,
                 "keyFeaturesVerified": audit.get("keyFeaturesVerified", []),
                 "modelAssumptions": audit.get("modelAssumptions", audit.get("modelingNotes", [])),
@@ -102,7 +112,9 @@ def sync_city(city_dir):
         "method": "Collect the actual architectural dossier references and observations without copying source photographs or inferring flight heights.",
         "summary": {
             "districts": len(districts),
-            "heroLandmarks": stats["landmarksCount"],
+            "registeredLandmarks": stats["landmarksCount"],
+            "recentPhotoVerifiedLandmarks": current_verified,
+            "currentDatedPhotoReferenceRecords": current_references,
             "buildingLandmarks": stats.get("landmarkBuildingsCount", stats["landmarksCount"]),
             "registeredModelsWithPhotoReferences": with_photos,
             "photoReferenceRecords": references,

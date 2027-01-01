@@ -59,6 +59,9 @@
         },
         "water": { "type": "string" },
         "roads": { "type": "string" },
+        "roadNetwork": { "type": "string" },
+        "airfield": { "type": "string" },
+        "airfieldNetwork": { "type": "string" },
         "buildings": {
           "type": "object",
           "properties": {

@@ -55,6 +55,9 @@ export function validateMetro(cityDir, inspectGlb) {
     for (const uri of Object.values(override?.buildings || {})) {
       if (uri) assets.add(path.posix.normalize(path.posix.join(slug, uri)));
     }
+    for (const uri of [override?.airfield || district.layers.airfield, override?.roads]) {
+      if (uri) assets.add(path.posix.normalize(path.posix.join(slug, uri)));
+    }
   }
   if (new Set(city.districts).size !== city.districts.length || registeredLandmarks !== city.stats.landmarksCount) fail('Inconsistent metropolitan district/landmark count');
   if (city.stats.landmarkBuildingsCount !== undefined && registeredBuildingLandmarks !== city.stats.landmarkBuildingsCount) {

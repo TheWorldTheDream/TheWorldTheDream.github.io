@@ -20,6 +20,9 @@ namespace TheWorld
         public LodFiles terrain;
         public string water;
         public string roads;
+        public string roadNetwork;
+        public string airfield;
+        public string airfieldNetwork;
         public LodFiles buildings;
     }
 
@@ -94,6 +97,8 @@ namespace TheWorld
                 tasks.Add(LoadGlbLayerAsync(regionBase + LoadedManifest.baseLayers.water, "Water", root.transform, false));
             if (tier != WorldLodTier.Low && !string.IsNullOrEmpty(LoadedManifest.baseLayers.roads))
                 tasks.Add(LoadGlbLayerAsync(regionBase + LoadedManifest.baseLayers.roads, "Roads", root.transform, true));
+            if (!string.IsNullOrEmpty(LoadedManifest.baseLayers.airfield))
+                tasks.Add(LoadGlbLayerAsync(regionBase + LoadedManifest.baseLayers.airfield, "Airfield", root.transform, true));
             tasks.Add(LoadGlbLayerAsync(regionBase + buildingRel, "Buildings", root.transform, generateMeshColliders));
 
             if (tier == WorldLodTier.High && LoadedManifest.landmarks != null)

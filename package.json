@@ -6,6 +6,7 @@
   "description": "Open-source administrative-division 3D Earth & City asset commons (Terrain + Low/Mid/High GLB models) for Three.js web apps, open-world games, flight sims, FPV drones, VR, and river rafting.",
   "scripts": {
     "validate": "node pipeline/validate_region.mjs",
+    "audit:water": "python3 pipeline/audit_water_surfaces.py --output raw-sources/water/junctions.json",
     "catalog:sync": "node pipeline/sync_catalog.mjs",
     "license:sync": "node pipeline/sync_commercial_ledger.mjs",
     "provenance:sync": "python3 pipeline/sync_building_provenance.py",
@@ -14,6 +15,6 @@
     "dev": "python3 -m http.server 8090",
     "build:materials": "python3 pipeline/build_material_library.py",
     "build:pudong:landmarks": "python3 pipeline/build_shanghai_tower.py && python3 pipeline/build_swfc.py && python3 pipeline/build_jin_mao_tower.py",
-    "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_landmarks.py --out-dir asia/china/zhejiang/hangzhou/xiaoshan/landmarks"
+    "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_hero_2027.py && python3 pipeline/build_xiaoshan_hubs_2027.py --exclude-airport && python3 pipeline/build_xiaoshan_reviewed_commercial.py && python3 pipeline/refine_xiaoshan_civic_landmarks.py && python3 pipeline/build_xiaoshan_remaining_commercial.py && python3 pipeline/build_xiaoshan_airport_2027.py"
   }
 }

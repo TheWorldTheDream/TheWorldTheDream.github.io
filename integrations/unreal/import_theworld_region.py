@@ -109,6 +109,7 @@ def import_region(
         ("Terrain", layers["terrain"]["low"] if is_low else layers["terrain"]["mid"], enable_nanite),
         ("Water", layers.get("water"), False),
         ("Roads", None if is_low else layers.get("roads"), False),
+        ("Airfield", layers.get("airfield"), enable_nanite),
         ("Buildings", layers["buildings"]["low"] if is_low else layers["buildings"]["mid"], enable_nanite),
     ]
 

@@ -15,8 +15,8 @@ import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
 import { bloom } from '../vendor/three/addons/tsl/display/BloomNode.js';
 import { ao } from '../vendor/three/addons/tsl/display/GTAONode.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=10';
-import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=13';
+import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=13';
 
 const {
   Fn,
@@ -656,6 +656,13 @@ export async function mountWorldDemo(container, options = {}) {
   }
 
   function liftToTerrainClearance(vec, mode, rawAltM) {
+    if (mode === 'cruise') {
+      const stage = region.sampleWaterHeight?.(vec.x, vec.z);
+      if (Number.isFinite(stage)) {
+        vec.y = stage;
+        return vec;
+      }
+    }
     const gY = sampleSurfaceElevationAt(vec.x, vec.z, mode === 'cruise');
     if (gY === null) return vec;
     if (mode === 'drone') {
@@ -666,6 +673,68 @@ export async function mountWorldDemo(container, options = {}) {
       vec.y = gY + 0.12;
     }
     return vec;
+  }
+
+  // Keep the source waypoint order and select a real wet run near the desired
+  // departure. Open water is checked against the loaded GLB, including the
+  // midpoint between consecutive mapped river waypoints.
+  function mappedCruisePoint(point) {
+    if (!point || !region.sampleWaterHeight || point.path?.length > 1) return point?.path?.length > 1 ? point : null;
+    const target = region.wgs84ToLocal(point.lon, point.lat, point.altM);
+    if (Number.isFinite(point.endLon) && Number.isFinite(point.endLat)) {
+      const end = region.wgs84ToLocal(point.endLon, point.endLat, point.endAltM ?? point.altM);
+      const count = Math.max(2, Math.ceil(Math.hypot(end.x - target.x, end.z - target.z) / 12));
+      let wet = true;
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        if (!Number.isFinite(region.sampleWaterHeight(lerp(target.x, end.x, t), lerp(target.z, end.z, t)))) { wet = false; break; }
+      }
+      if (wet) return point;
+    }
+    let best = null, bestDistance = Infinity;
+    const candidates = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+    const consider = (run) => {
+      if (run.length < 2) return;
+      for (let i = 0; i < run.length; i++) {
+        const d = Math.hypot(run[i].x - target.x, run[i].z - target.z);
+        if (d < bestDistance) { bestDistance = d; best = { run, index: i }; }
+      }
+    };
+    for (const district of candidates) {
+      let run = [];
+      for (const p of district.ambientPaths?.riverPath || []) {
+        const local = district.group.localToWorld(new THREE.Vector3(...p));
+        const stage = region.sampleWaterHeight(local.x, local.z);
+        if (!Number.isFinite(stage)) {
+          consider(run); run = [];
+          continue;
+        }
+        if (run.length) {
+          const last = run.at(-1);
+          if (!Number.isFinite(region.sampleWaterHeight((last.x + local.x) / 2, (last.z + local.z) / 2))) {
+            consider(run); run = [];
+          }
+        }
+        local.y = stage;
+        run.push(local);
+      }
+      consider(run);
+    }
+    if (!best) return null;
+    const { run, index } = best;
+    const heading = THREE.MathUtils.degToRad(point.headingDeg ?? 0);
+    const forward = run[index + 1];
+    const start = run[index];
+    const aligned = forward && ((forward.x - start.x) * Math.sin(heading) - (forward.z - start.z) * Math.cos(heading)) >= 0;
+    let selected = aligned ? run.slice(index) : run.slice(0, index + 1).reverse();
+    if (selected.length < 2) selected = aligned ? run.slice(0, index + 1).reverse() : run.slice(index);
+    if (selected.length < 2) return null;
+    const path = selected.map(p => {
+      const q = region.localToWgs84(p.x, p.y, p.z);
+      return [q.lon, q.lat, q.altM];
+    });
+    const [lon, lat, altM] = path[0];
+    return { ...point, lon, lat, altM, path };
   }
 
   function startTourLeg(mode, point) {
@@ -725,12 +794,30 @@ export async function mountWorldDemo(container, options = {}) {
     }
   }
 
-  function setMode(rawNextMode, opts = {}) {
+  let modeRequest = 0;
+  async function setMode(rawNextMode, opts = {}) {
+    const request = ++modeRequest;
     let nextMode = rawNextMode === 'rafting' ? 'cruise' : rawNextMode;
     if (nextMode === 'cruise' && region &&
         !DISTRICT_SHOWCASE_TOURS[region.id] &&
         !region.manifest.spawnPoints?.cruise && !region.manifest.spawnPoints?.rafting) {
       nextMode = 'map';
+    }
+    const sp = region?.manifest.spawnPoints || {};
+    const tourPreset = region && DISTRICT_SHOWCASE_TOURS[region.id];
+    const cruiseStart = nextMode === 'cruise' ? sp.cruise || sp.rafting || (tourPreset?.cruise ? {
+      lon: tourPreset.cruise.a[0], lat: tourPreset.cruise.a[1], altM: tourPreset.cruise.a[2], headingDeg: 0,
+    } : null) : null;
+    let cruiseRoute = cruiseStart ? mappedCruisePoint(cruiseStart) : null;
+    if (cruiseStart && !cruiseRoute) {
+      const candidates = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+      await Promise.all(candidates.filter(sr => sr.layers.water?.visible).map(sr => sr.loadAmbientPaths?.()));
+      if (request !== modeRequest) return;
+      cruiseRoute = mappedCruisePoint(cruiseStart);
+      if (!cruiseRoute && region.sampleWaterHeight) {
+        const p = region.wgs84ToLocal(cruiseStart.lon, cruiseStart.lat, cruiseStart.altM);
+        if (!Number.isFinite(region.sampleWaterHeight(p.x, p.z))) nextMode = 'map';
+      }
     }
     currentMode = nextMode;
     tourTime = 0;
@@ -751,10 +838,14 @@ export async function mountWorldDemo(container, options = {}) {
     camera.updateProjectionMatrix();
 
     if (!region) return;
-    const sp = region.manifest.spawnPoints || {};
-    const tourPreset = DISTRICT_SHOWCASE_TOURS[region.id];
     if (nextMode === 'map') {
       if (!opts.keepGoal) flyTo(overview);
+    } else if (cruiseRoute) {
+      startTourLeg('cruise', cruiseRoute);
+      if (tourPreset?.cruise) player.lookYawOffset = tourPreset.cruise.lookYaw ?? player.lookYawOffset;
+      waterProbe.ray.origin.set(Infinity, 0, Infinity);
+      followWaterSurface(1);
+      player.pos.y = player.groundY;
     } else if (!tourPreset) {
       const point = sp[nextMode] || (nextMode === 'cruise' ? sp.rafting : sp.drive);
       startTourLeg(nextMode, point || region.manifest.origin);
@@ -862,7 +953,7 @@ export async function mountWorldDemo(container, options = {}) {
   Object.assign(orbit, overview, { target: overview.target.clone() });
 
   if (initialMode !== 'map') {
-    setMode(initialMode);
+    await setMode(initialMode);
   }
 
   hooks.onRegionReady?.(region, { backend: backendLabel, fxMode });
@@ -931,9 +1022,10 @@ export async function mountWorldDemo(container, options = {}) {
     tourTime += dt;
     const tourPreset = DISTRICT_SHOWCASE_TOURS[region.id];
 
-    if (!tourPreset) {
+    if (!tourPreset || (currentMode === 'cruise' && tourLeg)) {
       if (!tourLeg) return;
       const { start, end, speed, duration, points, distances, length } = tourLeg;
+      const previous = currentMode === 'cruise' ? player.pos.clone() : null;
       if (points) {
         const samplePolyAt = (dist) => {
           const dWrap = ((dist % length) + length) % length;
@@ -958,8 +1050,19 @@ export async function mountWorldDemo(container, options = {}) {
         player.pos.lerpVectors(start, end, (tourTime / duration) % 1);
       }
       player.speed = speed;
-      player.groundY = player.pos.y;
-      player.targetWaterY = player.pos.y;
+      if (currentMode === 'cruise' && region.sampleWaterHeight) {
+        const stage = region.sampleWaterHeight(player.pos.x, player.pos.z);
+        if (!Number.isFinite(stage)) {
+          player.pos.copy(previous);
+          player.speed = 0;
+          autoTour = false;
+          hooks.onAutoTourChange?.(false);
+          return;
+        }
+        player.pos.y = stage;
+        region.setWaterReflectionStage?.(stage);
+      }
+      player.groundY = player.targetWaterY = player.pos.y;
       return;
     }
 
@@ -989,6 +1092,12 @@ export async function mountWorldDemo(container, options = {}) {
       const wrapped = u < 0.02 && player.pos.distanceToSquared(pA) > 40000;
       const nx = lerp(pA.x, pB.x, u);
       const nz = lerp(pA.z, pB.z, u);
+      if (region.sampleWaterHeight && !Number.isFinite(region.sampleWaterHeight(nx, nz))) {
+        player.speed = 0;
+        autoTour = false;
+        hooks.onAutoTourChange?.(false);
+        return;
+      }
       const dx = pB.x - pA.x;
       const dz = pB.z - pA.z;
       player.yaw = Math.atan2(-dx, -dz);
@@ -1042,14 +1151,24 @@ export async function mountWorldDemo(container, options = {}) {
   // Sample every few metres, keeping elevated crossings above the player out of range.
   function getRegionSurfaces(includeWater = false) {
     if (!region) return [];
-    const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
-    return tiles
-      .flatMap(({ layers }) =>
-        includeWater
-          ? [layers?.water, layers?.roads, layers?.terrainMid, layers?.terrainLow]
-          : [layers?.roads, layers?.terrainMid, layers?.terrainLow],
-      )
-      .filter((layer) => layer?.visible);
+    const surfaces = [];
+    const add = (layer) => { if (layer?.visible) surfaces.push(layer); };
+    // The tiled metro owns the terrain. An airport district overlays that
+    // same frame with runways and its own access roads, including flyovers.
+    for (const { layers } of region.contextTiles?.length ? region.contextTiles : region.subRegions || [region]) {
+      if (includeWater) add(layers.water);
+      add(layers.airfield);
+      add(layers.roads);
+      add(layers.terrainMid);
+      if (layers.terrainLow !== layers.terrainMid) add(layers.terrainLow);
+    }
+    if (region.contextTiles?.length) {
+      for (const { layers } of region.subRegions) {
+        add(layers.airfield);
+        add(layers.roads);
+      }
+    }
+    return surfaces;
   }
 
   function followGround() {
@@ -1080,21 +1199,16 @@ export async function mountWorldDemo(container, options = {}) {
     const origin = waterProbe.ray.origin;
     if (Math.hypot(x - origin.x, z - origin.z) >= 8) {
       origin.set(x, player.targetWaterY + 40, z);
-      const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
-      const waters = tiles.map(({ layers }) => layers?.water).filter((layer) => layer?.visible);
-      const hits = waters.length ? waterProbe.intersectObjects(waters, true) : [];
-      if (hits.length > 0) {
-        // Average overlapping district water sheets if multiple hit within 1.5m so metro borders never step!
-        const topY = hits[0].point.y;
-        let sumY = 0;
-        let cntY = 0;
-        for (const h of hits) {
-          if (Math.abs(h.point.y - topY) <= 1.5 && Math.abs(h.point.y - player.targetWaterY) < 12.0) {
-            sumY += h.point.y;
-            cntY++;
-          }
-        }
-        if (cntY > 0) player.targetWaterY = sumY / cntY;
+      let height = region.sampleWaterHeight?.(x, z);
+      if (!region.sampleWaterHeight) {
+        const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
+        const waters = tiles.map(({ layers }) => layers?.water).filter((layer) => layer?.visible);
+        const hit = waters.length ? waterProbe.intersectObjects(waters, true)[0] : null;
+        height = hit?.point.y;
+      }
+      if (Number.isFinite(height)) {
+        player.targetWaterY = height;
+        region.setWaterReflectionStage?.(height);
       }
     }
     if (dt >= 0.99) {
@@ -1162,12 +1276,18 @@ export async function mountWorldDemo(container, options = {}) {
       const minSafeAlt = Math.max(3.0, player.groundY + 2.5);
       player.pos.y = clampNum(player.pos.y, minSafeAlt, Math.max(1150, player.groundY + 1150));
     } else {
+      const oldX = player.pos.x, oldZ = player.pos.z;
       player.pos.addScaledVector(forward, player.speed * dt);
       if (currentMode === 'drive') {
         if (keys.has('KeyQ')) player.pos.addScaledVector(right, -25 * dt);
         if (keys.has('KeyE')) player.pos.addScaledVector(right, 25 * dt);
         followGround();
       } else if (currentMode === 'cruise') {
+        if (region.sampleWaterHeight && !Number.isFinite(region.sampleWaterHeight(player.pos.x, player.pos.z))) {
+          player.pos.x = oldX;
+          player.pos.z = oldZ;
+          player.speed = 0;
+        }
         followWaterSurface(dt);
         player.pos.y = player.groundY;
       }
@@ -1406,10 +1526,30 @@ export async function mountWorldDemo(container, options = {}) {
             l.id === landmarkId &&
             (!regionId || !l.regionId || l.regionId === regionId || l.regionId.startsWith(`${regionId}/`)),
         ) || landmarks.find((l) => l.id === landmarkId);
+      // A runway overview is a camera bookmark, not an additional landmark.
+      // E.g. ?landmark=hongqiao-airfield works at all LODs, even in the metro.
+      if (!lm && landmarkId?.endsWith('-airfield')) {
+        const airport = (region.subRegions || [region]).find(r => r.airfieldViewId === landmarkId);
+        if (!airport) return;
+        const bounds = new THREE.Box3().setFromObject(airport.layers.airfield);
+        if (bounds.isEmpty()) return;
+        const size = bounds.getSize(new THREE.Vector3());
+        // Keep both runway thresholds in frame in landscape and portrait.
+        const turn = (size.z > size.x) === (camera.aspect >= 1);
+        const width = turn ? size.z : size.x;
+        const depth = turn ? size.x : size.z;
+        const pitch = 1.08;
+        const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+        const fit = Math.max(width / camera.aspect, depth * Math.sin(pitch)) / (2 * Math.tan(halfFov));
+        // Leave clearance for the wrapped controls on phone-sized viewports.
+        const distance = (camera.aspect < 1 ? 1.27 : 1.16) * fit + depth * Math.cos(pitch) * 0.5;
+        flyTo({ target: bounds.getCenter(new THREE.Vector3()), distance, yaw: turn ? Math.PI / 2 : 0, pitch });
+        return;
+      }
       if (!lm) return;
       const preset = {
         'qiantang-bridge': [1150, -2.35, 0.24],
-        'hangzhou-gate': [680, -2.35, 0.21],
+        'hangzhou-gate': [840, -2.35, 0.24],
         'olympic-big-lotus': [460, -2.18, 0.29],
         'hangzhou-intl-expo': [440, -2.28, 0.26],
         'olympic-small-lotus': [280, -2.15, 0.29],
@@ -1418,7 +1558,7 @@ export async function mountWorldDemo(container, options = {}) {
       }[lm.id];
       const height = (lm.heightM || 40) * (lm.scale || 1);
       const focusAlt = preset
-        ? (lm.id === 'hangzhou-gate' ? 116 : height * 0.38)
+        ? (lm.id === 'hangzhou-gate' ? 165 : height * 0.38)
         : (lm.baseAltM ?? 0) + height * 0.5;
       const target = new THREE.Vector3().copy(region.wgs84ToLocal(
         Number.isFinite(lm.focusLon) ? lm.focusLon : lm.lon,
@@ -1426,7 +1566,7 @@ export async function mountWorldDemo(container, options = {}) {
         Number.isFinite(lm.focusAltM) ? lm.focusAltM : focusAlt,
       ));
       target.y = Math.max(8, target.y);
-      if (preset) {
+      if (preset && !(lm.focusDistanceM > 0)) {
         flyTo({ target, distance: preset[0], yaw: preset[1], pitch: preset[2] });
         return;
       }

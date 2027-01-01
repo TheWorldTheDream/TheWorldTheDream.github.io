@@ -12,7 +12,7 @@
    - 每个行政区块是一个**自包含（Self-Contained）的静态资产包**，包含完整的 `manifest.json`、3D 地表、水系、路网、低/中/高建筑模型与地标注册表。
 2. **局部 ENU 米制坐标系 + WGS84 锚点（Zero Float32 Jitter）**
    - 浏览器 WebGL / Three.js 的顶点精度为 32 位浮点（`Float32`），直接使用地心 ECEF 坐标（~6.37×10⁶ m）会导致数米级抖动（Jitter）。
-   - **规范**：每个行政区块在 `manifest.json` 中定义唯一的 `origin: { lon, lat, altM, crs: "EPSG:4326", verticalDatum: "EGM2008" }`，区块内所有 `.glb` 几何均以该锚点为原点的 **右手 Y-up 局部 ENU 坐标系（单位：米）** 存储：
+   - **规范**：每个行政区块在 `manifest.json` 中定义唯一的 `origin: { lon, lat, altM }`，以 WGS84 经纬度定位并记录实际采用的高程来源、垂直基准及不确定性。区块内所有 `.glb` 几何均以该锚点为原点的 **右手 Y-up 局部 ENU 坐标系（单位：米）** 存储：
      - `+X` = 东（East，米）
      - `+Y` = 上（Up，海拔/高程，米）
      - `-Z` = 北（North，米，即 `+Z` = 南，完全契合 Three.js 右手系！）
@@ -24,9 +24,11 @@
      - **High（LOD3 · 英雄地标精模）**：由人类贡献者或 AI Agent（配合 Blender / Sculta / 参数化脚本 / 开源精模）重点精雕的城市地标（如杭州奥体“大莲花”、杭州之门、萧山行政中心、跨江大桥、湘湖水利枢纽），以独立 `.glb` 存放在 `landmarks/`，由 `landmarks/registry.json` 按 WGS84/ENU 精确锚定并声明所替代的 OSM `osm_id` 列表。
 4. **3D 地表分层解耦（Terrain + Water + Roads）**
    - 摒弃“27m 低清像素马赛克直接贴图”的传统 GIS 丑陋做法：
-     - `terrain/terrain-low.glb` & `terrain/terrain-mid.glb`：基于 Copernicus 30m DSM 构建真实起伏三角网，融合平滑坡度光照与地形高程梯度色（告别生硬像素锯齿），并提供海平面与山脊细节。
+     - `terrain/terrain-low.glb` & `terrain/terrain-mid.glb`：依据可核验的 DEM/DSM、局部地表控制高程构建起伏三角网，保留来源分辨率、基准、裸地推算和接缝说明。
      - `water/water.glb`：独立水体多边形 3D 网格（钱塘江、湘湖、运河河道），让 Three.js/游戏引擎直接挂接动态波纹法线、镜面反射和浮力/漂流物理碰撞面。
      - `roads/roads.glb`：分级道路 3D 带状几何（高速/高架/主干道/次干道/桥梁抬升），供开放世界车流寻路、街景驾车（GTA）与夜间流光 Shader 复用。
+     - `roads/network.json`（可选）：交通枢纽经过拓扑审核的机动车道路图，保留真实层级、单行与通行限制，以及需要保持各自高程的立交交叉关系。
+     - `airfield/airfield.glb` 与 `airfield/network.json`（可选）：机场跑道、滑行道、机坪和航空地表细节的独立 GLB，以及真实公开地理数据派生的航空拓扑、运行/规划状态和几何 SHA-256。航空地表保持所有 LOD 可见，与车路导航网络分开，机场详细覆盖层通过 `metro.districtLayers` 与城市上下文共享地形和道路所有权。
 
 ---
 
@@ -50,6 +52,9 @@ theworld/
     │   └── terrain-mid.glb
     ├── water/water.glb
     ├── roads/roads.glb
+    ├── airfield/                     # 可选，真实机场运行地表及独立航空网络
+    │   ├── airfield.glb
+    │   └── network.json
     ├── buildings/
     │   ├── low.glb                   # LOD1（全区建筑体块）
     │   └── mid.glb                   # LOD2（程序化建筑细节 + 地标挖洞）
@@ -100,7 +105,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Web 3D 地图 / 数字孪生** | `terrain:mid` + `water` + `roads` + `buildings:mid` + `landmarks:high` | WGS84 ↔ ENU 双向坐标转换、点击拾取、动态主题（日间/暗夜科技） |
 | **开放世界游戏（GTA 类）** | 近区 `buildings:mid` + `landmarks:high` + `roads`，远区 `buildings:low` | `roads.glb` 道路网格碰撞与寻路骨架、建筑包围盒物理碰撞、按区块流式卸载 |
-| **飞行模拟（Flight Sim）** | 全区 `terrain:low` + `buildings:low`，机场/城市核心 `landmarks:high` | 低 Draw Call 广域视野（10+ km）、真实海拔高程（EGM2008）与山体地形 |
+| **飞行模拟（Flight Sim）** | 全区 `terrain:low` + `buildings:low` + `airfield`，机场/城市核心 `landmarks:high` | 广域视野（10+ km）、有来源的地形高程、完整机场跑道与滑行道可视化 |
 | **无人机穿越（FPV Drone）** | `terrain:mid` + `buildings:mid` + `landmarks:high` + `roads` | 真实建筑净空/楼间距、跨江大桥桥洞与塔架穿行空间、真实楼高遮挡 |
 | **虚拟现实（WebXR / VR）** | `terrain:mid` + `buildings:mid` + `landmarks:high`（按视距裁剪） | 1:1 真实米制单位（1 Three.js unit = 1 meter）、稳定 72/90 FPS 预算控制 |
 | **水上漂流 / 航运模拟** | `terrain:mid` + `water` + 沿岸 `buildings:mid` + 桥梁 `landmarks:high` | `water.glb` 独立水域表面（钱塘江、湘湖、内河运河）与沿岸地形高程衔接 |

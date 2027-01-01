@@ -13,6 +13,10 @@ This skill enables any contributor or AI Agent to sculpt, orient, ground-clamp, 
 2. **All City-Representative Buildings & Hubs**: International airports & ATC control towers, high-speed rail hubs, Olympic/municipal stadiums & convention centers, signature CBD towers, major museums/theatres, flagship commercial complexes, and iconic heritage monuments (e.g., Hangzhou Gate, Big Lotus, Xiaoshan International Airport, Leifeng Pagoda) MUST all be refined into LoD3 `.glb` landmarks.
 
 ## Strict Geometry & Coordinate Contract
+
+Before treating an asset as photo-verified LoD3, confirm the actual footprint, independent building parts, orientation, architectural height, and current appearance. Use photographs captured within the previous two calendar years, with verifiable capture dates. A model without adequate recent evidence remains provisional. Any model with fewer than 5,000 actual triangles is procedural detail, irrespective of the registration label. Use the current-photo evidence fields documented in `docs/BUILDING_PROVENANCE.md`.
+
+Do not begin distinctive LoD3 façade/roof/engineering sculpting based only on satellite imagery, aerial orthophotos, plans, renderings or estimated building tags. Inspect an actual exterior-visible camera photograph of the real building and capture date first. Satellite and mapping data supply the footprint/site context; where exterior photographic evidence is unavailable, use a source-backed procedural volume, a provisional record and a research task. Interior photographs can supplement exterior photographs.
 1. **Format**: Standard glTF 2.0 Binary (`.glb`), Y-up, right-handed.
 2. **Units & Pivot**:
    - `1.0 unit = 1.0 meter`.

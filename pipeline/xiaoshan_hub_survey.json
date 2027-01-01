@@ -1,0 +1,306 @@
+{
+  "xiaoshan-intl-airport": {
+    "name": "杭州萧山国际机场航站楼群及塔台",
+    "nameEn": "Hangzhou Xiaoshan International Airport, terminals and control tower",
+    "designer": "航站楼分期建设，设计团队未逐期核定",
+    "system": "T4 双曲屋盖及分叉柱头，航站楼玻璃幕墙、固定指廊和塔台核心筒。",
+    "features": [
+      "T4 白色柱头在屋面下向外扩展，形成花瓣状天窗。北三指廊白色实体墙面与深色框架玻璃登机桥相接。",
+      "T3 到达层室外沿线为圆柱、深灰石材地坪和横梁下的玻璃侧墙。",
+      "T1 至 T4、连廊与塔台按八个 OSM 轮廓独立定位，模型坐标已按真北烘焙。"
+    ],
+    "notes": [
+      "航站区模型复核范围限于近期照片可见的 T4 柱头、采光口和指廊及 T3 到达层。T1、T2 轮廓取自 OSM，未核实各阶段运营状态。",
+      "塔台高度沿用旧模型的 99.5 米估计。航站楼高程、屋面弧度、机位登机桥伸缩段及玻璃分格为近似。交通换乘中心及相邻酒店独立，不在本体上叠建。",
+      "三层独立屋盖由原始背景保留。1168236196 仅重建与该屋盖不相交的连廊部分。"
+    ],
+    "sources": [
+      "https://www.cscec.com/zgjz_new/xwzx_new/202209/3578274.html",
+      "https://www.openstreetmap.org/way/1576772106"
+    ],
+    "lights": "出发层挑檐和指廊暖光、T4 采光口青色轮廓和塔台顶部信号光。照明为示意。",
+    "description": "四期航站楼实测轮廓、北三指廊玻璃登机桥、T4 花瓣状采光口和独立塔台。",
+    "english": "Four terminal outlines with mapped concourses, flared T4 rooflights and a separately positioned tower.",
+    "pitch": 38,
+    "yaw": 215,
+    "verified": true,
+    "photos": [
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:20260425_Terminal_4_of_HGH.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/20260425_Terminal_4_of_HGH.jpg",
+        "author": "Windmemories",
+        "license": "CC BY-SA 4.0",
+        "captureDate": "2026-04-25",
+        "dateEvidence": "Wikimedia Commons 原始文件页所列拍摄时间 25 April 2026, 14:30:06",
+        "viewHeightEvidence": "航站楼值机层室内，层高及相机离地高度未知。",
+        "observation": "T4 值机厅照片显示白色外展柱头与三角形圆角天窗，靠外墙为通高钢框玻璃。"
+      },
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:ANA_Boeing_787-9_at_the_North_Third_Concourse_of_Terminal_4,_Hangzhou_Xiaoshan_International_Airport.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/99/ANA_Boeing_787-9_at_the_North_Third_Concourse_of_Terminal_4%2C_Hangzhou_Xiaoshan_International_Airport.jpg",
+        "author": "SQYDSG",
+        "license": "CC BY-SA 4.0",
+        "captureDate": "2025-01-13",
+        "dateEvidence": "Wikimedia Commons 原始文件页所列拍摄时间 13 January 2025",
+        "viewHeightEvidence": "从候机区向外平视，离地高度未知。",
+        "observation": "T4 北三指廊可见玻璃登机桥、白色外墙及立柱支座。"
+      },
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:%E6%9D%AD%E5%B7%9E%E8%90%A7%E5%B1%B1%E6%9C%BA%E5%9C%BAT3%E8%88%AA%E7%AB%99%E6%A5%BC%E5%88%B0%E8%BE%BE%E5%B1%82%E6%88%B7%E5%A4%96%E7%A9%BA%E9%97%B4.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4d/%E6%9D%AD%E5%B7%9E%E8%90%A7%E5%B1%B1%E6%9C%BA%E5%9C%BAT3%E8%88%AA%E7%AB%99%E6%A5%BC%E5%88%B0%E8%BE%BE%E5%B1%82%E6%88%B7%E5%A4%96%E7%A9%BA%E9%97%B4.jpg",
+        "author": "Liuxingy",
+        "license": "CC BY-SA 4.0",
+        "captureDate": "2025-09-19",
+        "dateEvidence": "Wikimedia Commons 原始文件页所列拍摄时间 19 September 2025, 10:41:04",
+        "viewHeightEvidence": "地面或步行平台视角，未提供离地高度。",
+        "observation": "T3 到达层室外有成排白色圆柱、玻璃墙和架空梁。"
+      }
+    ]
+  },
+  "hangzhou-south-station": {
+    "name": "杭州南站站房与站台雨棚",
+    "nameEn": "Hangzhou South Railway Station",
+    "designer": "杭州南站改扩建工程，设计分工未核定",
+    "system": "跨线候车厅横跨南北铁路。七列窄长雨棚分列站房两侧，东西两端接入进站层。",
+    "features": [
+      "两张航空实拍均显示浅色矩形屋顶和成对的深色纵向窄带。七排站台雨棚有长短差异，与轨道平行。",
+      "西侧双层进站口采用通透玻璃和深色横向标识，二层站名为红色。"
+    ],
+    "notes": [
+      "站房、东侧到达通道与西广场采用三个 OSM 轮廓。站台雨棚长度和间距按航空照片与主楼比例估计，未绘制供行车使用的铁轨。",
+      "屋盖高度、局部坡度以及深色板带的材质未经现场测量，深色板不能仅凭照片认定为光伏组件。"
+    ],
+    "sources": [],
+    "lights": "站台雨棚和东西入口设置暖白照明，非夜间实测。",
+    "description": "横跨轨道的浅色站房屋顶和七排分长短的站台雨棚，西侧双层入口朝向站前广场。",
+    "english": "Broad transverse roof, paired dark roof strips, seven platform canopies and western entrances.",
+    "pitch": 40,
+    "yaw": 194,
+    "verified": true,
+    "photos": [
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:%E6%9D%AD%E5%B7%9E%E5%8D%97%E7%AB%99%E4%B9%8B%E8%88%AA%E6%8B%8D_01.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/%E6%9D%AD%E5%B7%9E%E5%8D%97%E7%AB%99%E4%B9%8B%E8%88%AA%E6%8B%8D_01.jpg",
+        "author": "Liuxingy",
+        "license": "CC BY-SA 4.0",
+        "captureDate": "2025-09-19",
+        "dateEvidence": "Commons 文件原始拍摄时间 2025-09-19 10:10:18",
+        "viewHeightEvidence": "图中可见飞机机翼及车站俯视全貌，离地高度未知，未确认低空。",
+        "observation": "自空中可见车站横向大厅、七排上盖和深浅交替的板带。"
+      },
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:%E6%9D%AD%E5%B7%9E%E5%8D%97%E7%AB%99%E4%B9%8B%E8%88%AA%E6%8B%8D_02.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/%E6%9D%AD%E5%B7%9E%E5%8D%97%E7%AB%99%E4%B9%8B%E8%88%AA%E6%8B%8D_02.jpg",
+        "author": "Liuxingy",
+        "license": "CC BY-SA 4.0",
+        "captureDate": "2025-09-19",
+        "dateEvidence": "Commons 文件原始拍摄时间 2025-09-19 10:10:20",
+        "viewHeightEvidence": "图中可见飞机机翼及车站俯视全貌，离地高度未知，未确认低空。",
+        "observation": "较远视角可辨四列与三列雨棚的端部错位及南北走向。"
+      },
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Hangzhounan_Railway_Station_West_Entrance_2F_20250720.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/94/Hangzhounan_Railway_Station_West_Entrance_2F_20250720.jpg",
+        "author": "4084470 0.smil",
+        "license": "CC BY 4.0",
+        "captureDate": "2025-07-20",
+        "dateEvidence": "Commons 文件原始拍摄时间 2025-07-20 08:36:24",
+        "viewHeightEvidence": "地面或步行平台视角，未提供离地高度。",
+        "observation": "西侧二层进站口上方为红色站名、细银框玻璃和通长横向导向板。"
+      },
+      {
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Hangzhounan_Railway_Station_West_Entrance_1F_for_Shaoxing_Urban_Rail_Line_20250720.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/21/Hangzhounan_Railway_Station_West_Entrance_1F_for_Shaoxing_Urban_Rail_Line_20250720.jpg",
+        "author": "4084470 0.smil",
+        "license": "CC BY 4.0",
+        "captureDate": "2025-07-20",
+        "dateEvidence": "Commons 文件原始拍摄时间 2025-07-20 08:34:28",
+        "viewHeightEvidence": "地面或步行平台视角，未提供离地高度。",
+        "observation": "西侧首层进站口外为连续玻璃门及浅色钢柱。"
+      }
+    ]
+  },
+  "qiantang-bridge": {
+    "name": "钱江三桥（西兴大桥）改建工地",
+    "nameEn": "Xixing Bridge reconstruction site, first steel girder",
+    "designer": "中交路建承建，按现场施工报道复原",
+    "system": "局部双层钢桁梁首节段、钢栈桥、门式起重机、临时支架与围堰。",
+    "features": [
+      "首件钢梁吊装现场能看到红色门机、浅色斜腹杆、分层桥面板、临水栈桥与施工车辆。",
+      "旧桥上部结构已经拆除，本模型没有横贯钱塘江的车行面。"
+    ],
+    "notes": [
+      "只表现 2026 年 9 月首节梁安装现场。没有将计划于 2027 年底建成的桥梁当作已完成建筑，后续建设进度未核。",
+      "工区中心由两岸西兴路与清江路端点、河岸线及报道中的城市背景推定。构件数量和尺寸未经测绘。高度指施工门机顶部。"
+    ],
+    "sources": [
+      "https://www.cqn.com.cn/cj/content/2026-07/15/content_9164801.htm",
+      "https://www.zgjtb.com/zhitong/2026-09/29/content_539362.html",
+      "https://www.openstreetmap.org/way/264069897",
+      "https://www.openstreetmap.org/way/581139433"
+    ],
+    "lights": "栈桥外缘设琥珀色施工警示灯。灯位为示意。",
+    "constructionStatus": "2026-09-18 首节梁安装阶段，施工中，未通车。",
+    "description": "按2026年9月18日的首件钢梁施工现场复原，保留门机、钢栈桥与围堰，尚无贯通桥面。",
+    "english": "Dated construction snapshot showing the first girder, gantry and waterborne work platforms. No through traffic.",
+    "pitch": 21,
+    "yaw": 68,
+    "verified": true,
+    "photos": [
+      {
+        "descriptionUrl": "https://www.zgjtb.com/zhitong/2026-09/29/content_539362.html",
+        "imageUrl": "https://www.zgjtb.com/zhitong/2026-09/29/539362_5f99946b-143f-4b8e-be0d-d77d83eb1fcb.png",
+        "author": "中交路建 / 中国交通新闻网",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": "2026-09",
+        "dateEvidence": "施工单位 2026 年 9 月专题明确记载 9 月 18 日首件钢梁安装完成，配图仅见首节梁安装状态。无逐张日级时间，按当月施工阶段记录。",
+        "viewHeightEvidence": "隔水近岸视角，离地高度无法确认。",
+        "observation": "红色门机横跨浅灰斜腹杆钢桁梁，下方桩架支撑栈桥，左侧有围堰和斜臂起重机。"
+      }
+    ]
+  },
+  "china-water-museum": {
+    "name": "中国水利博物馆",
+    "nameEn": "National Water Museum of China",
+    "designer": "天津市建筑设计研究院有限公司项目资料",
+    "system": "八角形玻璃塔、层叠出檐、环形退台低层展馆和尖细塔刹。",
+    "floors": 11,
+    "features": [
+      "活动现场照片可见深绿色玻璃塔身及层叠浅色檐口，上段檐距较密，顶部收分至尖细刹杆。",
+      "中国水利报给出的塔馆总高度为 128.9 米。OSM 八角形塔芯位于水博园北部。"
+    ],
+    "notes": [
+      "2026 年活动照片中展馆下部被遮挡，低层环形半径、入口坡面、栏杆及内外分格按体量近似。檐口道数不等于开放楼层数。",
+      "航拍照片的上传路径含 2025 年 6 月，但未证实拍摄日期，单独存档，未作为近期核验依据。"
+    ],
+    "sources": [
+      "https://www.chinawater.com.cn/ztgz/xwzt/2010srsz/7/201003/t20100322_132922.htm",
+      "https://www.archina.com/index.php?a=show&g=works&id=158637&m=index",
+      "https://tidenews.com.cn/news.html?id=3144493"
+    ],
+    "lights": "玻璃塔身内透、层间檐口灯带和塔刹暖光，颜色与灯路为近似。",
+    "description": "水博园内的八角玻璃塔和环形退台展馆。层叠檐口向上逐渐收密，顶部为细长塔刹。",
+    "english": "Faceted glass tower with closely spaced upper eaves, a tapered finial and circular exhibition terraces.",
+    "pitch": 19,
+    "yaw": 165,
+    "verified": true,
+    "photos": [
+      {
+        "descriptionUrl": "https://ori.hangzhou.com.cn/ornews/content/2026-05/18/content_9224851.htm",
+        "imageUrl": "https://ori.hangzhou.com.cn/ornews/images/2026-05/18/1c28ca0b-b028-431b-aa9e-597f6f4747a9.png",
+        "author": "杭州网、杭州通客户端",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": "2026-05-15",
+        "dateEvidence": "5 月 18 日报道明确说明 5 月 15 日举办主题活动，首图角标与师生活动名称相符。使用现场活动日。",
+        "viewHeightEvidence": "近岸石栏杆边的地面视角，离地高度未知。",
+        "observation": "背景可见完整塔身轮廓、绿色玻璃、上密下疏的飞檐及尖细顶饰。低层展馆被遮挡。"
+      }
+    ],
+    "unresolvedPhotoReferences": [
+      {
+        "descriptionUrl": "https://www.kinlong.com/wentijianzhu/55.html",
+        "imageUrl": "https://www.kinlong.com/uploads/upload/images/20250616/f7b53aeb34a44c64ef88633775c9bd0e.jpg",
+        "author": "坚朗建筑案例",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": null,
+        "dateEvidence": "图片上传日期无法证明拍摄日期。",
+        "viewHeightEvidence": "斜俯视，离地高度不明。",
+        "observation": "位于水面之间的环形裙房和扇形入口。"
+      }
+    ]
+  },
+  "hangzhou-grand-convention-center": {
+    "name": "杭州大会展中心东西登录厅及中央通廊",
+    "nameEn": "Hangzhou Grand Convention and Exhibition Center, entrance halls and concourse",
+    "designer": "中建四局施工项目公开资料",
+    "system": "贯通东西登录大厅的钢结构中央通廊、折板幕墙及双坡采光屋面。",
+    "features": [
+      "第四届数贸会开幕照片展示木色格栅、白色分叉斜撑与通透采光面。",
+      "另一入口立面由深灰色竖向折面和白色矩形门框构成。"
+    ],
+    "notes": [
+      "OSM 776023296 是地下车站，不能代表会展中心。本体无地上独立轮廓，按 8 座真实展馆之间的空隙拟合廊道轴线。",
+      "地面照片可见主入口和折板玻璃，廊道横断面、宽度及玻璃采光带采用近似尺度。8 座独立展馆各自建模。"
+    ],
+    "sources": [
+      "https://www.hzgcec.com/pc/cDetail/1978353792420024320.html?v=1",
+      "https://www.cscec.com.cn/xwzx_new/zqydt_new/202407/3798344.html"
+    ],
+    "lights": "采光屋脊冷光和东西入口门楣暖光，未采集夜间灯路。",
+    "description": "八馆之间的弧形通廊连接东西登录厅，竖向折板玻璃与白色分叉撑构成两端入口。",
+    "english": "A slightly bowed concourse with two entrance halls, folded glazed walls and branching steel columns.",
+    "pitch": 34,
+    "yaw": 100,
+    "verified": true,
+    "photos": [
+      {
+        "descriptionUrl": "https://www.xinhuanet.com/photo/20250925/8fdecd81a9374b25b7772eecb3afcd0c/c.html",
+        "imageUrl": "https://www.xinhuanet.com/photo/20250925/8fdecd81a9374b25b7772eecb3afcd0c/202509258fdecd81a9374b25b7772eecb3afcd0c_202509251ede7d7ae0cc471a87ef1af35c1b89ba.jpg",
+        "author": "新华社记者 徐昱",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": "2025-09-25",
+        "dateEvidence": "新华社现场图第四帧明确注明拍摄于 9 月 25 日，画面为第四届全球数字贸易博览会入口。",
+        "viewHeightEvidence": "地面或步行平台视角，未提供离地高度。",
+        "observation": "白色分叉撑、木色板条和透光玻璃组成入口顶棚。"
+      },
+      {
+        "descriptionUrl": "https://tidenews.com.cn/tmh_news.html?id=68d9e082adfd1a0001e72a7f",
+        "imageUrl": "https://mc-gxlmmz-public.8531.cn/15806990295048.jpg?width=3648&height=1845&size=1935891",
+        "author": "潮客_lsw / 潮新闻",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": "2025-09-28",
+        "dateEvidence": "原照片 EXIF 为 2025-09-28 13:44:10，画面保留第四届数贸会标识。",
+        "viewHeightEvidence": "地面或步行平台视角，未提供离地高度。",
+        "observation": "灰蓝色竖向折板玻璃、浅色铺装和白色矩形入口框。"
+      }
+    ]
+  },
+  "hall": {
+    "name": "杭州大会展中心{n}号馆",
+    "nameEn": "Hangzhou Grand Convention and Exhibition Center, Hall {n}",
+    "designer": "中建四局施工项目公开资料",
+    "system": "独立大跨度钢结构展馆，深浅色金属围护板、屋面压条、装卸区和卸货门。",
+    "features": [
+      "一期共有八座钢结构展馆，分列中央通廊两侧。各馆使用独立 OSM 四边形，沿测绘角度放射状布置。"
+    ],
+    "notes": [
+      "当前未核实这座展馆蓝色金属屋面的独立近期航拍。现场照片仅能确认同期展会及入口，未用它们推断各馆的屋面现状。",
+      "高度、放射状色带、分格、装卸门和灯位均为近似。展馆编号按照 OSM 名称。"
+    ],
+    "sources": [
+      "https://www.hzgcec.com/pc/cDetail/1978353792420024320.html?v=1",
+      "https://www.cscec.com.cn/xwzx_new/zqydt_new/202407/3798344.html"
+    ],
+    "lights": "檐边蓝色轮廓及装卸门暖色工作灯为示意。",
+    "description": "杭州大会展中心一期{n}号馆，保留真实四边轮廓和倾斜方向。独立屋面近期照片待核。",
+    "english": "Phase-one Hall {n} with its own footprint, graded roof strips and service bays. Current aerial evidence pending.",
+    "pitch": 36,
+    "yaw": 170,
+    "verified": false,
+    "photos": [],
+    "historicalPhotoReferences": [
+      {
+        "descriptionUrl": "https://www.cscec.com.cn/xwzx_new/zqydt_new/202407/3798344.html",
+        "imageUrl": "https://www.cscec.com.cn/xwzx_new/zqydt_new/202407/W020240705387003130848.jpg",
+        "author": "中国建筑第四工程局",
+        "license": "仅作建筑考证，照片版权归原作者，未分发图像",
+        "captureDate": null,
+        "dateEvidence": "2024 年竣工交付报道的历史资料，不计入近两年核验。",
+        "viewHeightEvidence": "俯瞰全场，未提供离地高度。",
+        "observation": "八馆呈南北两排，以蓝色和银灰色金属屋面包覆，两排之间为中央廊道。"
+      }
+    ],
+    "unresolvedPhotoReferences": [
+      {
+        "descriptionUrl": "https://www.myanmaritv.com/news/5th-global-digital-trade-expo-focuses-new-technologies-scenarios-trends",
+        "imageUrl": "https://www.myanmaritv.com/sites/default/files/styles/news_detail_image/public/Global%20Digital%20Trade%20Expo%20%281%29.jpg?itok=DDWyXD2t",
+        "author": "Myanmar International TV",
+        "license": "仅考证，不分发照片",
+        "captureDate": null,
+        "dateEvidence": "2026-09-23 第五届数贸会开幕报道配图，照片可见当期入口布景，但缺少独立拍摄日及清晰日期标识。",
+        "viewHeightEvidence": "高位斜俯视，离地高度未确定。",
+        "observation": "馆群蓝银屋面由成排斜向板肋组成，侧墙为深浅灰错缝板，中央通廊入口是三峰折面。远处展馆部分遮挡。"
+      }
+    ]
+  }
+}

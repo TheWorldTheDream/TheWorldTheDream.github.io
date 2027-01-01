@@ -21,6 +21,14 @@ const CONTINENTS = new Set([
   "antarctica",
 ]);
 
+const QUALITY_FIELDS = ['recentPhotoVerifiedLandmarksCount', 'recentPhotoVerifiedBuildingCount', 'legacyPhotoAuditPendingCount', 'proceduralLandmarksCount'];
+
+function qualityTotals(districts) {
+  const ready = districts.filter(district => district.status === 'ready');
+  if (!ready.length || !ready.every(district => QUALITY_FIELDS.every(key => Number.isInteger(district.stats?.[key])))) return {};
+  return Object.fromEntries(QUALITY_FIELDS.map(key => [key, ready.reduce((sum, district) => sum + district.stats[key], 0)]));
+}
+
 function parseGitSubmodules() {
   const gmPath = path.join(ROOT, ".gitmodules");
   const submodules = {};
@@ -282,7 +290,8 @@ function main() {
     if (!existsSync(metroPath)) continue;
     const metro = JSON.parse(readFileSync(metroPath, "utf8"));
     const oldMetro = metros.get(city.id);
-    metros.set(city.id, { ...city, path: city.id, manifest: "metro.json", stats: metro.stats,
+    const quality = qualityTotals(regions.filter(region => path.posix.dirname(region.id) === city.id));
+    metros.set(city.id, { ...city, path: city.id, manifest: "metro.json", stats: { ...metro.stats, ...quality },
       ...(rawBaseUrl ? { rawBaseUrl } : {}),
       ...(pagesBaseUrl ? { pagesBaseUrl } : {}),
       ...(oldMetro?.baseUrl ? { baseUrl: oldMetro.baseUrl } : {}) });
@@ -312,8 +321,27 @@ function main() {
     if (!districts.some((r) => r.status === "ready") || !existsSync(city.id)) continue;
     const file = path.join(ROOT, city.id, "index.json");
     const prev = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
-    if (prev.summary && Array.isArray(prev.districts) && prev.districts.length === districts.length) continue;
-    const cityIndex = { schemaVersion: "theworld.city-index/v1", ...city, updatedAt: prev.updatedAt, districts };
+    let cityIndex;
+    if (prev.summary && Array.isArray(prev.districts)) {
+      const readyDistricts = districts.filter(district => district.status === 'ready');
+      const previousDistricts = new Map(prev.districts.map(district => [district.id, district]));
+      const compactDistricts = readyDistricts.map(district => {
+        const stats = district.stats || {};
+        const quality = Object.fromEntries(QUALITY_FIELDS.filter(key => Number.isInteger(stats[key])).map(key => [key, stats[key]]));
+        return { ...previousDistricts.get(district.id), id: district.id, district: district.district, adcode: district.adcode,
+          name: district.name, nameEn: district.nameEn, bounds: district.bounds, origin: district.origin,
+          buildingsCount: stats.buildingsCount, landmarksCount: stats.landmarksCount,
+          landmarkBuildingsCount: stats.landmarkBuildingsCount ?? stats.landmarksCount,
+          landmarkRatioPct: Number((100 * (stats.landmarkBuildingsCount ?? stats.landmarksCount ?? 0) / Math.max(1, stats.buildingsCount ?? 0)).toFixed(2)),
+          unmodeledOver100mCount: stats.unmodeledOver100mCount ?? 0, ...quality };
+      });
+      const sum = key => compactDistricts.reduce((total, district) => total + (district[key] || 0), 0);
+      cityIndex = { ...prev, summary: { ...prev.summary, districtsCount: compactDistricts.length,
+        buildingsCount: sum('buildingsCount'), landmarksCount: sum('landmarksCount'),
+        unmodeledOver100mCount: sum('unmodeledOver100mCount'), ...qualityTotals(readyDistricts) }, districts: compactDistricts };
+    } else {
+      cityIndex = { schemaVersion: "theworld.city-index/v1", ...city, updatedAt: prev.updatedAt, districts };
+    }
     if (JSON.stringify(prev) === JSON.stringify(cityIndex)) continue;
     cityIndex.updatedAt = catalog.updatedAt;
     writeFileSync(file, JSON.stringify(cityIndex, null, 2) + "\n", "utf8");

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-LLM-Token Deterministic 3D Region Compiler for TheWorld.
 
-Compiles open geospatial data (OSM GeoJSON/ZIP + Copernicus 30m DSM + ESA WorldCover)
+Compiles open geospatial data (OSM GeoJSON/ZIP, source-specific elevation and land cover)
 into game- and Three.js-ready ENU Y-up glTF 2.0 Binary (.glb) layers:
   - terrain/terrain-low.glb   (Flight sim / wide-area DEM mesh)
   - terrain/terrain-mid.glb   (Detailed urban + hillside DSM mesh with smooth shading)
@@ -27,6 +27,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 import numpy as np
 
 from gltf_util import MeshBuilder, write_glb
+from building_footprints import BuildingIndex, cutout_matches
 from sf_context_style import add_tagged_roof, calibrated_height, context_colours, tagged_roof_plan
 
 RAD = math.pi / 180.0
@@ -171,9 +172,11 @@ _WIDE_CTX_CACHE: Optional[dict] = None
 
 def _load_wide_context(wide_ctx_path: Optional[Path]) -> Optional[dict]:
     global _WIDE_CTX_CACHE
-    if _WIDE_CTX_CACHE is not None:
+    if wide_ctx_path is None:
+        return None
+    p = Path(wide_ctx_path).resolve()
+    if _WIDE_CTX_CACHE is not None and _WIDE_CTX_CACHE.get("path") == p:
         return _WIDE_CTX_CACHE
-    p = wide_ctx_path or (Path(__file__).resolve().parent.parent / "raw-sources" / "hangzhou" / "wide-context.npz")
     if not p.exists():
         return None
     z = np.load(p)
@@ -189,6 +192,7 @@ def _load_wide_context(wide_ctx_path: Optional[Path]) -> Optional[dict]:
     w_dry = np.maximum(w_ground, w_water_elev + 0.85)
     w_ground = (w_dry * (1.0 - w_smooth) + (w_water_elev - 2.35) * w_smooth).astype(np.float32)
     _WIDE_CTX_CACHE = {
+        "path": p,
         "bounds": w_bounds,
         "w": w_dem.shape[1],
         "h": w_dem.shape[0],
@@ -216,6 +220,8 @@ def _eval_extended_terrain_grid(
     if water_elev_arr is None:
         water_elev_arr = compute_water_elevation_field(dem, lc)
     w, s, e, n = dem.bounds
+    if wide_ctx_path is None or not Path(wide_ctx_path).is_file():
+        skirt_rings = 0
     core_lons = np.linspace(w, e, core_cols, dtype=np.float64)
     core_lats = np.linspace(n, s, core_rows, dtype=np.float64)
 
@@ -307,26 +313,8 @@ def _eval_extended_terrain_grid(
         crop_w = crop_w * alpha_in + wctx["crop"][wiy, wix] * (1.0 - alpha_in)
         return lons, lats, heights, water_elev_ext, tree_w, water_w, urban_w, crop_w
 
-    lon_riv = 120.2140 + (LAT - 30.2340) * 0.675 + 0.0018 * np.sin((LAT - 30.220) * 48.0)
-    riv_dist_norm = np.abs(LON - lon_riv) / 0.0081
-    riv_active = np.clip((LAT - 30.175) / 0.022, 0.0, 1.0)
-    riv_t = (np.clip((1.06 - riv_dist_norm) / 0.22, 0.0, 1.0) * riv_active).astype(np.float32)
-    riv_t = riv_t * riv_t * (3.0 - 2.0 * riv_t)
-
-    nw_hill = (
-        np.clip((120.172 - LON) / 0.045, 0.0, 1.0)
-        * np.clip((LAT - 30.215) / 0.045, 0.0, 1.0)
-        * (32.0 + 26.0 * np.sin(LON * 190.0) * np.cos(LAT * 210.0))
-    ).astype(np.float32)
-    h_land_out = np.maximum(h_dem, we_dem + 1.2) * 0.65 + (we_dem + 1.5) * 0.35 + np.maximum(0.0, nw_hill)
-    h_out = h_land_out * (1.0 - riv_t) + (we_dem - 2.2) * riv_t
-
-    heights = (h_dem * alpha_in + h_out * (1.0 - alpha_in)).astype(np.float32)
-    water_w = water_w * alpha_in + riv_t * (1.0 - alpha_in)
-    urban_w = urban_w * alpha_in + (1.0 - riv_t) * 0.55 * (1.0 - alpha_in)
-    tree_w = tree_w * alpha_in + np.clip(nw_hill / 28.0, 0.15, 0.85) * (1.0 - riv_t) * (1.0 - alpha_in)
-
-    return lons, lats, heights, we_dem.astype(np.float32), tree_w, water_w, urban_w, crop_w
+    # No city-wide data means no off-map skirt or synthetic river.
+    return lons, lats, h_dem, we_dem, tree_w, water_w, urban_w, crop_w
 
 
 def build_terrain_glb(
@@ -559,191 +547,17 @@ def _iter_lines(geom: dict):
 # ---------------------------------------------------------------------------
 
 def build_water_glb(
-    out_path: Path,
-    water_features: list,
-    channel_features: list,
-    dem: RasterGrid,
-    ground_arr: np.ndarray,
-    lc: Optional[RasterGrid],
-    enu: LocalENU,
-    bounds: List[float],
-    landmarks_reg_path: Optional[Path] = None,
-    water_elev_arr: Optional[np.ndarray] = None,
+    out_path: Path, water_features: list, channel_features: list, dem: RasterGrid,
+    ground_arr: np.ndarray, lc: Optional[RasterGrid], enu: LocalENU, bounds: List[float],
+    landmarks_reg_path: Optional[Path] = None, water_elev_arr: Optional[np.ndarray] = None,
+    *, sources: Optional[Path] = None,
 ) -> Dict[str, int]:
-    if water_elev_arr is None:
-        water_elev_arr = compute_water_elevation_field(dem, lc)
-    water = MeshBuilder(
-        "water_surface",
-        base_color=(0.07, 0.34, 0.52, 0.94),
-        metallic=0.35,
-        roughness=0.14,
-        emissive=(0.02, 0.08, 0.14),
-        double_sided=True,
-        alpha_mode="BLEND",
-    )
-
-    _, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds) if landmarks_reg_path else (set(), [])
-    w, s, e, n = bounds
-    poly_count = 0
-
-    for feat in water_features:
-        geom = feat.get("geometry")
-        if not geom:
-            continue
-        for poly in _iter_polygons(geom):
-            outer = poly[0]
-            if len(outer) < 4:
-                continue
-            if not _bbox_overlaps(((c[0], c[1]) for c in outer), bounds):
-                continue
-            clipped = [
-                (max(w, min(e, float(c[0]))), max(s, min(n, float(c[1]))))
-                for c in outer
-            ]
-            if len(clipped) > 180 and abs(max(c[0] for c in clipped) - min(c[0] for c in clipped)) > 0.018:
-                continue
-            pts_xz = _clean_ring(clipped, enu, min_dist=5.0)
-            if len(pts_xz) < 3:
-                continue
-            if abs(_ring_signed_area_xz(pts_xz)) < 90.0:
-                continue
-            if any(
-                any(math.hypot(px - lx, pz - lz) <= lr * 1.12 for (px, pz) in pts_xz)
-                for (lx, lz, lr) in cutout_circles
-            ):
-                continue
-            if len(pts_xz) > 140:
-                step = max(1, len(pts_xz) // 120)
-                pts_xz = pts_xz[::step]
-            tris = triangulate_polygon_xz(pts_xz)
-            if not tris:
-                continue
-
-            span_m = max(
-                max(p[0] for p in pts_xz) - min(p[0] for p in pts_xz),
-                max(p[1] for p in pts_xz) - min(p[1] for p in pts_xz),
-            )
-            if span_m < 650.0:
-                sample_we = [
-                    max(
-                        _ground_at_lonlat(dem, water_elev_arr, enu.lon0 + x / enu.m_per_lon, enu.lat0 - z / enu.m_per_lat),
-                        _ground_at_lonlat(dem, ground_arr, enu.lon0 + x / enu.m_per_lon, enu.lat0 - z / enu.m_per_lat) + 0.14,
-                    )
-                    for (x, z) in pts_xz[:: max(1, len(pts_xz) // 12)]
-                ]
-                basin_y = float(np.percentile(sample_we, 25))
-                verts = np.array([[x, basin_y, z] for (x, z) in pts_xz], dtype=np.float32)
-            else:
-                v_list = []
-                for (x, z) in pts_xz:
-                    vlon = enu.lon0 + x / enu.m_per_lon
-                    vlat = enu.lat0 - z / enu.m_per_lat
-                    wy_v = max(
-                        _ground_at_lonlat(dem, water_elev_arr, vlon, vlat),
-                        _ground_at_lonlat(dem, ground_arr, vlon, vlat) + 0.14,
-                    )
-                    v_list.append([x, wy_v, z])
-                verts = np.array(v_list, dtype=np.float32)
-
-            nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (len(pts_xz), 1))
-            uv = np.array([[x * 0.012, z * 0.012] for (x, z) in pts_xz], dtype=np.float32)
-            idx = np.array(tris, dtype=np.uint32).reshape(-1)
-            water.add_mesh(verts, idx, nor=nor, uv=uv)
-            poly_count += 1
-
-    chan_count = 0
-    for feat in channel_features:
-        props = feat.get("properties") or {}
-        if _is_tunnel_way(props):
-            continue
-        ww_type = str(props.get("waterway") or "canal").lower()
-        if ww_type not in ("river", "canal"):
-            continue
-        half_w = 7.5 if ww_type == "river" else 4.5
-        geom = feat.get("geometry")
-        if not geom:
-            continue
-        for line in _iter_lines(geom):
-            if len(line) < 2 or not _bbox_overlaps(((c[0], c[1]) for c in line), bounds):
-                continue
-            pts_c = []
-            for a, b in zip(line[:-1], line[1:]):
-                x0, z0 = enu.to_xz(float(a[0]), float(a[1]))
-                x1, z1 = enu.to_xz(float(b[0]), float(b[1]))
-                steps = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / 56.0))
-                for k in range(steps):
-                    t = k / steps
-                    pts_c.append((float(a[0]) + t * (float(b[0]) - float(a[0])), float(a[1]) + t * (float(b[1]) - float(a[1]))))
-            pts_c.append((float(line[-1][0]), float(line[-1][1])))
-            ribbon_xyz = []
-            for lon_p, lat_p in pts_c:
-                if not (w <= lon_p <= e and s <= lat_p <= n):
-                    continue
-                if lc is not None and lc.sample_nearest(lon_p, lat_p, 0) == 80:
-                    if len(ribbon_xyz) >= 2 and chan_count < 480:
-                        for qi in range(len(ribbon_xyz) - 1):
-                            ax, ay, az = ribbon_xyz[qi]
-                            bx, by, bz = ribbon_xyz[qi + 1]
-                            seg = math.hypot(bx - ax, bz - az)
-                            if seg >= 2.0:
-                                nx, nz = -(bz - az) / seg * half_w, (bx - ax) / seg * half_w
-                                water.add_quad((ax + nx, ay, az + nz), (bx + nx, by, bz + nz), (bx - nx, by, bz - nz), (ax - nx, ay, az - nz), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0))
-                        chan_count += 1
-                    ribbon_xyz = []
-                    continue
-                px, pz = enu.to_xz(lon_p, lat_p)
-                gy = _ground_at_lonlat(dem, ground_arr, lon_p, lat_p)
-                wy_c = max(_ground_at_lonlat(dem, water_elev_arr, lon_p, lat_p), gy + 0.14)
-                if not ribbon_xyz or math.hypot(px - ribbon_xyz[-1][0], pz - ribbon_xyz[-1][2]) >= 8.0:
-                    ribbon_xyz.append((px, wy_c, pz))
-            if len(ribbon_xyz) >= 2 and chan_count < 480:
-                for qi in range(len(ribbon_xyz) - 1):
-                    ax, ay, az = ribbon_xyz[qi]
-                    bx, by, bz = ribbon_xyz[qi + 1]
-                    seg = math.hypot(bx - ax, bz - az)
-                    if seg >= 2.0:
-                        nx, nz = -(bz - az) / seg * half_w, (bx - ax) / seg * half_w
-                        water.add_quad((ax + nx, ay, az + nz), (bx + nx, by, bz + nz), (bx - nx, by, bz - nz), (ax - nx, ay, az - nz), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0))
-                chan_count += 1
-
-    # Continuous Hydraulic-Gradient Open-Water Surface strictly over mapped permanent water (NEVER floods dry plains!)
-    w_lons, w_lats, w_heights, w_stage, _, w_mask, _, _ = _eval_extended_terrain_grid(
-        dem, ground_arr, lc, core_cols=176, core_rows=162, skirt_rings=14, water_elev_arr=water_elev_arr
-    )
-    wc = len(w_lons)
-    wr = len(w_lats)
-    w_xs = ((w_lons - enu.lon0) * enu.m_per_lon).astype(np.float32)
-    w_zs = (-(w_lats - enu.lat0) * enu.m_per_lat).astype(np.float32)
-    WXX, WZZ = np.meshgrid(w_xs, w_zs)
-
-    cell_water_max = np.maximum(
-        np.maximum(w_mask[:-1, :-1], w_mask[:-1, 1:]),
-        np.maximum(w_mask[1:, :-1], w_mask[1:, 1:]),
-    )
-    cell_carved = (
-        (w_heights[:-1, :-1] < w_stage[:-1, :-1] + 0.58)
-        | (w_heights[:-1, 1:] < w_stage[:-1, 1:] + 0.58)
-        | (w_heights[1:, :-1] < w_stage[1:, :-1] + 0.58)
-        | (w_heights[1:, 1:] < w_stage[1:, 1:] + 0.58)
-    )
-    active_cells = np.argwhere((cell_water_max > 0.20) & cell_carved)
-    lc_quads = int(len(active_cells))
-    if lc_quads > 0:
-        w_pos = np.stack([WXX, w_stage.astype(np.float32), WZZ], axis=-1).reshape(-1, 3)
-        w_nor = np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (wr * wc, 1))
-        w_uv = np.stack([WXX * 0.012, WZZ * 0.012], axis=-1).reshape(-1, 2)
-        rr = active_cells[:, 0].astype(np.uint32)
-        cc = active_cells[:, 1].astype(np.uint32)
-        v00 = rr * wc + cc
-        v10 = v00 + 1
-        v01 = v00 + wc
-        v11 = v01 + 1
-        w_idx = np.stack([v00, v01, v11, v00, v11, v10], axis=-1).reshape(-1).astype(np.uint32)
-        used, inv = np.unique(w_idx, return_inverse=True)
-        water.add_mesh(w_pos[used], inv.astype(np.uint32), nor=w_nor[used], uv=w_uv[used])
-
-    print(f"  water polygons={poly_count}, channels={chan_count}, sloped open-water cells={lc_quads}")
-    return write_glb(out_path, [water], scene_name="TopographicWater")
+    """Legacy single-layer entry. Use build_district to keep both terrain LODs in sync."""
+    from district_hydrology import build_district
+    stage = compute_water_elevation_field(dem,lc) if water_elev_arr is None else water_elev_arr
+    return build_district(out_path.parent.parent, water_features + channel_features, dem,
+                          ground_arr, lc, enu, stage, sources or out_path.parent.parent,
+                          water_only=out_path)[2]
 
 
 def _sample_road_points(
@@ -768,6 +582,19 @@ def _sample_road_points(
         ))
         if len(deck_profile) < 2 or not np.all(np.isfinite(deck_profile)) or np.any(np.diff(deck_profile[:, 0]) <= 0):
             raise ValueError("Bridge deck profile requires at least two finite, distinct latitude samples")
+    polyline_profile = None
+    if isinstance(deck_height, dict) and deck_height.get("polylineSamples"):
+        values = np.asarray(deck_height["polylineSamples"], dtype=float)
+        if len(values) < 2 or values.ndim != 2 or values.shape[1] != 3 or not np.isfinite(values).all():
+            raise ValueError("Road deck polyline requires at least two finite [lon, lat, altitude] samples")
+        coordinates = np.asarray([enu.to_xz(lon, lat) for lon, lat, _ in values], dtype=float)
+        vectors = np.diff(coordinates, axis=0)
+        lengths = np.einsum("ij,ij->i", vectors, vectors)
+        valid = lengths > 1e-8
+        if not np.any(valid):
+            raise ValueError("Road deck polyline must have nonzero horizontal length")
+        polyline_profile = (coordinates[:-1][valid], vectors[valid], lengths[valid],
+                            values[:-1, 2][valid], values[1:, 2][valid])
     step_target = 14.0 if dem.has_sample_bounds else subdiv_m
     samples = []
     for a, b in zip(line[:-1], line[1:]):
@@ -789,7 +616,14 @@ def _sample_road_points(
         y = max(gy + y_offset, 11.5 if lift_bridge else gy + y_offset)
         if dem.has_sample_bounds and lift_bridge and deck_height is None:
             y = max(gy + y_offset, water_level + 6.0)
-        if deck_profile is not None:
+        if polyline_profile is not None:
+            starts, vectors, lengths, y0, y1 = polyline_profile
+            delta = np.asarray([x, z]) - starts
+            fractions = np.clip(np.einsum("ij,ij->i", delta, vectors) / lengths, 0.0, 1.0)
+            residual = delta - fractions[:, None] * vectors
+            nearest = int(np.argmin(np.einsum("ij,ij->i", residual, residual)))
+            y = float(y0[nearest] + (y1[nearest] - y0[nearest]) * fractions[nearest])
+        elif deck_profile is not None:
             y = float(np.interp(lat_c, deck_profile[:, 0], deck_profile[:, 1]))
         elif isinstance(deck_height, dict):
             start, end = deck_height["start"], deck_height["end"]
@@ -959,7 +793,7 @@ def _road_deck(props: dict, region_cfg: Optional[dict]) -> Optional[float | dict
     deck = decks.get(str(props.get("osm_id"))) or decks.get(props.get("name", ""))
     if not deck or not deck.get("source"):
         return None
-    if deck.get("samples") or ("start" in deck and "end" in deck):
+    if deck.get("polylineSamples") or deck.get("samples") or ("start" in deck and "end" in deck):
         return deck
     return float(deck["altM"])
 
@@ -973,6 +807,9 @@ def build_roads_glb(
     bounds: List[float],
     region_cfg: Optional[dict] = None,
     water_elev_arr: Optional[np.ndarray] = None,
+    *,
+    extra_builders: Iterable[MeshBuilder] = (),
+    compact_vertex_colors: bool = False,
 ) -> Dict[str, int]:
     highways = MeshBuilder(
         "roads_arterial",
@@ -1074,7 +911,8 @@ def build_roads_glb(
         builders.append(unmarked_builder)
     if brick_builder is not None and brick_builder.vertex_count:
         builders.append(brick_builder)
-    return write_glb(out_path, builders, scene_name="Roads")
+    builders.extend(builder for builder in extra_builders if builder.vertex_count)
+    return write_glb(out_path, builders, scene_name="Roads", compact_vertex_colors=compact_vertex_colors)
 
 
 # ---------------------------------------------------------------------------
@@ -1292,6 +1130,7 @@ def load_landmark_cutouts(
     landmarks_reg_path: Path,
     enu: LocalENU,
     bounds: Optional[List[float]] = None,
+    *, buildings: bool = False,
 ) -> Tuple[set, List[Tuple[float, float, float]]]:
     replaced_ids: set = set()
     circles: List[Tuple[float, float, float]] = []
@@ -1314,6 +1153,10 @@ def load_landmark_cutouts(
                     continue
             for oid in lm.get("replacesOsmIds", []):
                 replaced_ids.add(str(oid))
+            # Water exclusions retain the existing radius semantics. Buildings
+            # use an explicit replacement list when the registry provides one.
+            if buildings and lm.get("replacesOsmIds"):
+                continue
             r = float(lm.get("cutoutRadiusM") or 0.0)
             if r > 0:
                 x, z = enu.to_xz(lon_l, lat_l)
@@ -1344,6 +1187,105 @@ def _broadcast_tower(frame, glass, lamp, x, y, z):
         frame.add_cylinder(x, y + h, z, r0, r1, length, segments=8, color=concrete)
 
 
+def _shelter(builder, points, triangles, base, top, colour=None, clearances=()):
+    """An explicitly classified roof or carport has open sides, not a solid tower."""
+    slab = top - .28
+    _extrude_prism(builder, builder, points, triangles, slab, top, colour, colour)
+    vertices = np.array([(x, slab, z) for x, z in points])
+    builder.add_mesh(vertices, np.asarray(triangles)[:, ::-1], uv=vertices[:, (0, 2)] / 6., col=colour)
+    if clearances:
+        from shapely.geometry import Point
+    for i, (x, z) in enumerate(points):
+        xx, zz = points[(i + 1) % len(points)]
+        count = max(1, math.ceil(math.hypot(xx - x, zz - z) / 18.))
+        for j in range(count):
+            cx, cz = x + (xx - x) * j / count, z + (zz - z) * j / count
+            # Leave the whole mapped roof intact, but never put an estimated
+            # column in the vehicle envelope of a documented road below it.
+            if any(base < y + h and slab > y and path.distance(Point(cx, cz)) < radius
+                   for path, y, h, radius in clearances):
+                continue
+            builder.add_box(cx, (base + slab) / 2., cz, .22, slab - base, .22, color=colour, cap_bottom=True)
+
+
+def iter_building_footprints(building_features, enu, bounds, footprints, style_overrides,
+                             region_cfg, replaced_ids, cutout_circles, low_only=False):
+    """Shared eligibility and ownership for rendering, audits and morphology checks."""
+    min_building_area = float((region_cfg or {}).get("minimumBuildingAreaM2", 18.0))
+    if not math.isfinite(min_building_area) or min_building_area <= 0:
+        raise ValueError("minimumBuildingAreaM2 must be positive and finite")
+    min_edge = min(0.9, max(0.1, math.sqrt(min_building_area) / 4))
+    for feat in building_features:
+        props = feat.get("properties") or {}
+        raw_id = str(props.get("osm_id") or props.get("id") or props.get("@id") or feat.get("id") or "")
+        osm_id = raw_id.split("/")[-1]
+        ov = style_overrides.get(osm_id)
+        above_ground = bool(ov and ov.get("includeAboveGround") and ov.get("reference"))
+        preserve_source_inventory = bool((region_cfg or {}).get("preserveSourceInventory"))
+        if props.get("location") == "underground" or props.get("building") == "underground":
+            continue
+        if (
+            (str(props.get("layer") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
+            or (str(props.get("level") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
+            or str(props.get("tunnel") or "").strip().lower() in ("yes", "true")
+        ):
+            continue
+        geom = feat.get("geometry")
+        if not geom:
+            continue
+        btype = str(props.get("building") or "yes").lower()
+        bname = str(props.get("name") or "").strip()
+        # Filter out underground subway station concourses & tiny metro exit staircase boxes tagged without `location=underground`
+        # Some prefiltered city extracts deliberately keep surface transit
+        # footprints. Preserve their original inventory during a layer rebuild.
+        keep_source_transport = preserve_source_inventory
+        if btype == "train_station" and _parse_height(props) is None and not above_ground and not keep_source_transport:
+            if not any(k in bname for k in ("东站", "南站", "西站", "北站", "火车", "杭州站", "城站", "高铁", "上海")):
+                continue
+        if btype == "transportation" and _parse_height(props) is None and not above_ground and not keep_source_transport:
+            if len(bname) <= 4 or "垂梯" in bname or "地铁" in bname or re.match(r"^[A-Z]\d?[a-z]?$", bname):
+                continue
+
+        for poly in _iter_polygons(geom):
+            outer = poly[0]
+            if len(outer) < 4:
+                continue
+            lon_c = sum(float(c[0]) for c in outer[:-1]) / max(1, len(outer) - 1)
+            lat_c = sum(float(c[1]) for c in outer[:-1]) / max(1, len(outer) - 1)
+            lon_c = props.get("centroidLon", lon_c)
+            lat_c = props.get("centroidLat", lat_c)
+            if not (bounds[0] <= lon_c <= bounds[2] and bounds[1] <= lat_c <= bounds[3]):
+                continue
+
+            pts_xz = _clean_ring(outer, enu, min_dist=min_edge)
+            if len(pts_xz) < 3:
+                continue
+            # Simplify extremely dense rings to keep budgets crisp
+            if len(pts_xz) > 28 and "centroidLon" not in props:
+                step = max(1, len(pts_xz) // 24)
+                pts_xz = pts_xz[::step]
+            signed_a = _ring_signed_area_xz(pts_xz)
+            area_m2 = abs(signed_a)
+            if area_m2 < min_building_area:
+                continue
+            # Ensure negative signed area (CCW viewed from +Y)
+            if signed_a > 0:
+                pts_xz.reverse()
+
+            tris = triangulate_polygon_xz(pts_xz)
+            if not tris:
+                continue
+
+            if not footprints.accept(props, raw_id, poly):
+                continue
+            is_cutout = not low_only and cutout_matches(
+                props, raw_id, pts_xz, replaced_ids, cutout_circles,
+                holes=[_clean_ring(ring, enu, min_dist=min_edge) for ring in poly[1:]] if cutout_circles else (),
+            )
+            yield (props, raw_id, osm_id, ov, btype, bname, outer, lon_c, lat_c,
+                   pts_xz, area_m2, tris, is_cutout)
+
+
 def build_buildings_lods(
     low_path: Path,
     mid_path: Path,
@@ -1358,11 +1300,8 @@ def build_buildings_lods(
     region_cfg: Optional[dict] = None,
     low_only: bool = False,
 ) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
-    replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds)
-    min_building_area = float((region_cfg or {}).get("minimumBuildingAreaM2", 18.0))
-    if not math.isfinite(min_building_area) or min_building_area <= 0:
-        raise ValueError("minimumBuildingAreaM2 must be positive and finite")
-    min_edge = min(0.9, max(0.1, math.sqrt(min_building_area) / 4))
+    replaced_ids, cutout_circles = load_landmark_cutouts(landmarks_reg_path, enu, bounds, buildings=True)
+    footprints = BuildingIndex(landmarks_reg_path, building_features)
     city_context = (region_cfg or {}).get("cityContext") if low_only else None
     regional_context = city_context in {"san-francisco", "sydney"}
     context_stats: Dict[str, int] = {}
@@ -1446,344 +1385,314 @@ def build_buildings_lods(
     archetype_stats: Dict[str, int] = {}
     max_h = 0.0
 
-    for feat in building_features:
-        props = feat.get("properties") or {}
-        raw_id = str(props.get("osm_id") or props.get("id") or props.get("@id") or feat.get("id") or "")
-        osm_id = raw_id.split("/")[-1]
-        ov = style_overrides.get(osm_id)
-        above_ground = bool(ov and ov.get("includeAboveGround") and ov.get("reference"))
-        preserve_source_inventory = bool((region_cfg or {}).get("preserveSourceInventory"))
-        if props.get("location") == "underground" or props.get("building") == "underground":
-            continue
-        if (
-            (str(props.get("layer") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
-            or (str(props.get("level") or "0").strip().startswith("-") and not above_ground and not preserve_source_inventory)
-            or str(props.get("tunnel") or "").strip().lower() in ("yes", "true")
-        ):
-            continue
-        geom = feat.get("geometry")
-        if not geom:
-            continue
-        btype = str(props.get("building") or "yes").lower()
-        bname = str(props.get("name") or "").strip()
-        # Filter out underground subway station concourses & tiny metro exit staircase boxes tagged without `location=underground`
-        # Some prefiltered city extracts deliberately keep surface transit
-        # footprints. Preserve their original inventory during a layer rebuild.
-        keep_source_transport = preserve_source_inventory
-        if btype == "train_station" and _parse_height(props) is None and not above_ground and not keep_source_transport:
-            if not any(k in bname for k in ("东站", "南站", "西站", "北站", "火车", "杭州站", "城站", "高铁", "上海")):
-                continue
-        if btype == "transportation" and _parse_height(props) is None and not above_ground and not keep_source_transport:
-            if len(bname) <= 4 or "垂梯" in bname or "地铁" in bname or re.match(r"^[A-Z]\d?[a-z]?$", bname):
-                continue
+    accepted = iter_building_footprints(building_features, enu, bounds, footprints, style_overrides,
+                                        region_cfg, replaced_ids, cutout_circles, low_only)
+    for (props, _raw_id, osm_id, ov, btype, bname, outer, lon_c, lat_c,
+         pts_xz, area_m2, tris, is_cutout) in accepted:
+        gnd_y = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
+        height_m, h_src = _infer_building_height(props, osm_id, lon_c, lat_c, area_m2, dem, ground_arr)
+        # Independently documented height measurements can supplement OSM.
+        if ov and ov.get("heightSource") and isinstance(ov.get("heightM"), (int, float)):
+            documented_height = ov["heightM"]
+            if math.isfinite(documented_height) and documented_height > 0:
+                height_m, h_src = float(documented_height), "reference"
+        # Large civic arenas / train stations without explicit OSM height tag get realistic span height
+        if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
+            height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
+        if regional_context and h_src == "typology":
+            estimated = calibrated_height(props, area_m2, height_m, _det_hash01(osm_id), city_context)
+            if estimated != height_m:
+                context_stats["calibratedTypologyHeights"] = context_stats.get("calibratedTypologyHeights", 0) + 1
+            height_m = estimated
+        src_counts[h_src] = src_counts.get(h_src, 0) + 1
+        max_h = max(max_h, height_m)
 
-        for poly in _iter_polygons(geom):
-            outer = poly[0]
-            if len(outer) < 4:
-                continue
-            lon_c = sum(float(c[0]) for c in outer[:-1]) / max(1, len(outer) - 1)
-            lat_c = sum(float(c[1]) for c in outer[:-1]) / max(1, len(outer) - 1)
-            lon_c = props.get("centroidLon", lon_c)
-            lat_c = props.get("centroidLat", lat_c)
-            if not (bounds[0] <= lon_c <= bounds[2] and bounds[1] <= lat_c <= bounds[3]):
-                continue
+        r = _det_hash01(osm_id + f":{len(pts_xz)}")
+        lc_class = lc.sample_nearest(lon_c, lat_c, 50) if lc is not None else 50
+        cbd_boxes = (region_cfg or {}).get("cbdBoxes") or [[120.200, 30.220, 120.258, 30.245]]
+        scenic_boxes = (region_cfg or {}).get("scenicBoxes") or [[120.200, 30.130, 120.246, 30.168]]
+        in_cbd_core = any(bx[0] <= lon_c <= bx[2] and bx[1] <= lat_c <= bx[3] for bx in cbd_boxes)
+        in_xianghu_scenic = any(bx[0] <= lon_c <= bx[2] and bx[1] <= lat_c <= bx[3] for bx in scenic_boxes)
 
-            pts_xz = _clean_ring(outer, enu, min_dist=min_edge)
-            if len(pts_xz) < 3:
-                continue
-            # Simplify extremely dense rings to keep budgets crisp
-            if len(pts_xz) > 28 and "centroidLon" not in props:
-                step = max(1, len(pts_xz) // 24)
-                pts_xz = pts_xz[::step]
-            signed_a = _ring_signed_area_xz(pts_xz)
-            area_m2 = abs(signed_a)
-            if area_m2 < min_building_area:
-                continue
-            # Ensure negative signed area (CCW viewed from +Y)
-            if signed_a > 0:
-                pts_xz.reverse()
-
-            tris = triangulate_polygon_xz(pts_xz)
-            if not tris:
-                continue
-
-            cx = sum(p[0] for p in pts_xz) / len(pts_xz)
-            cz = sum(p[1] for p in pts_xz) / len(pts_xz)
-
-            gnd_y = _ground_at_lonlat(dem, ground_arr, lon_c, lat_c)
-            height_m, h_src = _infer_building_height(props, osm_id, lon_c, lat_c, area_m2, dem, ground_arr)
-            # Independently documented height measurements can supplement OSM.
-            if ov and ov.get("heightSource") and isinstance(ov.get("heightM"), (int, float)):
-                documented_height = ov["heightM"]
-                if math.isfinite(documented_height) and documented_height > 0:
-                    height_m, h_src = float(documented_height), "reference"
-            # Large civic arenas / train stations without explicit OSM height tag get realistic span height
-            if h_src == "typology" and any(k in bname for k in ("体育馆", "游泳馆", "杭州南", "博物馆", "万象汇", "印象城", "宝龙")):
-                height_m = max(height_m, 26.0 if area_m2 > 6000 else 20.0)
-            if regional_context and h_src == "typology":
-                estimated = calibrated_height(props, area_m2, height_m, _det_hash01(osm_id), city_context)
-                if estimated != height_m:
-                    context_stats["calibratedTypologyHeights"] = context_stats.get("calibratedTypologyHeights", 0) + 1
-                height_m = estimated
-            src_counts[h_src] = src_counts.get(h_src, 0) + 1
-            max_h = max(max_h, height_m)
-
-            r = _det_hash01(osm_id + f":{len(pts_xz)}")
-            lc_class = lc.sample_nearest(lon_c, lat_c, 50) if lc is not None else 50
-            cbd_boxes = (region_cfg or {}).get("cbdBoxes") or [[120.200, 30.220, 120.258, 30.245]]
-            scenic_boxes = (region_cfg or {}).get("scenicBoxes") or [[120.200, 30.130, 120.246, 30.168]]
-            in_cbd_core = any(bx[0] <= lon_c <= bx[2] and bx[1] <= lat_c <= bx[3] for bx in cbd_boxes)
-            in_xianghu_scenic = any(bx[0] <= lon_c <= bx[2] and bx[1] <= lat_c <= bx[3] for bx in scenic_boxes)
-
-            # Check scouted reference override (`building/references/style-overrides.json`) + satellite landcover cues!
-            if ov and ov.get("profile") == "oriental-pearl":
-                x, z = enu.to_xz(lon_c, lat_c)
-                _broadcast_tower(low_mb, low_mb, None, x, gnd_y, z)
-                count_low += 1
-                if not low_only:
-                    _broadcast_tower(mid_roof_conc, mid_broadcast_glass, mid_crown_led, x, gnd_y, z)
-                    count_mid += 1
-                archetype_stats[ov["archetype"]] = archetype_stats.get(ov["archetype"], 0) + 1
-                continue
-            if ov and ov.get("facadeMaterial") in facade_lookup:
-                archetype = ov.get("archetype", "modern_curtain_tower")
-                f_mb, u_m, v_m = facade_lookup[ov["facadeMaterial"]]
-                # Diversify within residential & CBD overrides so neighboring towers aren't identical clones!
-                if not ov.get("reference") and archetype == "residential_balcony_tower":
-                    if r < 0.52:
-                        f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
-                    elif r < 0.80:
-                        f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
-                    else:
-                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
-                elif not ov.get("reference") and archetype == "modern_curtain_tower":
-                    if r < 0.34:
-                        f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
-                    elif r < 0.62:
-                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
-                    elif r < 0.67:
-                        f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
-                    else:
-                        f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
-            else:
-                # Spatial + Satellite WorldCover + Height/Area Typology Classification
-                if (in_xianghu_scenic or lc_class in (10, 80)) and height_m <= 15.5 and area_m2 <= 950:
-                    archetype = "jiangnan_heritage"
-                    f_mb, u_m, v_m = mid_jiangnan, 10.0, 7.2
-                elif area_m2 >= 2600 and height_m <= 18.5 and not in_cbd_core:
-                    archetype = "industrial_depot"
-                    f_mb, u_m, v_m = mid_ind_metal, 20.0, 10.0
-                elif height_m >= 72.0 or (in_cbd_core and height_m >= 44.0):
-                    archetype = "financial_gold_tower" if (0.52 <= r < 0.76) else ("tech_headquarters" if r >= 0.76 else "modern_curtain_tower")
-                    if r < 0.28:
-                        f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
-                    elif r < 0.52:
-                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
-                    elif r < 0.76:
-                        f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
-                    else:
-                        f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
-                elif height_m >= 30.0:
-                    archetype = "residential_balcony_tower" if r >= 0.35 else "modern_curtain_tower"
-                    if r < 0.20:
-                        f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
-                    elif r < 0.35:
-                        f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
-                    elif r < 0.66:
-                        f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
-                    elif r < 0.85:
-                        f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
-                    else:
-                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
-                else:
-                    if r < 0.18:
-                        archetype = "academic_campus"
-                        f_mb, u_m, v_m = mid_brick_acad, 16.0, 14.4
-                    elif r < 0.46:
-                        archetype = "modern_curtain_tower"
-                        f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
-                    elif r < 0.74:
-                        archetype = "residential_balcony_tower"
-                        f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
-                    else:
-                        archetype = "jiangnan_heritage" if height_m <= 12.5 else "residential_balcony_tower"
-                        f_mb, u_m, v_m = (mid_jiangnan, 10.0, 7.2) if height_m <= 12.5 else (mid_res_modern, 16.0, 12.8)
-
-            # Satellite-coherent LOD1 vertex colors matching the assigned archetype
-            if archetype == "financial_gold_tower":
-                f_col, r_col = (0.72, 0.60, 0.42), (0.46, 0.39, 0.28)
-            elif archetype == "tech_headquarters":
-                f_col, r_col = (0.28, 0.33, 0.40), (0.22, 0.25, 0.30)
-            elif archetype == "academic_campus":
-                f_col, r_col = (0.64, 0.39, 0.33), (0.44, 0.36, 0.34)
-            elif archetype == "industrial_depot":
-                f_col, r_col = (0.58, 0.64, 0.70), (0.62, 0.67, 0.73)
-            elif archetype == "jiangnan_heritage":
-                f_col, r_col = (0.86, 0.85, 0.82), (0.22, 0.25, 0.30)
-            elif archetype == "civic_arena_hub":
-                f_col, r_col = (0.66, 0.76, 0.84), (0.86, 0.89, 0.92)
-            else:
-                f_col, r_col = _building_palette(btype, height_m, r)
-
-            highrise_profile = (ov or {}).get("highRiseRefinement")
-            if highrise_profile and highrise_profile["kind"].startswith("residential"):
-                f_col = tuple(highrise_profile.get("wallTint", (.82, .77, .70)))
-
-            y0 = gnd_y - 2.6  # Ground skirt clamping prevents hillside floating
-            if dem.has_sample_bounds:
-                # Extend the foundation to the lowest ground along the footprint.
-                y0 = min(y0, min(_ground_at_lonlat(dem, ground_arr, float(c[0]), float(c[1]))
-                                 for c in outer) - 2.6)
-            y1 = gnd_y + height_m
-
-            # Always include in LOD1 massing (for wide-area flight sim)
-            roof_plan = None
-            if regional_context:
-                f_col, r_col, colour_source = context_colours(props, area_m2, height_m, r, ov, city_context)
-                context_stats[colour_source] = context_stats.get(colour_source, 0) + 1
-                roof_plan = tagged_roof_plan(props, pts_xz, height_m)
-                if roof_plan is None and props.get("roof:shape") and props["roof:shape"] != "flat":
-                    context_stats["taggedRoofSimplified"] = context_stats.get("taggedRoofSimplified", 0) + 1
-            eave = y1 - roof_plan["riseM"] if roof_plan else y1
-            _extrude_prism(low_mb, low_mb, pts_xz, tris, y0, eave, f_col, r_col, u_meters=12.0, v_meters=12.0)
-            if roof_plan:
-                add_tagged_roof(low_mb, roof_plan, eave, y1, f_col, r_col)
-                key = "taggedRoofBuilt:" + roof_plan["sourceKind"]
-                context_stats[key] = context_stats.get(key, 0) + 1
+        # Check scouted reference override (`building/references/style-overrides.json`) + satellite landcover cues!
+        if ov and ov.get("profile") == "oriental-pearl":
+            x, z = enu.to_xz(lon_c, lat_c)
+            _broadcast_tower(low_mb, low_mb, None, x, gnd_y, z)
             count_low += 1
-            if low_only:
-                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
-                continue
-
-            # Check LoD3 landmark cutout for LOD2 (`mid.glb`): match explicit OSM ID, centroid, OR any polygon vertex inside cutout radius!
-            is_cutout = (
-                osm_id in replaced_ids
-                or raw_id in replaced_ids
-                or any(
-                    math.hypot(cx - lx, cz - lz) <= lr
-                    or any(math.hypot(px - lx, pz - lz) <= lr * 0.92 for (px, pz) in pts_xz)
-                    for (lx, lz, lr) in cutout_circles
-                )
-            )
             if is_cutout:
                 cutout_skipped += 1
-                continue
-
-            if highrise_profile and highrise_builders is not None and height_m > 100:
-                add_tower(highrise_builders, pts_xz, tris, gnd_y, y0, height_m,
-                          {**highrise_profile, "contextDetail": context_refined_only})
-                refined_highrises.append(osm_id)
-                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+            elif not low_only:
+                _broadcast_tower(mid_roof_conc, mid_broadcast_glass, mid_crown_led, x, gnd_y, z)
                 count_mid += 1
-                continue
-
-            if context_refined_only:
-                _extrude_prism(context_mb, context_mb, pts_xz, tris, y0, y1, f_col, r_col,
-                               u_meters=12.0, v_meters=12.0)
-                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
-                count_mid += 1
-                continue
-
-            if h_src in ("osm", "reference") and height_m > 100.0:
-                unmodeled_over_100m += 1
-
-            archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
-
-            if (sf_builders is not None and ov and ov.get("profile") == "sf-victorian"
-                    and ov.get("reference") and add_sf_building(sf_builders, pts_xz, gnd_y, y0, y1, ov)):
-                count_mid += 1
-                continue
-
-            # Build the roof and podium for the selected LoD2 archetype.
-            min_x = min(p[0] for p in pts_xz)
-            max_x = max(p[0] for p in pts_xz)
-            min_z = min(p[1] for p in pts_xz)
-            max_z = max(p[1] for p in pts_xz)
-            fill_ratio = area_m2 / max(1.0, (max_x - min_x) * (max_z - min_z))
-            is_compact = fill_ratio >= 0.50
-
-            if h_src == "reference" and height_m <= 1.0:
-                # A documented low platform or attached outbuilding must not
-                # gain an invented parapet, dome or roof taller than its body.
-                _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
-            elif archetype == "civic_arena_hub" and area_m2 >= 900 and not (ov and ov.get("roofShape") == "flat"):
-                # 1. Major Arena / Museum / High-Speed Rail Hub ("化蝶" etc.): full-perimeter glazed concourse + flush PTFE roof fascia + LED crown!
-                _extrude_prism(f_mb, mid_roof_shell, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
-                if len(pts_xz) <= 48:
-                    canopy_outer = _scale_ring(pts_xz, 1.015 if not is_compact else 1.03)
-                    _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_outer, tris, y1 - 0.8, y1 + 2.6, u_meters=8.0, v_meters=8.0)
-                    _extrude_prism(mid_crown_led, mid_roof_shell, pts_xz, tris, y1 + 2.4, y1 + 3.1, u_meters=8.0, v_meters=2.0)
-                    if is_compact and len(pts_xz) <= 22:
-                        canopy_dome = _scale_ring(pts_xz, 0.68)
-                        _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_dome, tris, y1 + 2.4, y1 + 5.6, u_meters=8.0, v_meters=8.0)
-            elif archetype == "industrial_depot":
-                # 2. Smart Manufacturing / Metro Depot: corrugated metal hall + standing-seam silver pitched roof!
-                _extrude_prism(mid_ind_metal, mid_roof_metal, pts_xz, tris, y0, y1, u_meters=20.0, v_meters=10.0)
-                if len(pts_xz) <= 14:
-                    _add_hip_roof(mid_roof_metal, pts_xz, y1, ridge_h=min(3.2, max(1.4, math.sqrt(area_m2) * 0.04)), roof_col=(1.0, 1.0, 1.0))
-            elif archetype == "jiangnan_heritage" and len(pts_xz) <= 14:
-                # 3. Jiangnan Whitewashed-Wall & Dark Clay-Tile Pitched Roof ('粉墙黛瓦') with overhanging eaves!
-                _extrude_prism(mid_jiangnan, mid_roof_tile, pts_xz, tris, y0, y1, u_meters=10.0, v_meters=7.2)
-                eave_pts = _scale_ring(pts_xz, 1.06)
-                _add_hip_roof(mid_roof_tile, eave_pts, y1 - 0.15, ridge_h=min(3.6, max(1.9, height_m * 0.24)), roof_col=(1.0, 1.0, 1.0))
-            elif archetype == "commercial_mall" and area_m2 >= 600 and len(pts_xz) <= 20:
-                # 4. Urban Shopping Mall: 2-story retail storefront arcade + stone/curtain upper levels + skylight atrium!
-                pod_y = min(y1 - 2.0, gnd_y + 9.8)
-                if pod_y > gnd_y + 4.0:
-                    _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, pod_y, u_meters=16.0, v_meters=5.2)
-                    upper_pts = _scale_ring(pts_xz, 0.94)
-                    _extrude_prism(f_mb, mid_roof_conc, upper_pts, tris, pod_y - 0.2, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc)
+            archetype_stats[ov["archetype"]] = archetype_stats.get(ov["archetype"], 0) + 1
+            continue
+        if ov and ov.get("facadeMaterial") in facade_lookup:
+            archetype = ov.get("archetype", "modern_curtain_tower")
+            f_mb, u_m, v_m = facade_lookup[ov["facadeMaterial"]]
+            # Diversify within residential & CBD overrides so neighboring towers aren't identical clones!
+            if not ov.get("reference") and archetype == "residential_balcony_tower":
+                if r < 0.52:
+                    f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
+                elif r < 0.80:
+                    f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
                 else:
-                    _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=16.0, v_meters=5.2, add_parapet_m=1.0, parapet_mb=mid_roof_conc)
-                skylight_pts = _scale_ring(pts_xz, 0.48)
-                _extrude_prism(mid_roof_shell, mid_roof_shell, skylight_pts, tris, y1 - 0.1, y1 + 3.2, u_meters=8.0, v_meters=8.0)
-            elif height_m >= 82.0 and len(pts_xz) <= 18 and area_m2 >= 240.0:
-                # 5. Super-Tall & Landmark CBD Skyscraper: retail podium + main shaft + silver refuge band + setback crown + glowing night LED halo!
-                y_pod = gnd_y + 10.2
-                _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
-                shaft_pts = _scale_ring(pts_xz, 0.87)
-                y_mid_band = gnd_y + height_m * 0.62
-                _extrude_prism(f_mb, mid_roof_conc, shaft_pts, tris, y_pod - 0.3, y_mid_band, u_meters=u_m, v_meters=v_m)
-                # Horizontal metallic refuge floor belt
-                belt_pts = _scale_ring(pts_xz, 0.885)
-                _extrude_prism(mid_roof_metal, mid_roof_metal, belt_pts, tris, y_mid_band - 0.2, y_mid_band + 2.2, u_meters=4.0, v_meters=4.0)
-                # Upper tapered tier (varied crown style by deterministic hash r)
-                upper_scale = 0.78 if r < 0.5 else 0.84
-                upper_pts = _scale_ring(pts_xz, upper_scale)
-                _extrude_prism(
-                    f_mb, mid_roof_conc, upper_pts, tris, y_mid_band + 2.0, y1,
-                    u_meters=u_m, v_meters=v_m, add_parapet_m=1.4, parapet_mb=mid_roof_metal,
-                )
-                # Illuminated nighttime skyline crown band + penthouse spire block
-                led_pts = _scale_ring(pts_xz, upper_scale * 1.012)
-                _extrude_prism(mid_crown_led, mid_roof_metal, led_pts, tris, y1 + 0.2, y1 + 1.5, u_meters=6.0, v_meters=2.0)
-                spire_pts = _scale_ring(pts_xz, 0.42)
-                _extrude_prism(f_mb, mid_roof_metal, spire_pts, tris, y1 + 0.1, y1 + min(8.5, height_m * 0.065), u_meters=u_m, v_meters=v_m)
-            elif height_m >= 26.0 and len(pts_xz) <= 16 and area_m2 >= 200.0:
-                # 6. Mid/High-Rise Residential Balcony Tower or Office Block: ground lobby/retail + articulated shaft + parapet + elevator bulkhead!
-                podium_h = 8.8 if archetype not in ("residential_balcony_tower", "academic_campus") else 4.8
-                y_pod = gnd_y + podium_h
-                base_mb = mid_retail_podium if archetype != "academic_campus" else mid_office_stone
-                _extrude_prism(base_mb, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
-
-                shaft_scale = 0.90 if archetype != "residential_balcony_tower" else 0.96
-                tower_pts = _scale_ring(pts_xz, shaft_scale)
-                _extrude_prism(
-                    f_mb, mid_roof_conc, tower_pts, tris, y_pod - 0.25, y1,
-                    u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc,
-                )
-                crown_pts = _scale_ring(pts_xz, 0.38 if archetype == "residential_balcony_tower" else 0.48)
-                _extrude_prism(mid_roof_conc, mid_roof_conc, crown_pts, tris, y1 - 0.1, y1 + min(4.2, height_m * 0.065), u_meters=6.0, v_meters=6.0)
-            elif archetype == "academic_campus" and len(pts_xz) <= 16:
-                # 7. Academic / Hospital Courtyard Building: terracotta brick + stone cornice rim
-                _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=0.95, parapet_mb=mid_office_stone)
+                    f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
+            elif not ov.get("reference") and archetype == "modern_curtain_tower":
+                if r < 0.34:
+                    f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
+                elif r < 0.62:
+                    f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                elif r < 0.67:
+                    f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
+                else:
+                    f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
+        else:
+            # Spatial + Satellite WorldCover + Height/Area Typology Classification
+            if (in_xianghu_scenic or lc_class in (10, 80)) and height_m <= 15.5 and area_m2 <= 950:
+                archetype = "jiangnan_heritage"
+                f_mb, u_m, v_m = mid_jiangnan, 10.0, 7.2
+            elif area_m2 >= 2600 and height_m <= 18.5 and not in_cbd_core:
+                archetype = "industrial_depot"
+                f_mb, u_m, v_m = mid_ind_metal, 20.0, 10.0
+            elif height_m >= 72.0 or (in_cbd_core and height_m >= 44.0):
+                archetype = "financial_gold_tower" if (0.52 <= r < 0.76) else ("tech_headquarters" if r >= 0.76 else "modern_curtain_tower")
+                if r < 0.28:
+                    f_mb, u_m, v_m = mid_glass_sky, 12.0, 16.0
+                elif r < 0.52:
+                    f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                elif r < 0.76:
+                    f_mb, u_m, v_m = mid_glass_gold, 12.0, 16.0
+                else:
+                    f_mb, u_m, v_m = mid_glass_charcoal, 14.0, 16.0
+            elif height_m >= 30.0:
+                archetype = "residential_balcony_tower" if r >= 0.35 else "modern_curtain_tower"
+                if r < 0.20:
+                    f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
+                elif r < 0.35:
+                    f_mb, u_m, v_m = mid_glass_teal, 12.0, 16.0
+                elif r < 0.66:
+                    f_mb, u_m, v_m = mid_res_balcony, 15.0, 12.8
+                elif r < 0.85:
+                    f_mb, u_m, v_m = mid_res_modern, 16.0, 12.8
+                else:
+                    f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
             else:
-                _extrude_prism(
-                    f_mb, mid_roof_conc, pts_xz, tris, y0, y1,
-                    u_meters=u_m, v_meters=v_m, add_parapet_m=0.85, parapet_mb=mid_roof_conc,
-                )
+                if r < 0.18:
+                    archetype = "academic_campus"
+                    f_mb, u_m, v_m = mid_brick_acad, 16.0, 14.4
+                elif r < 0.46:
+                    archetype = "modern_curtain_tower"
+                    f_mb, u_m, v_m = mid_office_stone, 16.0, 16.0
+                elif r < 0.74:
+                    archetype = "residential_balcony_tower"
+                    f_mb, u_m, v_m = mid_res_warm, 16.0, 12.8
+                else:
+                    archetype = "jiangnan_heritage" if height_m <= 12.5 else "residential_balcony_tower"
+                    f_mb, u_m, v_m = (mid_jiangnan, 10.0, 7.2) if height_m <= 12.5 else (mid_res_modern, 16.0, 12.8)
 
+        # Satellite-coherent LOD1 vertex colors matching the assigned archetype
+        if archetype == "financial_gold_tower":
+            f_col, r_col = (0.72, 0.60, 0.42), (0.46, 0.39, 0.28)
+        elif archetype == "tech_headquarters":
+            f_col, r_col = (0.28, 0.33, 0.40), (0.22, 0.25, 0.30)
+        elif archetype == "academic_campus":
+            f_col, r_col = (0.64, 0.39, 0.33), (0.44, 0.36, 0.34)
+        elif archetype == "industrial_depot":
+            f_col, r_col = (0.58, 0.64, 0.70), (0.62, 0.67, 0.73)
+        elif archetype == "jiangnan_heritage":
+            f_col, r_col = (0.86, 0.85, 0.82), (0.22, 0.25, 0.30)
+        elif archetype == "civic_arena_hub":
+            f_col, r_col = (0.66, 0.76, 0.84), (0.86, 0.89, 0.92)
+        else:
+            f_col, r_col = _building_palette(btype, height_m, r)
+
+        highrise_profile = (ov or {}).get("highRiseRefinement")
+        if highrise_profile and highrise_profile["kind"].startswith("residential"):
+            f_col = tuple(highrise_profile.get("wallTint", (.82, .77, .70)))
+
+        y0 = gnd_y - 2.6  # Ground skirt clamping prevents hillside floating
+        if dem.has_sample_bounds:
+            # Extend the foundation to the lowest ground along the footprint.
+            y0 = min(y0, min(_ground_at_lonlat(dem, ground_arr, float(c[0]), float(c[1]))
+                             for c in outer) - 2.6)
+        y1 = gnd_y + height_m
+        if ov and ov.get("openShelter") and btype in ("roof", "carport") and height_m > 1.:
+            clearances = []
+            if ov.get("clearanceRoads"):
+                from shapely.geometry import LineString
+                for road in ov["clearanceRoads"]:
+                    center = LineString([enu.to_xz(*p) for p in road["coordinates"]])
+                    clearances.append((center, road["deckM"], road["heightM"], road["widthM"] / 2 + .3))
+            _shelter(low_mb, pts_xz, tris, y0, y1, r_col, clearances)
+            count_low += 1
+            if is_cutout:
+                cutout_skipped += 1
+            elif not low_only:
+                _shelter(mid_roof_metal, pts_xz, tris, y0, y1, clearances=clearances)
+                count_mid += 1
+                archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+            continue
+        if ov and ov.get("supportFootprint"):
+            support = ov["supportFootprint"]
+            # Height is measured from original grade. Only the facade starts
+            # at the support plane. Keep a small buried joint for mesh seams.
+            y0 = (_ground_at_lonlat(dem, ground_arr, support["lon"], support["lat"])
+                  + support["heightM"] - .18)
+            if y0 >= y1:
+                raise ValueError(f"Support above the roof of {osm_id}")
+            height_m = y1 - y0
+            gnd_y = y0
+        # A mapped upper structure may sit on a separately modelled
+        # podium. Only opt in when its base has actually been verified.
+        shaft_base = 0.0
+        if highrise_profile and highrise_profile.get("separatePodiumId"):
+            shaft_base = _parse_height({"height": props.get("min_height")}) or 0.0
+            if not 0 < shaft_base < height_m:
+                raise ValueError(f"Invalid podium elevation for {osm_id}")
+            y0 = gnd_y + shaft_base
+
+        # Always include in LOD1 massing (for wide-area flight sim)
+        roof_plan = None
+        if regional_context:
+            f_col, r_col, colour_source = context_colours(props, area_m2, height_m, r, ov, city_context)
+            context_stats[colour_source] = context_stats.get(colour_source, 0) + 1
+            roof_plan = tagged_roof_plan(props, pts_xz, height_m)
+            if roof_plan is None and props.get("roof:shape") and props["roof:shape"] != "flat":
+                context_stats["taggedRoofSimplified"] = context_stats.get("taggedRoofSimplified", 0) + 1
+        eave = y1 - roof_plan["riseM"] if roof_plan else y1
+        _extrude_prism(low_mb, low_mb, pts_xz, tris, y0, eave, f_col, r_col, u_meters=12.0, v_meters=12.0)
+        if roof_plan:
+            add_tagged_roof(low_mb, roof_plan, eave, y1, f_col, r_col)
+            key = "taggedRoofBuilt:" + roof_plan["sourceKind"]
+            context_stats[key] = context_stats.get(key, 0) + 1
+        count_low += 1
+        if low_only:
+            archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+            continue
+
+        # LoD1 retains the source massing for every independently owned footprint.
+        if is_cutout:
+            cutout_skipped += 1
+            continue
+
+        if highrise_profile and highrise_builders is not None and height_m > 100:
+            skirt = y0 - float(highrise_profile.get("supportDepthM", 0.0)) if shaft_base else y0
+            add_tower(highrise_builders, pts_xz, tris, gnd_y + shaft_base, skirt,
+                      height_m - shaft_base, {**highrise_profile, "contextDetail": context_refined_only})
+            refined_highrises.append(osm_id)
+            archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
             count_mid += 1
+            continue
+
+        if context_refined_only:
+            _extrude_prism(context_mb, context_mb, pts_xz, tris, y0, y1, f_col, r_col,
+                           u_meters=12.0, v_meters=12.0)
+            archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+            count_mid += 1
+            continue
+
+        if h_src in ("osm", "reference") and height_m > 100.0:
+            unmodeled_over_100m += 1
+
+        archetype_stats[archetype] = archetype_stats.get(archetype, 0) + 1
+
+        if (sf_builders is not None and ov and ov.get("profile") == "sf-victorian"
+                and ov.get("reference") and add_sf_building(sf_builders, pts_xz, gnd_y, y0, y1, ov)):
+            count_mid += 1
+            continue
+
+        # Build the roof and podium for the selected LoD2 archetype.
+        min_x = min(p[0] for p in pts_xz)
+        max_x = max(p[0] for p in pts_xz)
+        min_z = min(p[1] for p in pts_xz)
+        max_z = max(p[1] for p in pts_xz)
+        fill_ratio = area_m2 / max(1.0, (max_x - min_x) * (max_z - min_z))
+        is_compact = fill_ratio >= 0.50
+
+        if ov and ov.get("simpleSlab"):
+            _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
+        elif h_src == "reference" and height_m <= 1.0:
+            # A documented low platform or attached outbuilding must not
+            # gain an invented parapet, dome or roof taller than its body.
+            _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
+        elif archetype == "civic_arena_hub" and area_m2 >= 900 and not (ov and ov.get("roofShape") == "flat"):
+            # 1. Major Arena / Museum / High-Speed Rail Hub ("化蝶" etc.): full-perimeter glazed concourse + flush PTFE roof fascia + LED crown!
+            _extrude_prism(f_mb, mid_roof_shell, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m)
+            if len(pts_xz) <= 48:
+                canopy_outer = _scale_ring(pts_xz, 1.015 if not is_compact else 1.03)
+                _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_outer, tris, y1 - 0.8, y1 + 2.6, u_meters=8.0, v_meters=8.0)
+                _extrude_prism(mid_crown_led, mid_roof_shell, pts_xz, tris, y1 + 2.4, y1 + 3.1, u_meters=8.0, v_meters=2.0)
+                if is_compact and len(pts_xz) <= 22:
+                    canopy_dome = _scale_ring(pts_xz, 0.68)
+                    _extrude_prism(mid_roof_shell, mid_roof_shell, canopy_dome, tris, y1 + 2.4, y1 + 5.6, u_meters=8.0, v_meters=8.0)
+        elif archetype == "industrial_depot":
+            # 2. Smart Manufacturing / Metro Depot: corrugated metal hall + standing-seam silver pitched roof!
+            _extrude_prism(mid_ind_metal, mid_roof_metal, pts_xz, tris, y0, y1, u_meters=20.0, v_meters=10.0)
+            if len(pts_xz) <= 14:
+                _add_hip_roof(mid_roof_metal, pts_xz, y1, ridge_h=min(3.2, max(1.4, math.sqrt(area_m2) * 0.04)), roof_col=(1.0, 1.0, 1.0))
+        elif archetype == "jiangnan_heritage" and len(pts_xz) <= 14:
+            # 3. Jiangnan Whitewashed-Wall & Dark Clay-Tile Pitched Roof ('粉墙黛瓦') with overhanging eaves!
+            _extrude_prism(mid_jiangnan, mid_roof_tile, pts_xz, tris, y0, y1, u_meters=10.0, v_meters=7.2)
+            eave_pts = _scale_ring(pts_xz, 1.06)
+            _add_hip_roof(mid_roof_tile, eave_pts, y1 - 0.15, ridge_h=min(3.6, max(1.9, height_m * 0.24)), roof_col=(1.0, 1.0, 1.0))
+        elif archetype == "commercial_mall" and area_m2 >= 600 and len(pts_xz) <= 20:
+            # 4. Urban Shopping Mall: 2-story retail storefront arcade + stone/curtain upper levels + skylight atrium!
+            pod_y = min(y1 - 2.0, gnd_y + 9.8)
+            if pod_y > gnd_y + 4.0:
+                _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, pod_y, u_meters=16.0, v_meters=5.2)
+                upper_pts = _scale_ring(pts_xz, 0.94)
+                _extrude_prism(f_mb, mid_roof_conc, upper_pts, tris, pod_y - 0.2, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc)
+            else:
+                _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=16.0, v_meters=5.2, add_parapet_m=1.0, parapet_mb=mid_roof_conc)
+            skylight_pts = _scale_ring(pts_xz, 0.48)
+            _extrude_prism(mid_roof_shell, mid_roof_shell, skylight_pts, tris, y1 - 0.1, y1 + 3.2, u_meters=8.0, v_meters=8.0)
+        elif height_m >= 82.0 and len(pts_xz) <= 18 and area_m2 >= 240.0:
+            # 5. Super-Tall & Landmark CBD Skyscraper: retail podium + main shaft + silver refuge band + setback crown + glowing night LED halo!
+            y_pod = gnd_y + 10.2
+            _extrude_prism(mid_retail_podium, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
+            shaft_pts = _scale_ring(pts_xz, 0.87)
+            y_mid_band = gnd_y + height_m * 0.62
+            _extrude_prism(f_mb, mid_roof_conc, shaft_pts, tris, y_pod - 0.3, y_mid_band, u_meters=u_m, v_meters=v_m)
+            # Horizontal metallic refuge floor belt
+            belt_pts = _scale_ring(pts_xz, 0.885)
+            _extrude_prism(mid_roof_metal, mid_roof_metal, belt_pts, tris, y_mid_band - 0.2, y_mid_band + 2.2, u_meters=4.0, v_meters=4.0)
+            # Upper tapered tier (varied crown style by deterministic hash r)
+            upper_scale = 0.78 if r < 0.5 else 0.84
+            upper_pts = _scale_ring(pts_xz, upper_scale)
+            _extrude_prism(
+                f_mb, mid_roof_conc, upper_pts, tris, y_mid_band + 2.0, y1,
+                u_meters=u_m, v_meters=v_m, add_parapet_m=1.4, parapet_mb=mid_roof_metal,
+            )
+            # Illuminated nighttime skyline crown band + penthouse spire block
+            led_pts = _scale_ring(pts_xz, upper_scale * 1.012)
+            _extrude_prism(mid_crown_led, mid_roof_metal, led_pts, tris, y1 + 0.2, y1 + 1.5, u_meters=6.0, v_meters=2.0)
+            spire_pts = _scale_ring(pts_xz, 0.42)
+            _extrude_prism(f_mb, mid_roof_metal, spire_pts, tris, y1 + 0.1, y1 + min(8.5, height_m * 0.065), u_meters=u_m, v_meters=v_m)
+        elif height_m >= 26.0 and len(pts_xz) <= 16 and area_m2 >= 200.0:
+            # 6. Mid/High-Rise Residential Balcony Tower or Office Block: ground lobby/retail + articulated shaft + parapet + elevator bulkhead!
+            podium_h = 8.8 if archetype not in ("residential_balcony_tower", "academic_campus") else 4.8
+            y_pod = gnd_y + podium_h
+            base_mb = mid_retail_podium if archetype != "academic_campus" else mid_office_stone
+            _extrude_prism(base_mb, mid_roof_conc, pts_xz, tris, y0, y_pod, u_meters=16.0, v_meters=5.2)
+
+            shaft_scale = 0.90 if archetype != "residential_balcony_tower" else 0.96
+            tower_pts = _scale_ring(pts_xz, shaft_scale)
+            _extrude_prism(
+                f_mb, mid_roof_conc, tower_pts, tris, y_pod - 0.25, y1,
+                u_meters=u_m, v_meters=v_m, add_parapet_m=1.1, parapet_mb=mid_roof_conc,
+            )
+            crown_pts = _scale_ring(pts_xz, 0.38 if archetype == "residential_balcony_tower" else 0.48)
+            _extrude_prism(mid_roof_conc, mid_roof_conc, crown_pts, tris, y1 - 0.1, y1 + min(4.2, height_m * 0.065), u_meters=6.0, v_meters=6.0)
+        elif archetype == "academic_campus" and len(pts_xz) <= 16:
+            # 7. Academic / Hospital Courtyard Building: terracotta brick + stone cornice rim
+            _extrude_prism(f_mb, mid_roof_conc, pts_xz, tris, y0, y1, u_meters=u_m, v_meters=v_m, add_parapet_m=0.95, parapet_mb=mid_office_stone)
+        else:
+            _extrude_prism(
+                f_mb, mid_roof_conc, pts_xz, tris, y0, y1,
+                u_meters=u_m, v_meters=v_m, add_parapet_m=0.85, parapet_mb=mid_roof_conc,
+            )
+
+        count_mid += 1
 
     low_stats = write_glb(low_path, [low_mb], scene_name="BuildingsLow",
                           compact_vertex_colors=city_context == "san-francisco") if low_path is not None else {}
@@ -1821,6 +1730,7 @@ def build_buildings_lods(
     summary = {
         "buildingsLow": count_low,
         "buildingsMid": count_mid,
+        "duplicateFootprints": footprints.duplicates,
         "landmarkCutouts": cutout_skipped,
         "unmodeledOver100mCount": unmodeled_over_100m,
         "heightSources": src_counts,
@@ -1844,6 +1754,7 @@ def build_ambient_paths_json(
     river_path: Optional[list] = None,
     region_cfg: Optional[dict] = None,
     water_elev_arr: Optional[np.ndarray] = None,
+    mapped_river_path: Optional[list] = None,
 ) -> None:
     """Export traffic splines, tree instances and the local shipping channel."""
     w, s, e, n = bounds
@@ -1951,29 +1862,9 @@ def build_ambient_paths_json(
             ]
             traffic_roads.insert(0, {"hw": "bridge", "len": round(hs * 2.0, 1), "pts": bridge_pts})
 
-        # Navigation / pleasure-boat cruise channel following local hydraulic water stage
-        cfg_cruise = (region_cfg or {}).get("riverCruise")
-        if cfg_cruise:
-            river_cruise_pts = []
-            for lon_r, lat_r in cfg_cruise:
-                rx, rz = enu.to_xz(float(lon_r), float(lat_r))
-                wy_r = _ground_at_lonlat(dem, water_elev_arr, float(lon_r), float(lat_r)) if water_elev_arr is not None else 4.15
-                river_cruise_pts.append([round(rx, 1), round(wy_r, 2), round(rz, 1)])
-        else:
-            for lat_p in np.linspace(30.224, 30.242, 36):
-                lon_bank = 120.2140 + (lat_p - 30.2340) * 0.675 + 0.0086
-                gy = _ground_at_lonlat(dem, ground_arr, min(e - 0.001, lon_bank), min(n - 0.001, lat_p))
-                wy_b = _ground_at_lonlat(dem, water_elev_arr, min(e - 0.001, lon_bank), min(n - 0.001, lat_p)) if water_elev_arr is not None else 4.15
-                if gy >= wy_b + 0.55:
-                    tx, tz = enu.to_xz(lon_bank, lat_p)
-                    tree_spots.append([round(tx, 1), round(gy, 2), round(tz, 1), 1.15])
-            river_cruise_pts = []
-            for lat_r in np.linspace(30.205, 30.272, 34):
-                lon_r = 120.2140 + (lat_r - 30.2340) * 0.675 + 0.0018 * math.sin((lat_r - 30.220) * 48.0)
-                rx, rz = enu.to_xz(lon_r, lat_r)
-                wy_r = _ground_at_lonlat(dem, water_elev_arr, lon_r, lat_r) if water_elev_arr is not None else 4.15
-                river_cruise_pts.append([round(rx, 1), round(wy_r, 2), round(rz, 1)])
-
+        # This routing is independent of the traffic selection code above.
+        # Missing mapped passages must not create an arbitrary diagonal.
+        river_cruise_pts = mapped_river_path or []
     else:
         river_cruise_pts = river_path
 
@@ -1984,6 +1875,8 @@ def build_ambient_paths_json(
     }
     if river_path is not None:
         payload["maxShipOffsetM"] = (region_cfg or {}).get("maxShipOffsetM", 48)
+    elif mapped_river_path is not None:
+        payload["maxShipOffsetM"] = 5
     out_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     print(f"  ✓ ambient-paths.json roads={len(payload['roads'])}, trees={len(payload['trees'])}, riverPts={len(river_cruise_pts)}")
 
@@ -2066,21 +1959,16 @@ def main() -> None:
     else:
         water_elev_arr = compute_water_elevation_field(dem, lc)
         ground_arr = compute_bare_ground(dem, lc, water_elev_arr)
-        t_low = build_terrain_glb(region_dir / "terrain/terrain-low.glb", dem, ground_arr, lc, enu, cols=72, rows=66, water_elev_arr=water_elev_arr)
-        t_mid = build_terrain_glb(region_dir / "terrain/terrain-mid.glb", dem, ground_arr, lc, enu, cols=212, rows=196, water_elev_arr=water_elev_arr)
-        if "hangzhou" in region_dir.parts:
-            from build_hangzhou_water import build_water
+        from district_hydrology import build_district
 
-            w_stats = build_water(region_dir / "water/water.glb", water_f + channels_f,
-                                  dem, ground_arr, lc, enu, water_elev_arr)
-        else:
-            w_stats = build_water_glb(
-                region_dir / "water/water.glb", water_f, channels_f, dem, ground_arr, lc, enu, bounds, region_dir / "landmarks/registry.json", water_elev_arr=water_elev_arr
-            )
+        sources = Path(args.dem_json).resolve().parent.parent
+        t_low, t_mid, w_stats = build_district(
+            region_dir, water_f + channels_f, dem, ground_arr, lc, enu, water_elev_arr, sources,
+            configured=config.get("riverCruise", []))
     print(f"  ✓ terrain-low.glb {t_low['triangles']:6d} tris  {t_low['bytes']/1024:7.1f} KB")
     print(f"  ✓ terrain-mid.glb {t_mid['triangles']:6d} tris  {t_mid['bytes']/1024:7.1f} KB")
     r_stats = build_roads_glb(region_dir / "roads/roads.glb", roads_f, dem, ground_arr, enu, bounds, region_cfg=config, water_elev_arr=water_elev_arr)
-    build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, river_path, region_cfg=config, water_elev_arr=water_elev_arr)
+    build_ambient_paths_json(region_dir / "roads/ambient-paths.json", roads_f, dem, ground_arr, enu, bounds, river_path, region_cfg=config, water_elev_arr=water_elev_arr, mapped_river_path=w_stats.get("riverPath"))
     print(f"  ✓ water.glb       {w_stats['triangles']:6d} tris  {w_stats['bytes']/1024:7.1f} KB")
     print(f"  ✓ roads.glb       {r_stats['triangles']:6d} tris  {r_stats['bytes']/1024:7.1f} KB")
 
@@ -2310,6 +2198,11 @@ def main() -> None:
         manifest["buildId"] = "v5-" + digest.hexdigest()[:12]
     if "waterModel" in w_stats:
         manifest["waterModel"] = w_stats["waterModel"]
+        if (sources/"wide-context.npz").is_file():
+            from district_terrain_sources import update_sources
+            update_sources(manifest, dem, sources)
+    if not w_stats["bytes"]:
+        manifest["layers"].pop("water", None)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     total_mb = sum(manifest["stats"]["bytes"].values()) / (1024 * 1024)
     print(f"✓ Built region manifest: {manifest_path} (base layers total {total_mb:.2f} MB)")
