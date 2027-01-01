@@ -203,6 +203,11 @@ export function createModel() {
 
 export async function create(ctx) {
   const { region } = ctx;
+  // Only the boat needs to wait for the initial district's measured water.
+  ctx.onProgress?.({stage:'water'});
+  const water = await region.ensureBaseWater?.(ctx.onProgress,ctx.signal);
+  ctx.signal?.throwIfAborted();
+  if (water === false) throw Error('Water unavailable');
   const points = region.manifest.spawnPoints || {};
   const a = tours[region.id]?.cruise?.a;
   const start = points.cruise || points.rafting || (a && {lon:a[0],lat:a[1],altM:a[2],headingDeg:0});

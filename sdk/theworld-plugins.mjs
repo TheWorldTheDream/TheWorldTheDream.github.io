@@ -44,6 +44,21 @@ export function createPluginHost(context) {
     if (start) { starts.delete(id); start.abort(); }
   }
 
+  // Keep transfer events separate from registry changes. Rebuilding the
+  // toolbar for every HTTP chunk would also steal focus from the user.
+  function track(operation, spec, stop) {
+    const task = {spec, cancel:stop};
+    let closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      operation.signal.removeEventListener('abort',close);
+      hooks.onPluginProgress?.(task,null);
+    }
+    operation.signal.addEventListener('abort',close,{once:true});
+    return {close, update(event) { if (!closed) hooks.onPluginProgress?.(task,event); }};
+  }
+
   async function enable(id, goal) {
     const spec = registry.get(id);
     if (!spec || !available(spec) || spec.kind === 'library' || disposed) return false;
@@ -61,14 +76,22 @@ export function createPluginHost(context) {
       return false;
     }
     const start = new AbortController();
-    const ctx = { ...context, collision, acquireModel:acquire, signal:start.signal, currentFocus: () => active?.focus || context.orbit.target,
+    const progress = track(start,spec,()=>{ if (starts.get(id)===start) { cancel(id); notify(); } });
+    const ctx = { ...context, collision, onProgress:progress.update, acquireModel:url=>acquire(url,progress.update),
+      signal:start.signal, currentFocus: () => active?.focus || context.orbit.target,
       currentHeading: () => active?.heading,
       onAuto: () => notify(), onFault: error => fault(spec, error) };
     starts.set(id, start);
     notify();
     try {
-      const instance = spec.builtin ? await (await spec.load()).create(ctx)
-        : await createWasmPlugin(spec, ctx, acquire, start.signal);
+      let instance;
+      if (spec.builtin) {
+        progress.update({stage:'module'});
+        const mod = await spec.load();
+        start.signal.throwIfAborted();
+        progress.update({stage:'initialize'});
+        instance = await mod.create(ctx);
+      } else instance = await createWasmPlugin(spec, ctx, ctx.acquireModel, start.signal);
       if (disposed || start.signal.aborted) { release(instance); return false; }
       instance.id = id;
       if (isController) {
@@ -91,8 +114,10 @@ export function createPluginHost(context) {
       return true;
     } catch (error) {
       if (!start.signal.aborted) hooks.onPluginError?.(spec, error);
+      start.abort();
       return false;
     } finally {
+      progress.close();
       if (starts.get(id) === start) starts.delete(id);
       notify();
     }
@@ -116,12 +141,14 @@ export function createPluginHost(context) {
     },
     async install(url, kind, signal) {
       signal?.throwIfAborted();
+      if (disposed) return;
       const operation = new AbortController();
       const cancelInstall = () => operation.abort();
       signal?.addEventListener('abort',cancelInstall, {once:true});
       installing.add(operation);
+      const progress = track(operation,null,cancelInstall);
       try {
-        const spec = await resolvePlugin(url, {signal:operation.signal, kind});
+        const spec = await resolvePlugin(url, {signal:operation.signal, kind, onProgress:progress.update});
         operation.signal.throwIfAborted();
         if (disposed) return;
         const existing = registry.get(spec.id);
@@ -134,6 +161,7 @@ export function createPluginHost(context) {
         notify();
         return spec;
       } finally {
+        progress.close();
         signal?.removeEventListener('abort',cancelInstall);
         installing.delete(operation);
       }

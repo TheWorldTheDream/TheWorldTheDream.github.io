@@ -4,6 +4,7 @@ import test from 'node:test';
 import {resolvePlugin, PLUGIN_ABI, pluginUrl, fetchBytes} from '../sdk/theworld-plugin-manifest.mjs';
 import {validateModel, LIMIT} from '../sdk/theworld-plugin-model.mjs';
 import {createModelPool} from '../sdk/theworld-wasm-plugin.mjs';
+import {fileSize,progressRows} from '../assets/plugin-loads.js';
 const root='https://viewer.example.com/game/plugin.json';
 const hangar='https://hangar.example.com/assets/plugin.json';
 const flight='https://travel.example.com/planes/plugin.json';
@@ -97,13 +98,86 @@ test('streamed file limit applies when the server omits Content-Length',async t=
   assert.equal((await fetchBytes(root,4)).byteLength,4);
 });
 
+test('download progress measures the actual stream and does not guess a compressed or missing length',async t=>{
+  let headers;
+  t.mock.method(globalThis,'fetch',async()=>new Response(new ReadableStream({
+    start(c) { c.enqueue(Uint8Array.of(1,2));c.enqueue(Uint8Array.of(3,4));c.close(); }
+  }),{headers}));
+  for (const [h, totals] of [
+    [{'Content-Length':'4'},[null,4,4,4]],
+    [{},[null,null,null]],
+    [{'Content-Length':'2','Content-Encoding':'gzip'},[null,null,null]],
+    [{'Content-Length':'3'},[null,3,3,null]],
+  ]) {
+    headers=h;
+    const events=[];
+    const file=await fetchBytes(root,4,undefined,event=>events.push(event));
+    assert.deepEqual([...new Uint8Array(file)],[1,2,3,4]);
+    assert.deepEqual(events.map(e=>e.total),totals);
+    assert.deepEqual(events.slice(-2).map(e=>e.loaded),[2,4]);
+  }
+  headers={'Content-Length':'5'};
+  await assert.rejects(fetchBytes(root,4),/too large/);
+});
+
+test('model progress follows unique sources and stays independent from WASM compilation',async()=>{
+  const events=new Map();
+  const update=e=>events.set(e.model,e);
+  update({stage:'wasm',loaded:6,total:12});
+  update({model:'one',stage:'model',loaded:100,total:400});
+  update({model:'one',stage:'model',loaded:200,total:400});
+  update({model:'two',stage:'model',loaded:50,total:null});
+  assert.deepEqual(progressRows(events),[{stage:'wasm',loaded:6,total:12},
+    {stage:'model',loaded:250,total:null,count:2,finished:0}]);
+  update({model:'two',stage:'modelReady',loaded:100,total:100});
+  update({stage:'compile'});
+  assert.deepEqual(progressRows(events),[{stage:'compile'},{stage:'model',loaded:300,total:500,count:2,finished:1}]);
+  update({stage:'running'});
+  update({model:'one',stage:'decode',loaded:400,total:400});
+  assert.deepEqual(progressRows(events),[{stage:'decode',loaded:500,total:null,count:2,finished:1}]);
+  assert.equal(fileSize(512),'512 B');
+  assert.equal(fileSize(1536),'1.5 KiB');
+  assert.equal(fileSize(1048576),'1.00 MiB');
+});
+
+test('a concurrent or late model consumer observes the shared download without another GET',async t=>{
+  const data=new Uint8Array(await bytes('examples/flight/trainer.glb'));
+  let body;
+  const fetcher=t.mock.method(globalThis,'fetch',async()=>new Response(new ReadableStream({
+    start(controller) { body=controller; controller.enqueue(data.slice(0,1024)); },
+  }),{headers:{'Content-Length':String(data.byteLength)}}));
+  const acquire=createModelPool(), a=[], b=[], c=[];
+  const first=acquire(flight,e=>a.push(e));
+  await new Promise(resolve=>setImmediate(resolve));
+  const second=acquire(flight,e=>b.push(e));
+  assert.equal(b[0].loaded,1024);
+  first.release();
+  body.enqueue(data.slice(1024));
+  body.close();
+  await Promise.all([first.scene,second.scene]);
+  const last=acquire(flight,e=>c.push(e));
+  await last.scene;
+  assert.equal(fetcher.mock.callCount(),1);
+  assert.equal(a.at(-1).loaded,1024);
+  assert.equal(b.at(-1).stage,'modelReady');
+  assert.equal(c.length,1);
+  assert.equal(c[0].stage,'modelReady');
+  last.release();
+  second.release();
+});
+
 test('worker runs the shipped Rust plugins and enforces overlay camera isolation',async t=>{
   const messages=[];
   const saved=globalThis.self;
   globalThis.self={postMessage:m=>messages.push(m)};
   t.after(()=>{if(saved===undefined) delete globalThis.self;else globalThis.self=saved;});
   await import('../sdk/theworld-plugin-worker.mjs');
-  const send=async data=>{await self.onmessage({data});return messages.shift();};
+  assert.deepEqual(messages.shift(),{loaded:true});
+  const send=async data=>{
+    await self.onmessage({data});
+    if (data.bytes) assert.deepEqual(messages.shift(),{compiled:true});
+    return messages.shift();
+  };
   const flight=await bytes('examples/flight/flight.wasm');
   const wing=await bytes('examples/wingman/wingman.wasm');
   const frame=[0,0,11,80,18,0,0,0,0,0,0,8,4,120,30,80];

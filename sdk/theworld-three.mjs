@@ -16,13 +16,15 @@ import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
-import { createTerrainCoverage } from './theworld-ground.mjs';
-import { createBuildingDetail } from './theworld-building-detail.mjs?v=14';
+import { createTerrainCoverage } from './theworld-ground.mjs?v=15';
+import { createBuildingDetail } from './theworld-building-detail.mjs?v=15';
+import { loadEntryView } from './theworld-entry.mjs';
+import { createMaterialAtlas } from './theworld-material-atlas.mjs';
 
-import { loadPreviewIndex } from './theworld-view.mjs';
+import { preparePreviews } from './theworld-view.mjs?v=15';
 import { transformMesh } from './theworld-spatial.mjs';
 import { createLandmarkQueue } from './theworld-landmark-queue.mjs';
-import { createCityStream, mapLimited } from './theworld-stream.mjs';
+import { createCityStream, mapLimited } from './theworld-stream.mjs?v=15';
 
 const RAD = Math.PI / 180;
 
@@ -336,6 +338,7 @@ export class TheWorldClient {
         }
         return url;
       });
+      this.materialAtlas = createMaterialAtlas(this.THREE, manager, baseHref, options.materialAtlas, options.atlasIndex);
       this.loader = new LoaderCtor(manager);
     } else {
       this.loader = new LoaderCtor();
@@ -346,7 +349,11 @@ export class TheWorldClient {
     this.catalogCache = options.catalog || null;
     this.spatial = options.spatial || null;
     this.previewIndex = options.previewIndex && new URL(options.previewIndex, baseHref);
-    this.previews = null;
+    // Race this optional index with manifest discovery. Never wait on its
+    // availability before falling back to the city's own low layers.
+    const previews = options.previewDirectory || (this.previewIndex && preparePreviews(this.previewIndex));
+    this.entryViews = previews?.starts ?? new Map();
+    this.previews = previews?.landmarks ?? null;
     this.trafficUrl = options.trafficModel && new URL(options.trafficModel,baseHref).href;
     this.waterNormal = null;
     this.glbLimit = options.maxConcurrentLoads || Infinity;
@@ -391,7 +398,7 @@ export class TheWorldClient {
     return joinUrl(this.baseUrl, regionIdOrPath);
   }
 
-  async _loadGlb(url, signal) {
+  async _loadGlb(url, signal, onProgress) {
     return new Promise((resolve, reject) => {
       const start = () => {
         this.glbActive++;
@@ -416,7 +423,7 @@ export class TheWorldClient {
             }).then(gltf => finish(resolve, gltf.scene), error => finish(reject, error));
             return;
           }
-          this.loader.load(url, (gltf) => finish(resolve, gltf.scene), undefined, (err) => finish(reject, err));
+          this.loader.load(url, (gltf) => finish(resolve, gltf.scene), onProgress, (err) => finish(reject, err));
         } catch (err) {
           finish(reject, err);
         }
@@ -472,6 +479,7 @@ export class TheWorldClient {
     staticBundle.name = 'static-city-layers';
     const dynamicAmbientGroup = new THREE.Group();
     dynamicAmbientGroup.name = 'dynamic-living-city';
+    dynamicAmbientGroup.visible = !options.streamed;
     rootGroup.add(staticBundle, dynamicAmbientGroup);
 
     const bumpStaticBundle = () => {};
@@ -798,9 +806,9 @@ export class TheWorldClient {
       applyLightingState();
     };
 
-    const loadLayer = async (key, relPath, kind) => {
+    const loadLayer = async (key, relPath, kind, onProgress) => {
       const version = Object.values(options.districtLayers?.buildings || {}).includes(relPath) ? options.contextVersion : null;
-      const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), version || assetVersion));
+      const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), version || assetVersion),undefined,onProgress);
       scene.name = key;
       scene.visible = false;
       if (kind === 'reference') return scene;
@@ -823,10 +831,10 @@ export class TheWorldClient {
 
     // A context tile without district cutouts can use one GLB at both LODs.
     const layerCache = new Map();
-    const ensureLayer = async (key, relPath, kind) => {
+    const ensureLayer = async (key, relPath, kind, onProgress) => {
       if (layerGroups[key] || !relPath) return layerGroups[key];
       if (!layerCache.has(relPath)) {
-        layerCache.set(relPath, loadLayer(key, relPath, kind).catch((err) => {
+        layerCache.set(relPath, loadLayer(key, relPath, kind, onProgress).catch((err) => {
           layerCache.delete(relPath);
           throw err;
         }));
@@ -1143,6 +1151,7 @@ export class TheWorldClient {
       if (treeList.length > 0) {
         const treeGroup = new THREE.Group();
         treeGroup.name = 'instanced-trees';
+        treeGroup.visible = false;
         const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.4, 5);
         trunkGeo.translate(0, 1.7, 0);
         const crownGeo = new THREE.DodecahedronGeometry(2.85, 1);
@@ -1588,24 +1597,45 @@ export class TheWorldClient {
       applyLightingState();
     };
 
+    // The entry and the full layer cache have separate lifetimes.
+    let entry;
+    const showEntry = async () => {
+      const item = this.entryViews.get(manifest.id);
+      if (this.assetSource !== 'pages' || !item || item.buildId !== manifest.buildId ||
+          !globalThis.DecompressionStream || !this.loader.parseAsync) return false;
+      try {
+        entry = await loadEntryView(this,item,layerGroups,detail,options.onTilesChanged);
+        if (regionDisposed) { releaseEntry(); return false; }
+        staticBundle.add(entry.scene);
+        return true;
+      } catch (error) {
+        console.warn('Using original city layers', manifest.id, error);
+        return false;
+      }
+    };
+    const releaseEntry = () => {
+      entry?.release();
+      entry = null;
+    };
+
     // Keep the previous frame intact while all tiles and districts load.
     // A metro commits their visibility changes together in a single frame.
-    const prepareLod = async (lod) => {
+    const prepareLod = async (lod, { deferWater = false, onPart } = {}) => {
       const surfaceOnly = lod === 'surface';
       const isLow = lod === 'low' || surfaceOnly;
       const isHigh = lod === 'high';
 
       if (isLow) {
         await Promise.all([
-          ensureLayer('terrainLow', layers.terrain?.low, 'terrain'),
-          ensureLayer('water', layers.water, 'water'),
+          ensureLayer('terrainLow', layers.terrain?.low, 'terrain').then(onPart),
+          !deferWater && ensureLayer('water', layers.water, 'water'),
           !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
-          !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings'),
+          !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings').then(onPart),
         ]);
       } else {
         await Promise.all([
           ensureLayer('terrainMid', layers.terrain?.mid || layers.terrain?.low, 'terrain'),
-          ensureLayer('water', layers.water, 'water'),
+          !deferWater && ensureLayer('water', layers.water, 'water'),
           !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           ensureLayer('roads', layers.roads, 'roads'),
           ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
@@ -1631,6 +1661,7 @@ export class TheWorldClient {
       }
 
       return () => {
+        releaseEntry();
         currentLod = lod;
         if (layerGroups.terrainLow) layerGroups.terrainLow.visible = isLow;
         if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow || layerGroups.terrainMid === layerGroups.terrainLow;
@@ -1745,7 +1776,8 @@ export class TheWorldClient {
       id: manifest.id,
       manifest,
       group: rootGroup,
-      layers: layerGroups,
+      get layers() { return entry?.visible ?? layerGroups; },
+      showEntry,
       get airfieldViewId() {
         return layerGroups.airfield ? manifest.id.split('/').pop().replace(/-airport$/, '') + '-airfield' : null;
       },
@@ -1756,6 +1788,16 @@ export class TheWorldClient {
         return ambientData;
       },
       loadAmbientPaths,
+      ensureWater: layers.water ? async onProgress => {
+        const layer = await ensureLayer('water', layers.water, 'water', onProgress);
+        if (regionDisposed) return;
+        if (entry?.visible.water && entry.visible.water !== layer) {
+          entry.visible.water.visible = false;
+          delete entry.visible.water;
+        }
+        layer.visible = true;
+        applyLightingState();
+      } : undefined,
       // Optional transport overlays can load after the first frame even at
       // low LOD, independent of the detail window and the landmark registry.
       ensureAirfield: layers.airfield ? async () => {
@@ -1887,6 +1929,7 @@ export class TheWorldClient {
       },
       dispose() {
         regionDisposed = true;
+        releaseEntry();
         detail?.reset();
         if (ownsWaterRig) {
           waterShaderRig?.mirror?.dispose?.();
@@ -2094,7 +2137,6 @@ export class TheWorldClient {
         : districtClusterWindow(enu, subRegions, options.detailDistricts ?? 2, 1, 6);
       selectWindow = windowForCity();
       const discover = async () => {
-        if (this.previewIndex && !this.previews) loadPreviewIndex(this.previewIndex).then(index => { this.previews = index; });
         let missing = 0;
         const materials = Promise.all(allRegions.map(sr => sr.finishBaseMaterials()));
         const remaining = districtIds.slice(initialCount);
@@ -2141,7 +2183,8 @@ export class TheWorldClient {
         },
       });
       onProgress({stage: 'terrain', percent: 36});
-      await stream.bootstrap();
+      let parts = 0;
+      await stream.bootstrap(() => onProgress({ stage:'base', percent:36 + ++parts * 24 }));
       activeLod = 'low';
       setViewCenter = stream.setViewCenter;
     } else if (selectWindow) {
@@ -2247,6 +2290,7 @@ export class TheWorldClient {
       wgs84ToLocal: enu.wgs84ToLocal,
       localToWgs84: enu.localToWgs84,
       sampleWaterHeight: sampleMetroWater,
+      ensureBaseWater: stream?.ensureBaseWater,
       setWaterReflectionStage(y) {
         if (!coastalWater && Number.isFinite(y)) sharedWaterRig?.setReferenceLevel(y);
       },

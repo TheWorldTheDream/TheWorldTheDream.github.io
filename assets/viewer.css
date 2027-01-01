@@ -47,6 +47,8 @@ button.primary:hover {background:#99f1d2;color:#072b20}
 #controller-shortcuts,.examples {display:flex;align-items:stretch;gap:2px}
 #controller-shortcuts button {color:#d0dcd9}
 #controller-shortcuts button[aria-pressed=true] {background:var(--accent);color:#0f3028}
+button[data-mode][aria-busy=true] {opacity:1;color:var(--accent);cursor:progress}
+#stream-detail {max-width:12em;overflow:hidden;text-overflow:ellipsis}
 #controller-shortcuts .icon {width:20px;height:20px}
 #controller-shortcuts:has(.external-active) button[aria-pressed=false] span {display:none}
 .external-active span {max-width:10em;overflow:hidden;text-overflow:ellipsis}
@@ -278,4 +280,26 @@ body:has(#game-hud:not([hidden])) .stage-hud-bottom {justify-content:flex-end}
 }
 @media(max-width:380px) {
   .game-controls {left:50%;bottom:calc(var(--bottom) + 44px)}
+}
+
+/* One live progress stack moves between the plugin panel and the viewport. */
+#plugin-dock {position:absolute;right:var(--edge);top:calc(var(--top) + var(--bar) + 10px);z-index:4;
+  width:min(344px,calc(100% - 2 * var(--edge)))}
+#plugin-loads {display:grid;gap:6px;max-height:min(38dvh,320px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#plugin-panel #plugin-loads {position:sticky;top:-10px;z-index:1;margin-top:12px}
+#plugin-loads section {padding:8px 14px 14px;border-radius:15px;background:#10272ef5;border:1px solid #78dab44a;
+  min-width:0;color:var(--ink)}
+#plugin-loads header,.load-stats {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#plugin-loads strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#plugin-loads button {font-size:12px;min-height:30px;margin-right:-7px;color:var(--muted);padding-inline:8px}
+.load-stats {flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:4px;row-gap:0}
+.load-stats span:last-child {font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
+.load-track {background:#a2d5c52b;border-radius:8px;overflow:hidden;height:4px;margin-top:7px}
+.load-track i {display:block;background:var(--accent);height:100%;border-radius:inherit;width:35%}
+@media(prefers-reduced-motion:no-preference) {
+  .load-track:not([aria-valuenow]) i {animation:plugin-pending 1.35s ease-in-out infinite}
+  @keyframes plugin-pending {from {transform:translateX(-100%)} to {transform:translateX(290%)}}
+}
+@media(prefers-reduced-motion:reduce) {
+  .load-track:not([aria-valuenow]) i {width:100%;background:repeating-linear-gradient(120deg,#76e6c177 0 5px,transparent 5px 10px)}
 }

@@ -13,11 +13,12 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=14';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=15';
 import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=13';
 
-import { createSurfaceSampler } from '../sdk/theworld-ground.mjs';
+import { createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=15';
 import { createPluginHost } from '../sdk/theworld-plugins.mjs';
+import { entryRegions } from './city-catalog.js?v=15';
 import { builtinId } from '../plugins/builtin/catalog.js';
 import { tours, HANGZHOU_FOUR_DISTRICTS, HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO } from '../plugins/builtin/tours.js';
 export { HANGZHOU_METRO, SHANGHAI_METRO, CHONGQING_METRO };
@@ -132,6 +133,10 @@ export async function mountWorldDemo(container, options = {}) {
     catalog: options.catalog,
     maxConcurrentLoads: 6,
     trafficModel: new URL('../plugins/models/prius-traffic.glb',import.meta.url),
+    materialAtlas: new URLSearchParams(location.search).get('atlas') !== 'off'
+      ? new URL('./atlases/index.json?v=15',import.meta.url) : null,
+    atlasIndex: options.atlasIndex,
+    previewDirectory: options.previewDirectory,
     previewIndex: new URLSearchParams(location.search).get('geometry') !== 'off'
       ? new URL('./geometry/index.json', import.meta.url) : null,
   });
@@ -502,7 +507,7 @@ export async function mountWorldDemo(container, options = {}) {
       markShadowDirty();
       if (!region) return;
       const surfaces = region.contextTiles?.length ? region.contextTiles : region.subRegions;
-      const revision = (surfaces?.map(sr => sr.lod).join('/') || '') +
+      const revision = (surfaces?.map(sr => sr.lod + (sr.layers.water?.visible ? 'w' : '') + (sr.layers.roads?.visible ? 'r' : '')).join('/') || '') +
         (region.subRegions?.map(sr=>sr.airfieldViewId ? sr.id+sr.lod : '').join('') || '');
       if (revision !== lastSurfaces) {
         region.group.updateMatrixWorld(true);
@@ -520,27 +525,12 @@ export async function mountWorldDemo(container, options = {}) {
       ...loadOptions, clusterId: regionId, contextManifest: metroEntry?.manifest || 'metro.json',
     });
   } else if (regionId === HANGZHOU_METRO) {
-    const ready = cityCatalog?.regions?.filter(r => r.status === 'ready' && r.id.startsWith(regionId + '/'));
-    ready?.sort((a,b) => Number(b.district === 'xiaoshan') - Number(a.district === 'xiaoshan'));
+    const ready = entryRegions(cityCatalog,regionId);
     region = await client.loadMetroCluster(ready?.length ? ready.map(r => r.id) : HANGZHOU_FOUR_DISTRICTS,
       { ...loadOptions, clusterId: regionId });
   } else {
-    const ready = cityCatalog?.regions?.filter(r => r.status === 'ready' && r.id.startsWith(regionId + '/')) || [];
-    if (ready.length > 0) {
-      const preferredDistrict = {
-        'asia/china/jiangsu/suzhou': 'sip',
-        'asia/china/guangdong/shenzhen': 'futian',
-        'asia/china/shaanxi/xian': 'lianhu',
-        'asia/china/hong-kong/hong-kong': 'central-and-western',
-        'asia/china/guangdong/guangzhou': 'tianhe',
-        'asia/china/macau/macau': 'se',
-        'asia/china/guangdong/zhuhai': 'xiangzhou',
-      }[regionId];
-      const ordered = [...ready].sort((a, b) => {
-        if (a.district === preferredDistrict) return -1;
-        if (b.district === preferredDistrict) return 1;
-        return (b.stats?.landmarksCount || 0) - (a.stats?.landmarksCount || 0);
-      });
+    const ordered = entryRegions(cityCatalog,regionId);
+    if (ordered.length) {
       region = await client.loadMetroCluster(ordered.map(r => r.id), {
         ...loadOptions, clusterId: regionId, worldAnchor: ordered[0].origin,
         clusterName: ordered[0].city || regionId.split('/').at(-1),
@@ -565,7 +555,9 @@ export async function mountWorldDemo(container, options = {}) {
     sampleElevation: sampleSurfaceElevationAt, surfaceVersion: () => surfaceVersion,
   });
   await plugins.enable('map');
-  if (initialMode !== 'map') await setMode(initialMode);
+  // Leave the map interactive while the requested vehicle is in transit.
+  // The plugin host cancels this activation if the user switches modes.
+  if (initialMode !== 'map') void setMode(initialMode);
 
   hooks.onRegionReady?.(region, { backend: backendLabel, fxMode });
 
@@ -845,6 +837,7 @@ export async function mountWorldDemo(container, options = {}) {
       pmremGenerator.dispose();
       region?.dispose();
       renderer.dispose();
+      client.materialAtlas?.dispose();
     },
   };
 }

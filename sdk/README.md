@@ -45,7 +45,7 @@ const city = await client.loadMetroCluster([], {
   progressive: true,
   lod: 'high',
   onStream({stage, done, total, failed, lod, target}) {
-    // stage 为 buildings、landmarks、ready 或 partial。失败计数另见 failed。
+    // stage 为 buildings、landmarks、water、ready 或 partial。失败计数另见 failed。
     console.log(stage, done, total, failed, lod, target);
   },
   onLandmarkIndex(district) {
@@ -59,4 +59,6 @@ requestAnimationFrame(() => city.beginStreaming());
 
 无 `metro.json` 的城市传入该城市已发布的区域 ID 数组，并设置 `clusterId` 和首个区域的 `worldAnchor`。宿主在动画循环中调用 `city.setViewCenter({x,z})`、`city.update(dt)` 和渲染器。`city.lod` 表示当前精度，`city.pendingLod` 表示正在准备的目标精度。切换时调用 `city.setLod('low' | 'mid' | 'high')`，卸载时调用 `city.dispose()`。仅在需要浏览器内建体验时使用 [Viewer 插件接口](../docs/VIEWER_PLUGINS.md)。
 
-传入 `city.setViewCenter(focus, camera, performance.now(), canvas.height)` 后，实体的屏幕大小、视野方向和速度预测也会参与排序。客户端可用 `previewIndex` 指定主站远景 GLB 的索引地址。详见[预览文件生成与回退](../docs/VIEWER_STREAMING.md)。
+传入 `city.setViewCenter(focus, camera, performance.now(), canvas.height)` 后，实体的屏幕大小、视野方向和速度预测也会参与排序。水面会在首帧之后单独加载。需要实测水面时可调用 `await city.ensureBaseWater?.(onProgress, signal)`，它会复用当前请求。返回 `false` 表示水面加载失败。
+
+客户端可用 `previewIndex` 指定主站首屏和地标远景索引地址，用 `materialAtlas` 指定共享材质图集索引地址。独立 SDK 客户端销毁时调用 `client.materialAtlas?.dispose()`。详见[预览文件生成与回退](../docs/VIEWER_STREAMING.md)。

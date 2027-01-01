@@ -3,15 +3,17 @@ import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import { texture, positionLocal, smoothstep, uniform, vec3 } from '../../vendor/three/three.tsl.js';
 import { createJourney, clamp } from './journey.js';
 import { contactShadow } from './model-kit.js';
+import { fetchBytes } from '../../sdk/theworld-plugin-manifest.mjs';
+import { LIMIT } from '../../sdk/theworld-plugin-model.mjs';
 
 // Open Robotics Prius Hybrid, CC0. Attribution and hashes in ../models/README.md.
 // This model is requested only by Drive or a plugin using builtin:drive.
 const url = new URL('../models/prius-hybrid.glb',import.meta.url);
 const wheelRadius = 0.304692;
-export async function createModel(signal) {
-  const response = await fetch(url,{signal});
-  if (!response.ok) throw Error('Prius Hybrid · HTTP '+response.status);
-  const {scene} = await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
+export async function createModel(signal,report) {
+  const bytes = await fetchBytes(url.href,LIMIT,signal,report);
+  report?.({stage:'decode',loaded:bytes.byteLength,total:bytes.byteLength});
+  const {scene} = await new GLTFLoader().parseAsync(bytes,'');
   scene.traverse(mesh=>{
     if (!mesh.isMesh) return;
     const material=mesh.material;

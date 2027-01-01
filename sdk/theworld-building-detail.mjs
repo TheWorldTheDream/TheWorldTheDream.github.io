@@ -18,7 +18,7 @@ async function sheets(client) {
   if (!sharedSheets.has(client)) {
     const T = client.THREE;
     const base = new URL(client.baseUrl, globalThis.location?.href);
-    const loader = new T.TextureLoader();
+    const loader = client.materialAtlas ?? new T.TextureLoader();
     const load = async ([name], family) => {
       const channels = family ? ['albedo', 'normal', 'orm', 'emissive'] : ['albedo', 'normal', 'orm'];
       const [map, normalMap, orm, emissiveMap] = await Promise.all(
@@ -142,7 +142,7 @@ export function createBuildingDetail(client, manifest, root, options) {
   const relief = createRelief(T, root, options);
   const rooms = legacy ? createRoomLights(T, root, options, stats?.landmarksCount) : null;
 
-  async function prepareLow(scene) {
+  async function prepareLow(scene, partial = false) {
     let source;
     scene.traverse((mesh) => {
       if (mesh.material?.name === 'buildings_lod1_massing') source = mesh;
@@ -170,8 +170,10 @@ export function createBuildingDetail(client, manifest, root, options) {
     }
     const { sets, count, complete } = partition(state);
     const expected = stats?.buildingsCount ?? stats?.buildingsMidCount + cutouts;
-    if (!complete || (!context && count + (pearl ? 1 : 0) !== expected)) return;
-    if (cutouts) low = state;
+    if (!complete || (!partial && !context && count + (pearl ? 1 : 0) !== expected)) return;
+    // A disposable view has whole buildings but not every footprint. It
+    // must never be used to compute infill or cutouts for the full district.
+    if (cutouts && !partial) low = state;
     let maps;
     try {
       maps = await sheets(client);

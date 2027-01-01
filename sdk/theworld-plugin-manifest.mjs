@@ -15,36 +15,49 @@ export function pluginUrl(value, base = globalThis.location?.href) {
   return url.href;
 }
 
-export async function fetchBytes(url, limit, signal) {
+export async function fetchBytes(url, limit, signal, onProgress) {
+  onProgress?.({loaded:0, total:null});
   const res = await fetch(url, {mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
-    redirect: 'error', signal});
+    redirect: 'error', priority:'high', signal});
   if (!res.ok || !res.body) throw Error('HTTP ' + res.status + ' · ' + new URL(url).host);
   const reader = res.body.getReader();
   const chunks = [];
+  const checkSize = size => {
+    if (size > limit) throw Object.assign(Error('File too large'), {code:'plugin-size',limit});
+  };
   let size = 0;
   try {
-    if (+res.headers.get('content-length') > limit) throw Error('File too large');
+    const length = Number(res.headers.get('content-length'));
+    checkSize(length);
+    // Fetch exposes decoded bytes. Content-Length describes the wire format,
+    // and Content-Encoding may be hidden behind a third-party CORS policy.
+    const encoding = res.headers.get('content-encoding');
+    let total = Number.isSafeInteger(length) && length > 0 && (!encoding || encoding === 'identity') ? length : null;
+    if (total) onProgress?.({loaded:0,total});
     for (;;) {
       const {value, done} = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > limit) throw Error('File too large');
+      checkSize(size);
       chunks.push(value);
+      if (total && size > total) total = null;
+      onProgress?.({loaded:size,total});
     }
   } catch (err) {
     await reader.cancel().catch(() => {});
     throw err;
-  }
+  } finally { reader.releaseLock(); }
+  signal?.throwIfAborted();
   const out = new Uint8Array(size);
   let offset = 0;
   for (const part of chunks) { out.set(part, offset); offset += part.byteLength; }
   return out.buffer;
 }
 
-const readManifest = async (url, signal) =>
-  JSON.parse(new TextDecoder().decode(await fetchBytes(url, 65536, signal)));
+const readManifest = async (url, signal, progress) =>
+  JSON.parse(new TextDecoder().decode(await fetchBytes(url, 65536, signal, progress)));
 
-export async function resolvePlugin(input, {signal, read = readManifest, kind = 'controller'} = {}) {
+export async function resolvePlugin(input, {signal, read = readManifest, kind = 'controller', onProgress} = {}) {
   const url = pluginUrl(input);
   const seen = new Map();
   const origins = new Set();
@@ -55,7 +68,8 @@ export async function resolvePlugin(input, {signal, read = readManifest, kind = 
     if (parents.length > 4 || seen.size >= 12) throw Error('Too many plugin imports');
     const pending = (async () => {
       record(href);
-      const data = await read(href, signal);
+      const index = seen.size + 1;
+      const data = await read(href, signal, bytes => onProgress?.({stage:'manifest', index, ...bytes}));
       if (data?.schemaVersion !== PLUGIN_ABI || typeof data.id !== 'string' || !NAME.test(data.id) ||
           !['overlay','controller','library'].includes(data.kind)) throw Error('Expected ' + PLUGIN_ABI);
       if (data.category !== undefined && !['simulation','game','environment'].includes(data.category)) throw Error('Invalid category');

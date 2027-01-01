@@ -71,6 +71,14 @@ jobs:
           npm run prepare:geometry -- pipeline/virtual-geometry/.cache/upstream
           npm run build:geometry -- "$RUNNER_TEMP/theworld-pages/assets/geometry"
 
+      - name: Build compact city entry views
+        run: npm run build:entries -- "$RUNNER_TEMP/theworld-pages/assets/geometry"
+
+      - name: Bundle the viewer and connect the portal prefetch
+        run: |
+          npm ci --ignore-scripts --prefix pipeline/viewer-web
+          npm run build:viewer -- "$RUNNER_TEMP/theworld-pages"
+
       - name: Upload static site artifact
         uses: actions/upload-pages-artifact@v3
         with:

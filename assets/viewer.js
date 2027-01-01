@@ -1,6 +1,8 @@
-import { DICT, detectInitialLang, saveLang } from './i18n.js?v=14';
-import { buildCityCatalog } from './city-catalog.js';
+import { DICT, detectInitialLang, saveLang } from './i18n.js?v=16';
+import { buildCityCatalog } from './city-catalog.js?v=15';
+import { preparePreviews } from '../sdk/theworld-view.mjs?v=15';
 import { builtins, builtinId } from '../plugins/builtin/catalog.js';
+import { createPluginLoads, fileSize } from './plugin-loads.js';
 import { LandmarkIndex, distanceMeters, loadSpatialKernel } from '../sdk/theworld-spatial.mjs';
 
 const $ = id => document.getElementById(id);
@@ -21,12 +23,16 @@ const words = {
     plugins:'插件', pluginHub:'体验插件', controllers:'控制模式', display:'场景设置', close:'关闭',
     composition:'选择一种模式控制镜头，再按需叠加其他插件。', examples:'试用 Rust / WASM 示例',
     flight:'云端飞行', wingman:'编队伴飞', external:'添加插件清单或 WASM 地址', wasmKind:'WASM 插件类型',
-    controller:'控制器', overlay:'叠加层', library:'素材库', inspect:'读取插件', trust:'仅启用可信来源的插件。插件可以读取场景位置和操作按键，本次打开期间有效。',
+    controller:'控制器', overlay:'叠加层', library:'素材库', inspect:'读取插件', trust:'仅启用可信来源的插件。插件可读取场景位置和操作按键，仅本次有效。WASM 最大 4 MiB，单个模型最大 16 MiB。',
+    load_manifest:'读取插件清单', load_module:'载入插件', load_wasm:'下载 WASM', load_model:'下载模型',
+    load_worker:'启动工作线程', load_compile:'编译 WASM', load_initialize:'初始化插件', load_decode:'解析模型',
+    load_water:'等待水面数据', waitingResponse:'等待响应',
+    fileLimit:'超过大小上限', manifestFile:'插件清单', modelFile:'模型',
     developerLink:'插件开发规范与提示词 ↗', run:'启用', stop:'停用', remove:'移除', cancel:'取消', loading:'加载中',
     readyToRun:'已读取，请确认类型和来源后启用。', pluginError:'插件加载失败', notSupported:'当前城市没有可用路线',
     detail:'模型精度', low:'远景', mid:'街区', high:'精模', time:'时段', day:'白天', dusk:'暮色', night:'夜晚',
     lighting:'夜间灯光', effects:'增强光影', effectsHint:'大气、接触阴影、反射和局部灯光', performance:'运行状态',
-    base:'正在加载基础场景', interactive:'可操作', ready:'已就绪', partial:'部分资源不可用', error:'加载失败',
+    base:'正在加载基础场景', water:'水面', interactive:'可操作', ready:'已就绪', partial:'部分资源不可用', error:'加载失败',
     buildings:'城市细节', landmarks:'地标精模', index:'正在读取地标…', complete:'当前视野已加载完毕', rendered:'基础场景已显示，可以随时移动和切换模式。',
     failed:'项资源未加载，已保留可用画面。', engine:'渲染器', accel:'空间计算', position:'经纬度', quality:'当前精度',
     hintView:'右键环视 · 滚轮变焦 · 双击复位', hintWalk:'WASD 行走 · Shift 加速 · 空格跳跃', hintDrive:'WASD 驾驶 · Q / E 变道 · 空格刹车',
@@ -50,12 +56,16 @@ const words = {
     composition:'Pick one camera controller and combine it with overlays.', examples:'Try Rust / WASM examples',
     flight:'Sky Tour', wingman:'Wingman', external:'Add a plugin manifest or WASM URL', wasmKind:'WASM plugin type',
     controller:'Controller', overlay:'Overlay', library:'Asset library', inspect:'Inspect plugin',
-    trust:'Only enable trusted sources. Plugins receive scene position and movement keys for this session.',
+    trust:'Only enable trusted sources. Plugins receive scene position and movement keys for this session. Up to 4 MiB per WASM and 16 MiB per model.',
+    load_manifest:'Reading manifest', load_module:'Loading plugin', load_wasm:'WASM download', load_model:'Models',
+    load_worker:'Starting worker', load_compile:'Compiling WASM', load_initialize:'Starting plugin', load_decode:'Decoding models',
+    load_water:'Waiting for water data', waitingResponse:'Waiting for response',
+    fileLimit:'exceeds the size limit of', manifestFile:'Manifest', modelFile:'Model',
     developerLink:'Plugin guide & prompts ↗', run:'Enable', stop:'Disable', remove:'Remove', cancel:'Cancel', loading:'Loading',
     readyToRun:'Review the type and sources before enabling.', pluginError:'Plugin failed', notSupported:'No route in this city',
     detail:'Model detail', low:'Overview', mid:'Streets', high:'Detailed', time:'Time of day', day:'Day', dusk:'Dusk', night:'Night',
     lighting:'Night lighting', effects:'Enhanced lighting', effectsHint:'Atmosphere, contact shadows, reflections and local lights',
-    performance:'Performance', base:'Loading the city', interactive:'Interactive', ready:'Ready', partial:'Some assets unavailable',
+    performance:'Performance', base:'Loading the city', water:'Water', interactive:'Interactive', ready:'Ready', partial:'Some assets unavailable',
     error:'Load failed', buildings:'City details', landmarks:'Landmarks', index:'Finding landmarks…', complete:'Current view loaded',
     rendered:'The base scene is interactive. Move around or switch modes at any time.', failed:'assets unavailable. Keeping the current scene.',
     engine:'Renderer', accel:'Spatial queries', position:'Coordinates', quality:'Current detail',
@@ -83,6 +93,7 @@ let indexReady = false, firstFrame = false, stream = {stage:'loading'}, pendingI
 let lensTimer, auto = false, tour = false, inspection, category = initialWeather.length ? 'environment' : ['swing','rings'].includes(settings.mode) ? 'game' : 'simulation';
 const t = key => words[lang][key] || DICT[lang][key] || key;
 const nameOf = spec => spec.label ? t(spec.label) : spec.name;
+const pluginLoads = createPluginLoads($('plugin-loads'),t,nameOf);
 const iconPath = key => './assets/viewer-icons.svg#' + key;
 function icon(key) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -115,6 +126,7 @@ function closePanel(restore = false) {
   if (!activePanel) return;
   const {trigger,panel} = activePanel;
   trigger.setAttribute('aria-expanded','false');
+  if (panel.id==='plugin-panel') $('plugin-dock').append($('plugin-loads'));
   panel.hidden = true;
   activePanel = null;
   if (restore) trigger.focus({preventScroll:true});
@@ -125,6 +137,7 @@ function openPanel(trigger) {
   const panel = $(trigger.getAttribute('aria-controls'));
   activePanel = {panel,trigger};
   trigger.setAttribute('aria-expanded','true');
+  if (panel.id==='plugin-panel') panel.querySelector('.intro').after($('plugin-loads'));
   panel.hidden = false;
   panel.querySelector('button:not([disabled]),select,input')?.focus({preventScroll:true});
 }
@@ -246,6 +259,11 @@ $('region-select').onchange = e => {
   location.assign(url);
 };
 
+function pluginError(error) {
+  if (error.code !== 'plugin-size') return error.message;
+  const type = error.limit === 65536 ? t('manifestFile') : error.limit === 4194304 ? 'WASM' : t('modelFile');
+  return type+' '+t('fileLimit')+' '+fileSize(error.limit);
+}
 function showMessage(message, error = true) {
   const inPanel = !$('plugin-panel').hidden;
   const el = $(inPanel ? 'plugin-message' : 'plugin-alert');
@@ -272,6 +290,7 @@ async function enable(id) {
   $('plugin-message').hidden = true;
   if (await demo.plugins.enable(id)) {
     if (plugins.find(p=>p.id===id)?.kind === 'controller') {
+      if (id === 'map') setParam('mode',id);
       resetGoal();
       closePanel();
       $('world-viewport').querySelector('canvas')?.focus({preventScroll:true});
@@ -307,7 +326,7 @@ function pluginButtons() {
     const id = example.dataset.example === 'flight' ? 'sky-tour' : 'wingman';
     const spec = plugins.find(p => p.id === id && p.url === new URL('./plugins/examples/'+example.dataset.example+'/plugin.json',location.href).href);
     example.setAttribute('aria-pressed',String(!!spec?.active));
-    example.disabled = !demo || !!spec?.pending;
+    example.disabled = !demo || !!example.dataset.inspecting || !!spec?.pending;
   }
   list.dataset.group = category;
   shortcuts.replaceChildren();
@@ -331,6 +350,7 @@ function pluginButtons() {
         }, spec.id);
         if (parent === shortcuts && spec.category === 'game') b.className = 'external-active';
         b.dataset.mode = spec.id;
+        if (spec.pending) b.setAttribute('aria-busy','true');
         b.setAttribute('aria-pressed', String(spec.active ?? (spec.id === settings.mode)));
         b.disabled = !demo || spec.available === false || !!spec.pending;
         if (!spec.available && demo) b.title = t('notSupported');
@@ -385,14 +405,14 @@ $('plugin-form').onsubmit = async e => {
   submit.textContent = t('cancel');
   $('plugin-url').readOnly = true;
   try {
-    showMessage(t('loading'),false);
+    showMessage('',false);
     await demo.plugins.install($('plugin-url').value.trim(),$('plugin-kind').value,inspection.signal);
     $('plugin-url').value = '';
     $('plugin-kind').hidden = true;
     showMessage(t('readyToRun'),false);
   } catch (error) {
-    if (inspection.signal.aborted) showMessage('',false);
-    else showMessage(t('pluginError') + ' · ' + error.message);
+    if (inspection.signal.aborted || error.name==='AbortError') showMessage('',false);
+    else showMessage(t('pluginError') + ' · ' + pluginError(error));
   } finally {
     inspection = null;
     submit.dataset.t = 'inspect';
@@ -401,26 +421,35 @@ $('plugin-form').onsubmit = async e => {
   }
 };
 for (const el of all('[data-example]')) el.onclick = async () => {
-  if (!demo) return;
+  if (!demo || el.dataset.inspecting) return;
+  el.dataset.inspecting = '1';
+  el.disabled = true;
   try {
-    const spec = await demo.plugins.install('./plugins/examples/' + el.dataset.example + '/plugin.json');
+    const path = './plugins/examples/' + el.dataset.example + '/plugin.json';
+    const spec = plugins.find(p=>p.url===new URL(path,location.href).href) || await demo.plugins.install(path);
     if (spec.kind === 'overlay' && plugins.find(p=>p.id === spec.id)?.active) await demo.plugins.disable(spec.id);
     else await enable(spec.id);
-  } catch (error) { showMessage(t('pluginError') + ' · ' + error.message); }
+  } catch (error) {
+    if (error.name!=='AbortError') showMessage(t('pluginError') + ' · ' + pluginError(error));
+  } finally {
+    delete el.dataset.inspecting;
+    el.disabled = false;
+  }
 };
 
 function status(p) {
   stream = p;
   const {stage, done, total, failed} = p;
-  const finished = stage === 'ready' || stage === 'partial';
+  const starting = firstFrame && plugins.find(spec=>spec.pending && spec.kind==='controller');
+  const finished = !starting && (stage === 'ready' || stage === 'partial');
   const state = !firstFrame ? 'loading' : finished ? (failed ? 'partial' : 'ready') : 'interactive';
   $('stream-status').dataset.state = state;
   const label = t(state === 'loading' ? 'base' : state === 'partial' ? 'interactive' : state);
   if ($('availability').textContent !== label) $('availability').textContent = label;
-  $('stream-detail').textContent = state === 'partial' ? t('partial') :
+  $('stream-detail').textContent = starting ? nameOf(starting)+'…' : state === 'partial' ? t('partial') :
     finished ? t(p.lod || settings.lod) :
-      firstFrame ? t(stage === 'landmarks' ? 'landmarks' : 'buildings') + (total ? ' ' + done + '/' + total : '…') : '';
-  $('stream-meter').style.width = finished || !total ? '0' : Math.min(100,done/total*100) + '%';
+      firstFrame ? t(stage === 'landmarks' || stage === 'water' ? stage : 'buildings') + (total ? ' ' + done + '/' + total : '…') : '';
+  $('stream-meter').style.width = starting || finished || !total ? '0' : Math.min(100,done/total*100) + '%';
   $('status-description').textContent = failed ? failed + ' ' + t('failed') :
     finished ? t('complete') : firstFrame ? t('rendered') : t('base');
 }
@@ -643,6 +672,7 @@ function translate() {
   updateSettings();
   syncFullscreen();
   pluginButtons();
+  pluginLoads.refresh();
   updateLandmarkToggle();
   recommendations(true);
   renderAirfieldSummary();
@@ -658,7 +688,13 @@ $('lang-toggle').onclick = () => {
 };
 
 const load = async () => {
-  const engine = import('./world-demo.js?v=14');
+  const engine = import('./world-demo.js?v=15');
+  const indexes = typeof __THEWORLD_INDEXES__ !== 'undefined' ? __THEWORLD_INDEXES__ : {};
+  const previewDirectory = params.get('geometry') === 'off' ? null :
+    preparePreviews(new URL('./geometry/index.json',import.meta.url),indexes.geometry);
+  // Load only the small toolbar controllers before the large GLBs queue up
+  // on Pages. Models, games and environment plugins stay on demand.
+  void Promise.allSettled(builtins.filter(p=>p.category==='simulation').map(p=>p.load()));
   const spatial = loadSpatialKernel().then(value => {
     kernel = value;
     index = null;
@@ -677,7 +713,8 @@ const load = async () => {
   $('loader-text').textContent = t('loadingCity')+' '+cityName(currentCity)+'…';
   const {mountWorldDemo} = await engine;
   demo = await mountWorldDemo($('world-viewport'),{
-    regionId:currentCity.id, catalog, spatial, ...settings, lightMode:settings.light, landmark:pendingId,
+    regionId:currentCity.id, catalog, spatial, previewDirectory, atlasIndex:indexes.atlases,
+    ...settings, lightMode:settings.light, landmark:pendingId,
     hooks:{
       onProgress(p) { if (!firstFrame) $('loader-bar-fill').style.width = p.percent+'%'; },
       onRegionReady(value) { region=value; },
@@ -707,6 +744,7 @@ const load = async () => {
         if (indexReady || !index || sr?.airfieldViewId) recommendations(true);
       },
       onGame:gameHud,
+      onPluginProgress:pluginLoads.update,
       onTelemetry:telemetry,
       onEffectsError(error) {
         settings.fx = 'fast';
@@ -718,6 +756,7 @@ const load = async () => {
       onPluginsChanged(state) {
         plugins=state;
         pluginButtons();
+        if (firstFrame) status(stream);
         if (!demo || state.some(p=>p.builtin && p.kind==='overlay' && p.pending)) return;
         const weather = state.filter(p=>p.builtin && p.kind==='overlay' && p.active).map(p=>p.id).join(',');
         if ((new URL(location.href).searchParams.get('weather') || '') !== weather) setParam('weather',weather);
@@ -739,7 +778,7 @@ const load = async () => {
         if (demo) setParam('mode',builtinId(mode));
       },
       onAutoTourChange(value,available) { auto=value; tour=available; showControls(); },
-      onPluginError(spec,err) { showMessage(nameOf(spec)+' · '+t('pluginError')+' · '+err.message); },
+      onPluginError(spec,err) { showMessage(nameOf(spec)+' · '+t('pluginError')+' · '+pluginError(err)); },
     },
   });
   demo.plugins.collision.enabled = collisions;

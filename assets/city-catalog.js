@@ -8,6 +8,24 @@ export function globeVector(lon, lat) {
   return [cosLat * Math.sin(longitude), Math.sin(latitude), cosLat * Math.cos(longitude)];
 }
 
+// Older cities have no metro tile grid. The offline entry view and the
+// live camera must select the same district, including in sparse checkouts.
+export function entryRegions(catalog, id) {
+  const preferred = {
+    'asia/china/zhejiang/hangzhou': 'xiaoshan',
+    'asia/china/jiangsu/suzhou': 'sip',
+    'asia/china/guangdong/shenzhen': 'futian',
+    'asia/china/shaanxi/xian': 'lianhu',
+    'asia/china/hong-kong/hong-kong': 'central-and-western',
+    'asia/china/guangdong/guangzhou': 'tianhe',
+    'asia/china/macau/macau': 'se',
+    'asia/china/guangdong/zhuhai': 'xiangzhou',
+  }[id];
+  return (catalog?.regions || []).filter(r=>r.status==='ready' && r.id.startsWith(id+'/'))
+    .sort((a,b)=>Number(b.district===preferred)-Number(a.district===preferred) ||
+      (preferred==='xiaoshan' ? 0 : (b.stats?.landmarksCount || 0) - (a.stats?.landmarksCount || 0)));
+}
+
 // The catalog is the source of truth for both coverage and playable destinations.
 // Group by the full administrative city path so cities with the same name remain distinct.
 export function buildCityCatalog(catalog, legacyMetroIds = []) {

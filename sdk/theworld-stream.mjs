@@ -1,4 +1,4 @@
-import { createViewSampler } from './theworld-view.mjs';
+import { createViewSampler } from './theworld-view.mjs?v=15';
 
 // Keep only one plan in flight. Changing focus/quality supersedes work between
 // small batches without tearing down the last usable frame or duplicating GLBs.
@@ -23,7 +23,8 @@ export async function mapLimited(items, limit, fn) {
 export function createCityStream({ enu, city, tiles, districts, initialFocus, initialLod, discover,
   select, onChange, onStatus, onIndex, onFocus, isDisposed, landmark }) {
   let focus = initialFocus, target = initialLod, active = 'low', revision = 0;
-  let busy = true, started = false, pending, discovery, failedMetadata = 0, indexReady = false;
+  let busy = true, started = false, pending, discovery, failedMetadata = 0;
+  let baseRegion, baseWater, waterPending = false;
   let priority = landmark, view, refreshing = false;
   const sampleView = createViewSampler(enu);
   const transfers = new Set();
@@ -40,14 +41,50 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
   };
   const byDistance = (a,b) => distance(a) - distance(b);
 
-  async function bootstrap() {
+  // The first region's water can be considerably slower than its terrain.
+  // Keep that transfer independent of every subsequent LOD change too.
+  const prepare = (sr, lod) => sr.prepareLod(lod, {deferWater: sr === baseRegion});
+  async function bootstrap(onPart) {
     // A tile includes massing for every cutout. No overlays or landmark
     // registries are needed to render it. Legacy cities start at the spawn.
     const base = city ? [...select(focus, 'low').keys()].filter(sr => tiles.includes(sr)) : [districts[0]];
     if (!base.length) base.push(tiles.slice().sort(byDistance)[0]);
-    const first = base[0];
-    if (!first) throw new Error('Empty city');
-    await first.setLod('low');
+    baseRegion = base[0];
+    if (!baseRegion) throw new Error('Empty city');
+    if (!city && await baseRegion.showEntry?.()) return;
+    const show = await baseRegion.prepareLod('low', {deferWater:true, onPart});
+    show();
+  }
+
+  const waterObservers = new Set();
+  let waterProgress;
+  function ensureBaseWater(observer, signal) {
+    if (!baseRegion?.ensureWater || isDisposed()) return;
+    if (observer && !signal?.aborted && (waterPending || !baseWater)) {
+      waterObservers.add(observer);
+      signal?.addEventListener('abort',()=>waterObservers.delete(observer),{once:true});
+      if (waterProgress) observer(waterProgress);
+    }
+    if (baseWater) return baseWater;
+    waterPending = true;
+    return baseWater = (async () => {
+      try {
+        await baseRegion.ensureWater(({loaded,total})=>{
+          waterProgress = {stage:'water',loaded,total:total && loaded<=total ? total : null};
+          for (const update of waterObservers) update(waterProgress);
+        });
+        if (!isDisposed()) onChange(active);
+        return true;
+      } catch (error) {
+        failures.add(baseRegion.id + '/water');
+        console.warn('Water unavailable', baseRegion.id, error);
+        return false;
+      }
+    })().finally(() => {
+      waterPending = false;
+      waterObservers.clear();
+      if (!busy && !isDisposed()) reportCompletion();
+    });
   }
 
   async function prepareCatalog() {
@@ -69,7 +106,6 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
       await Promise.all([registry,airfield]);
       if (!isDisposed()) onIndex?.(sr);
     });
-    indexReady = true;
     if (!isDisposed()) onIndex?.(null);
   }
 
@@ -102,7 +138,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
       if (stale()) return;
       const level = stage.get(sr) || 'surface';
       try {
-        const commit = await sr.prepareLod(level);
+        const commit = await prepare(sr, level);
         if (!stale()) return () => {
           commit();
           if (level === 'surface') sr.releaseDetail();
@@ -154,7 +190,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
     const next = async (sr, first = false) => {
       if (stale() || !available(sr)) return;
       try {
-        const commit = sr.lod !== 'high' ? await sr.prepareLod('high') : null;
+        const commit = sr.lod !== 'high' ? await prepare(sr, 'high') : null;
         if (stale()) return;
         if (first) {
           sr.planLandmarks(focusGps, priority, frame);
@@ -205,11 +241,16 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
     }
   }
 
+  function reportCompletion() {
+    const failed = districts.reduce((sum, sr) => sum + (sr.lod === 'high' ? sr.landmarkProgress.failed : 0), 0);
+    report(waterPending ? 'water' : 'ready', 0, 0, failed);
+  }
+
   function schedule() {
     revision++;
-    if (!started || pending || isDisposed()) return pending;
+    if (!started || (pending && busy) || isDisposed()) return pending;
     busy = true;
-    pending = (async () => {
+    const task = (async () => {
       report('buildings');
       // Do not wait for the city-wide index before preparing nearby geometry.
       discovery ??= prepareCatalog();
@@ -218,12 +259,11 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
       do {
         version = revision;
         await pass(version);
-        if (!indexReady && version === revision) await discovery;
+        if (version === revision) await discovery;
       } while (!isDisposed() && (version !== revision || refreshing));
       if (isDisposed()) return;
       busy = false;
-      const failed = districts.reduce((sum, sr) => sum + (sr.lod === 'high' ? sr.landmarkProgress.failed : 0), 0);
-      report('ready', 0, 0, failed);
+      reportCompletion();
       onChange(active);
     })().catch(error => {
       busy = false;
@@ -232,21 +272,24 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
         report('partial');
         console.warn('City streaming stopped', error);
       }
-    }).finally(() => { pending = null; });
-    return pending;
+    }).finally(() => { if (pending === task) pending = null; });
+    pending = task;
+    return task;
   }
 
   let metadata;
   return {
     bootstrap,
+    ensureBaseWater,
     cancelModels,
     get lod() { return active; },
-    get pendingLod() { return busy ? target : null; },
+    get pendingLod() { return busy || waterPending ? target : null; },
     beginStreaming() {
       if (started || isDisposed()) return pending;
       started = true;
+      const water = ensureBaseWater();
       metadata = discover();
-      return schedule();
+      return Promise.all([schedule(), water]);
     },
     setLod(lod) {
       if (lod === target && !failures.size) return pending;

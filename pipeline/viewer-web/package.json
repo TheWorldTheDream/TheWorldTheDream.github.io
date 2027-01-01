@@ -1,0 +1,6 @@
+{
+  "name": "theworld-pages-viewer",
+  "private": true,
+  "type": "module",
+  "dependencies": { "esbuild": "0.27.3" }
+}

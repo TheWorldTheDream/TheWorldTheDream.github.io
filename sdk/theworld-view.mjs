@@ -48,14 +48,69 @@ export function createViewSampler(enu) {
 
 // Hash-addressed, optional cuts. A missing, malformed or out-of-date index
 // cannot block the normal GLB path. Fetches are never retried by the viewer.
-export async function loadPreviewIndex(url) {
+export function preparePreviews(url, data) {
+  const starts = new Map(), landmarks = new Map();
+  loadPreviewIndex(url,starts,data).then(entries=>{
+    for (const [hash,item] of entries) landmarks.set(hash,item);
+  });
+  return {starts,landmarks};
+}
+
+function validParts(parts) {
+  return Array.isArray(parts) && parts.length > 0 && parts.length <= 2 &&
+    parts.every(n=>Number.isSafeInteger(n) && n >= 28 && n%4===0) &&
+    parts.reduce((sum,n)=>sum+n,0) <= 768 * 1024;
+}
+
+// One response, one gzip member, one or two independent GLBs. Never pass an
+// incomplete GLB to Three. Do not buffer the entire download to draw part 1.
+export async function* readEntryStream(body, parts) {
+  if (!validParts(parts)) throw Error('Invalid entry sizes');
+  const reader = body.pipeThrough(new DecompressionStream('gzip')).getReader();
+  let chunk, offset=0;
+  try {
+    for (const length of parts) {
+      const bytes = new Uint8Array(length);
+      let filled=0;
+      while (filled < length) {
+        if (!chunk || offset===chunk.length) {
+          const next = await reader.read();
+          if (next.done) throw Error('Incomplete entry');
+          chunk=next.value;
+          offset=0;
+        }
+        const n=Math.min(chunk.length-offset,length-filled);
+        bytes.set(chunk.subarray(offset,offset+n),filled);
+        filled+=n;
+        offset+=n;
+      }
+      const h = new DataView(bytes.buffer);
+      if (h.getUint32(0)!==0x676c5446 || h.getUint32(4,true)!==2 || h.getUint32(8,true)!==length)
+        throw Error('Invalid entry GLB');
+      yield bytes.buffer;
+    }
+    if (offset!==chunk.length || !(await reader.read()).done) throw Error('Unlisted entry data');
+  } finally {
+    await reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+}
+
+export async function loadPreviewIndex(url, starts, data) {
   const previews = new Map();
   try {
-    const result = await fetch(url, {credentials:'omit'});
-    if (!result.ok) return previews;
-    const data = await result.json();
+    if (!data) {
+      const result = await fetch(url, {credentials:'omit'});
+      if (!result.ok) return previews;
+      data = await result.json();
+    }
     if (data.version !== 1) return previews;
     const hash = /^[a-f0-9]{64}$/;
+    if (starts) for (const [key,item] of Object.entries(data.starts || {})) {
+      if (!hash.test(item?.digest) || !item.buildId || !validParts(item.parts) || !Number.isSafeInteger(item.bytes) ||
+          item.bytes<=0 || item.bytes>768*1024) continue;
+      starts.set(key,{buildId:item.buildId,url:new URL(item.digest+'.bin',url).href,parts:item.parts});
+    }
     for (const [key, item] of Object.entries(data.entries || {})) {
       if (!hash.test(key) || !hash.test(item?.digest) || !(item.maxErrorM > 0 && item.maxErrorM <= 5) ||
           !Number.isSafeInteger(item.bytes) || item.bytes <= 0 || item.bytes > 8_000_000) continue;

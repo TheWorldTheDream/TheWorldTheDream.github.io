@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "sheets": [
+    {
+      "file": "base-0c2fea95154be1ed.webp",
+      "cell": 512,
+      "columns": 4,
+      "sourcesSha256": "753812b6819b251603a7bb0e7b800e5f87f68548e3a88194c3c232d6cfabb0f3",
+      "tiles": [
+        "mat_concrete_architectural/albedo.png",
+        "mat_concrete_architectural/normal.png",
+        "mat_concrete_architectural/orm.png",
+        "mat_facade_residential_modern/albedo.png",
+        "mat_facade_residential_modern/normal.png",
+        "mat_facade_residential_modern/orm.png",
+        "mat_facade_residential_modern/emissive.png",
+        "mat_glass_curtain_sky/albedo.png",
+        "mat_glass_curtain_sky/normal.png",
+        "mat_glass_curtain_sky/orm.png",
+        "mat_glass_curtain_sky/emissive.png",
+        "mat_facade_office_stone/albedo.png",
+        "mat_facade_office_stone/normal.png",
+        "mat_facade_office_stone/orm.png",
+        "mat_facade_office_stone/emissive.png"
+      ]
+    },
+    {
+      "file": "street-3c5935040231cb34.webp",
+      "cell": 512,
+      "columns": 2,
+      "sourcesSha256": "9b1e7d8aa07290e4cf2c2cecb455612a01bc526f66921ff1bcc51bf21a70a625",
+      "tiles": [
+        "mat_asphalt_road_lanes/albedo.png",
+        "mat_asphalt_road_lanes/normal.png",
+        "mat_asphalt_road_lanes/orm.png"
+      ]
+    },
+    {
+      "file": "detail-5763a5e704fde671.webp",
+      "cell": 256,
+      "columns": 4,
+      "sourcesSha256": "67600e8e731bc62e0c366dae585ad753ed445a6f1672ce4d666afb14558575fd",
+      "tiles": [
+        "mat_glass_clear_structural/albedo.png",
+        "mat_glass_clear_structural/normal.png",
+        "mat_glass_clear_structural/orm.png",
+        "mat_glass_clear_structural/emissive.png",
+        "mat_metal_anodized_silver/albedo.png",
+        "mat_metal_anodized_silver/normal.png",
+        "mat_metal_anodized_silver/orm.png",
+        "mat_metal_champagne_bronze/albedo.png",
+        "mat_metal_champagne_bronze/normal.png",
+        "mat_metal_champagne_bronze/orm.png",
+        "mat_foliage_canopy_lush/albedo.png",
+        "mat_foliage_canopy_lush/normal.png",
+        "mat_foliage_canopy_lush/orm.png"
+      ]
+    },
+    {
+      "file": "glass-a07248d1a7f7a1f5.webp",
+      "cell": 512,
+      "columns": 4,
+      "sourcesSha256": "7f91c7bc7e5c823704943cdf28eed5b5cc4f52f43e47bef26426720bb12bf77b",
+      "tiles": [
+        "mat_glass_curtain_teal/albedo.png",
+        "mat_glass_curtain_teal/normal.png",
+        "mat_glass_curtain_teal/orm.png",
+        "mat_glass_curtain_teal/emissive.png",
+        "mat_glass_curtain_gold/albedo.png",
+        "mat_glass_curtain_gold/normal.png",
+        "mat_glass_curtain_gold/orm.png",
+        "mat_glass_curtain_gold/emissive.png",
+        "mat_glass_curtain_charcoal/albedo.png",
+        "mat_glass_curtain_charcoal/normal.png",
+        "mat_glass_curtain_charcoal/orm.png",
+        "mat_glass_curtain_charcoal/emissive.png",
+        "mat_facade_retail_podium/albedo.png",
+        "mat_facade_retail_podium/normal.png",
+        "mat_facade_retail_podium/orm.png",
+        "mat_facade_retail_podium/emissive.png"
+      ]
+    },
+    {
+      "file": "housing-d22e871b6a86fc18.webp",
+      "cell": 512,
+      "columns": 4,
+      "sourcesSha256": "1b02cbb7ae620e3a4785e09ff0ab50ac7d85e896bdfb6a8b835c4cc2d103fb3b",
+      "tiles": [
+        "mat_facade_residential_warm/albedo.png",
+        "mat_facade_residential_warm/normal.png",
+        "mat_facade_residential_warm/orm.png",
+        "mat_facade_residential_warm/emissive.png",
+        "mat_facade_residential_balcony/albedo.png",
+        "mat_facade_residential_balcony/normal.png",
+        "mat_facade_residential_balcony/orm.png",
+        "mat_facade_residential_balcony/emissive.png",
+        "mat_facade_brick_academic/albedo.png",
+        "mat_facade_brick_academic/normal.png",
+        "mat_facade_brick_academic/orm.png",
+        "mat_facade_brick_academic/emissive.png",
+        "mat_facade_industrial_metal/albedo.png",
+        "mat_facade_industrial_metal/normal.png",
+        "mat_facade_industrial_metal/orm.png",
+        "mat_facade_industrial_metal/emissive.png"
+      ]
+    },
+    {
+      "file": "roof-a7b85c64df4beddf.webp",
+      "cell": 512,
+      "columns": 4,
+      "sourcesSha256": "02952a561f277e3f6b3bd9aaae24c10337913e2da7370274cf661c871de8eeb8",
+      "tiles": [
+        "mat_facade_jiangnan_whitewall/albedo.png",
+        "mat_facade_jiangnan_whitewall/normal.png",
+        "mat_facade_jiangnan_whitewall/orm.png",
+        "mat_facade_jiangnan_whitewall/emissive.png",
+        "mat_roof_clay_tile_jiangnan/albedo.png",
+        "mat_roof_clay_tile_jiangnan/normal.png",
+        "mat_roof_clay_tile_jiangnan/orm.png",
+        "mat_shell_ptfe_perforated/albedo.png",
+        "mat_shell_ptfe_perforated/normal.png",
+        "mat_shell_ptfe_perforated/orm.png",
+        "mat_shell_ptfe_perforated/emissive.png"
+      ]
+    },
+    {
+      "file": "plaza-bd193b3b424c8805.webp",
+      "cell": 512,
+      "columns": 3,
+      "sourcesSha256": "5fb2189b0a85dfaa7ca0402cd09b3b88fe2ecdf7fc38b6558e15fdafbb5c07b5",
+      "tiles": [
+        "mat_stone_granite_plaza/albedo.png",
+        "mat_stone_granite_plaza/normal.png",
+        "mat_stone_granite_plaza/orm.png",
+        "mat_stone_travertine_warm/albedo.png",
+        "mat_stone_travertine_warm/normal.png",
+        "mat_stone_travertine_warm/orm.png"
+      ]
+    }
+  ]
+}

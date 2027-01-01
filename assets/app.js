@@ -1,5 +1,5 @@
 // TheWorld homepage. The standalone Viewer boots from viewer.js.
-import { DICT, detectInitialLang, saveLang } from './i18n.js?v=14';
+import { DICT, detectInitialLang, saveLang } from './i18n.js?v=16';
 import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=14';
 
 const HANGZHOU_METRO='asia/china/zhejiang/hangzhou';
@@ -382,5 +382,35 @@ export async function initWorldExperience() {
   cityGlobe = mountCityGlobe(document.getElementById('city-globe'), activeCatalog, currentLang, LEGACY_METROS);
   alignFragment();
 }
+
+// Warm the HTTP cache without executing Three.js, starting a second renderer
+// or downloading a city on behalf of someone just reading the homepage.
+let warming = false;
+function warmViewer() {
+  const network = navigator.connection;
+  if (warming || document.visibilityState !== 'visible' || network?.saveData ||
+      ['slow-2g','2g','3g'].includes(network?.effectiveType)) return;
+  const entry = document.querySelector('script[data-viewer]')?.dataset.viewer;
+  if (!entry) return;
+  warming = true;
+  const scripts = [entry,'./vendor/three/three.core.js','./vendor/three/three.webgpu.js','./vendor/three/three.tsl.js'];
+  for (const href of scripts) {
+    const hint = document.createElement('link');
+    hint.rel = 'prefetch';
+    hint.as = 'script';
+    hint.fetchPriority = 'low';
+    hint.href = href;
+    document.head.append(hint);
+  }
+}
+// A city link may be ready before the globe and gallery images finish.
+function warmOnIntent(event) {
+  if (event.target.closest?.('a[href*="viewer.html"]')) warmViewer();
+}
+for (const event of ['pointerover','focusin','pointerdown']) document.addEventListener(event,warmOnIntent);
+window.addEventListener('load',()=>{
+  if (window.requestIdleCallback) window.requestIdleCallback(warmViewer);
+  else setTimeout(warmViewer,600);
+},{once:true});
 
 initWorldExperience();

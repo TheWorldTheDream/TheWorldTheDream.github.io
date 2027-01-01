@@ -52,6 +52,7 @@ self.onmessage = async ({data}) => {
       controller = data.controller;
       slots = data.slots;
       const mod = await WebAssembly.compile(data.bytes);
+      self.postMessage({compiled:true});
       for (const item of WebAssembly.Module.imports(mod)) {
         if (item.module !== 'tw' || item.kind !== 'function' ||
             !(controller ? ['pose','camera','focus'] : ['pose']).includes(item.name)) {
@@ -74,3 +75,4 @@ self.onmessage = async ({data}) => {
     self.postMessage({error: String(error.message).slice(0, 200)});
   }
 };
+self.postMessage({loaded:true});

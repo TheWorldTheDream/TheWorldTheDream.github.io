@@ -108,11 +108,18 @@ test('terrain fringe is culled only within a live neighbouring core, and is reve
   const a=make('a',[0,-10,10,0],g);
   const b=make('b',[10,-10,20,0],geo([10,0,0,10,0,10,20,0,0,20,0,10],[0,1,2,1,3,2]));
   const update=createTerrainCoverage(T,{wgs84ToLocal:(x,lat)=>({x,z:-lat})});
+  const index=g.index;
+  const sample=createSurfaceSampler(T,{subRegions:[a,b]});
+  assert.equal(sample(12.5,1.5,false),5);
   update([a,b]);
-  assert.deepEqual([...g.index.array],[0,1,2,4,5,6]);
+  assert.equal(g.index,index);
+  assert.deepEqual([...g.index.array.slice(0,g.drawRange.count)],[0,1,2,4,5,6]);
+  assert.equal(sample(12.5,1.5,false),0);
   b.group.visible=false;
   update([a,b]);
-  assert.equal(g.index.count,9);
+  assert.equal(g.index,index);
+  assert.equal(g.drawRange.count,9);
+  assert.equal(sample(12.5,1.5,false),5);
 });
 
 test('street lights follow real road edges, never runways or hidden meshes',()=>{

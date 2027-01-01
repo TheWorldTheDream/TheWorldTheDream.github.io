@@ -8,7 +8,7 @@ export function createTerrainCoverage(THREE, enu) {
     const entries = [];
     for (const {layers, manifest, group} of districts) {
       const terrain = layers.terrainMid?.visible ? layers.terrainMid : layers.terrainLow;
-      if (!group.visible || !terrain?.visible || !manifest.bounds) continue;
+      if (!group.visible || !terrain?.visible || terrain.userData?.entryView || !manifest.bounds) continue;
       const [w,s,e,n] = manifest.bounds;
       const a = enu.wgs84ToLocal(w,n), b = enu.wgs84ToLocal(e,s);
       entries.push({terrain, id:manifest.id, x0:a.x, z0:a.z, x1:b.x, z1:b.z});
@@ -21,11 +21,10 @@ export function createTerrainCoverage(THREE, enu) {
       own.terrain.traverse(mesh => {
         if (!mesh.isMesh || !mesh.geometry.index || mesh.geometry.groups.length) return;
         const geometry = mesh.geometry;
-        const record = cache.get(geometry) ?? {original:geometry.index};
+        const record = cache.get(geometry) ?? {};
         if (record.revision === revision) return;
         cache.set(geometry,record);
         record.revision = revision;
-        const original = record.original;
         const p = geometry.attributes.position;
         const mask = new Uint32Array(p.count);
         const v = new THREE.Vector3();
@@ -37,21 +36,25 @@ export function createTerrainCoverage(THREE, enu) {
             if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) mask[i] |= 1 << j;
           }
         }
-        const ids = original.array;
-        let kept, count = 0;
+        // WebGPU caches the live index buffer. Keep the same attribute and
+        // capacity across swaps, including when a second district arrives.
+        const index = geometry.index;
+        const ids = record.original ?? index.array;
+        let count = 0;
         for (let k=0;k<ids.length;k+=3) {
           const a=ids[k], b=ids[k+1], c=ids[k+2];
-          if (mask[a] & mask[b] & mask[c]) {
-            if (!kept) {
-              kept=new ids.constructor(ids.length);
-              kept.set(ids.subarray(0,k));
-              count=k;
-            }
-          } else if (kept) {
-            kept[count++]=a; kept[count++]=b; kept[count++]=c;
+          if (mask[a] & mask[b] & mask[c]) continue;
+          if (record.original || k!==count) {
+            record.original ??= ids.slice();
+            index.array[count]=a; index.array[count+1]=b; index.array[count+2]=c;
           }
+          count+=3;
         }
-        geometry.setIndex(kept ? new THREE.BufferAttribute(kept.subarray(0,count),1) : original);
+        if (count!==ids.length || record.original) {
+          record.original ??= ids.slice();
+          geometry.setDrawRange(0,count);
+          index.needsUpdate=true;
+        }
       });
     }
   };
@@ -76,7 +79,7 @@ function indexStrips(geometry) {
     }
     limits[j]=x0; limits[j+1]=z0; limits[j+2]=x1; limits[j+3]=z1;
   }
-  return {p,ids,count,limits};
+  return {p,ids,count,limits,version:geometry.index?.version};
 }
 
 export function createSurfaceSampler(THREE, region) {
@@ -99,7 +102,7 @@ export function createSurfaceSampler(THREE, region) {
     const u=(x-m[12])/m[0], v=(z-m[14])/m[10], box=g.boundingBox;
     if (box && (u<box.min.x || u>box.max.x || v<box.min.z || v>box.max.z)) return;
     let table=strips.get(g);
-    if (!table || table.ids!==g.index?.array) {
+    if (!table || table.ids!==g.index?.array || table.version!==g.index?.version) {
       table=indexStrips(g);
       strips.set(g,table);
     }

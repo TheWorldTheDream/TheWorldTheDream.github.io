@@ -100,7 +100,6 @@ test('streaming batches, cancellation, failed items and resident cache stay boun
 
 function fakeRegion(id,events) {
   return {id,manifest:{origin},landmarks:[{id:'test'}],landmarkProgress:{done:0,total:1,failed:0},
-    async setLod(lod){this.lod=lod;events.push(id+' '+lod);},
     async prepareLod(lod){return ()=>{this.lod=lod;events.push(id+' '+lod);};},
     async ensureLandmarkRegistry(){events.push(id+' index');},
     planLandmarks(){events.push(id+' plan');},
@@ -150,10 +149,62 @@ test('a quality downgrade interrupts an in-flight model, never commits stale hig
   assert.equal(city.lod,'low');
 });
 
+test('a slow river does not block first render, other levels or the next camera selection',async()=>{
+  const events=[], city=fakeRegion('first',events);
+  const river=Promise.withResolvers(), loaded=Promise.withResolvers();
+  const requests=[];
+  let transfer;
+  city.ensureWater=update=>{events.push('river');transfer=update;return river.promise;};
+  const prepare=city.prepareLod.bind(city);
+  city.prepareLod=(lod,options)=>{requests.push([lod,options.deferWater]);return prepare(lod);};
+  const stream=openStream(city,events,{initialLod:'mid',onStatus:s=>{
+    events.push(s.stage);
+    if (s.stage==='water') loaded.resolve();
+  }});
+  await stream.bootstrap();
+  assert.deepEqual(events,['first low']);
+  const streaming=stream.beginStreaming();
+  transfer({loaded:80,total:500});
+  const readings=[], trip=new AbortController();
+  const cruise=stream.ensureBaseWater(event=>readings.push(event),trip.signal);
+  transfer({loaded:160,total:500});
+  trip.abort();
+  transfer({loaded:300,total:500});
+  assert.deepEqual(readings,[{stage:'water',loaded:80,total:500},{stage:'water',loaded:160,total:500}]);
+  await loaded.promise;
+  assert.equal(stream.lod,'mid');
+  assert.ok(!events.includes('ready'));
+  await stream.setLod('low');
+  assert.equal(stream.lod,'low');
+  river.resolve();
+  await streaming;
+  assert.equal(await cruise,true);
+  assert.equal(events.filter(s=>s==='river').length,1);
+  assert.equal(events.at(-1),'ready');
+  assert.deepEqual(requests,[['low',true],['mid',true],['low',true]]);
+});
+
+test('water errors keep available geometry and do not retry when changing LOD',async t=>{
+  const events=[], city=fakeRegion('first',events);
+  t.mock.method(console,'warn',()=>{});
+  let calls=0,status;
+  city.ensureWater=async()=>{calls++;throw Error('Missing water');};
+  const stream=openStream(city,events,{onStatus:s=>{status=s;}});
+  await stream.bootstrap();
+  await stream.beginStreaming();
+  assert.equal(stream.lod,'high');
+  assert.equal(await stream.ensureBaseWater(),false);
+  await stream.setLod('mid');
+  assert.equal(status.failed,1);
+  assert.equal(calls,1);
+  assert.equal(stream.lod,'mid');
+});
+
 test('a missing tile never commits a partial parent and child swap',async t=>{
   const events=[], tile=fakeRegion('base',events), city=fakeRegion('street',events);
   t.mock.method(console,'warn',()=>{});
-  tile.prepareLod=async()=>{throw Error('Missing tile');};
+  const prepare=tile.prepareLod.bind(tile);
+  tile.prepareLod=async lod=>{if(lod==='low')return prepare(lod);throw Error('Missing tile');};
   let status;
   const stream=openStream(city,events,{tiles:[tile],city:{},select:(_,lod)=>new Map([[tile,lod],[city,lod]]),
     onStatus:s=>{status=s;}});

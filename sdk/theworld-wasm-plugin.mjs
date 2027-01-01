@@ -25,13 +25,15 @@ export function disposeModel(root) {
   for (const resource of resources) resource.dispose();
 }
 
-async function loadModel(url, signal) {
+async function loadModel(url, signal, report) {
   if (url.startsWith('builtin:')) {
     const plugin = builtins.find(p => p.id === url.slice(8));
     const mod = await plugin.load();
-    return mod.createModel(signal);
+    signal.throwIfAborted();
+    return mod.createModel(signal,report);
   }
-  const bytes = await fetchBytes(url, LIMIT, signal);
+  const bytes = await fetchBytes(url, LIMIT, signal, report);
+  report({stage:'decode',loaded:bytes.byteLength,total:bytes.byteLength});
   validateModel(bytes);
   const manager = new THREE.LoadingManager();
   manager.setURLModifier(address => {
@@ -44,20 +46,34 @@ async function loadModel(url, signal) {
 
 export function createModelPool() {
   const cache = new Map();
-  return function acquire(url) {
+  return function acquire(url, onProgress) {
     if (!cache.has(url)) {
       const aborter = new AbortController();
-      const promise = loadModel(url, aborter.signal);
-      cache.set(url, {promise, aborter, refs: 0});
+      const record = {aborter, refs:0, listeners:new Set(), event:{stage:'model',model:url}};
+      const publish = event => {
+        record.event = {...record.event, ...event};
+        for (const listener of record.listeners) listener(record.event);
+      };
+      record.promise = loadModel(url,aborter.signal,publish).then(scene=>{
+        publish({stage:'modelReady'});
+        record.listeners.clear();
+        return scene;
+      });
+      cache.set(url, record);
     }
     const record = cache.get(url);
     record.refs++;
+    if (onProgress) {
+      onProgress(record.event);
+      if (record.event.stage !== 'modelReady') record.listeners.add(onProgress);
+    }
     let released = false;
     return {
       scene: record.promise.then(model => model.clone(true)),
       release() {
         if (released) return;
         released = true;
+        record.listeners.delete(onProgress);
         if (--record.refs) return;
         cache.delete(url);
         record.aborter.abort();
@@ -121,22 +137,39 @@ export async function createWasmPlugin(spec, ctx, acquire, signal) {
   }
   try {
     signal.throwIfAborted();
-    const bytes = await fetchBytes(spec.wasm, 4*MB, signal);
-    for (const url of spec.models) leases.push(acquire(url));
+    // Network waits aren't part of the external code's execution budget.
+    // Fetch the worker, WASM and approved models concurrently on activation.
+    const progress = event => ctx.onProgress?.(event);
+    let workerLoaded = false, bytes;
+    function compile() {
+      if (!bytes || stopped) return;
+      if (!workerLoaded) { progress({stage:'worker'}); return; }
+      progress({stage:'compile'});
+      send({bytes, controller, slots: leases.length}, [bytes], 5000);
+      bytes = null;
+    }
     signal.addEventListener('abort', cancel, {once: true});
-    worker = new Worker(new URL('./theworld-plugin-worker.mjs', import.meta.url), {type:'module', name: spec.id});
+    worker = new Worker(new URL('./theworld-plugin-worker.mjs?v=16', import.meta.url), {type:'module', name: spec.id});
     worker.onerror = event => { event.preventDefault(); fail(Error(event.message || 'WASM worker stopped')); };
     worker.onmessage = ({data}) => {
+      if (stopped) return;
+      if (data.loaded) { workerLoaded = true; compile(); return; }
+      if (data.compiled) { progress({stage:'initialize'}); return; }
       clearTimeout(timer);
       waiting = false;
-      if (stopped) return;
       if (data.error) return fail(Error(data.error));
       if (data.ready) return frame(0);
       latest = data;
-      initResolve();
+      if (initResolve) {
+        progress({stage:'running'});
+        initResolve();
+        initResolve = null;
+      }
     };
-    send({bytes, controller, slots: leases.length}, [bytes], 5000);
-    [models] = await Promise.all([Promise.all(leases.map(l => l.scene)), initialized]);
+    const download = fetchBytes(spec.wasm, 4*MB, signal, info=>progress({stage:'wasm',...info}))
+      .then(buffer=>{ bytes=buffer; compile(); });
+    for (const url of spec.models) leases.push(acquire(url));
+    [models] = await Promise.all([Promise.all(leases.map(l => l.scene)), initialized, download]);
     signal.throwIfAborted();
     ready = true;
     for (const model of models) {
