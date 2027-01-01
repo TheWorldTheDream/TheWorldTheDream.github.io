@@ -22,6 +22,7 @@ from build_region import (RasterGrid, LocalENU, _ground_at_lonlat, build_buildin
                           compute_bare_ground, compute_water_elevation_field)
 from build_hangzhou_metro_context import layer
 from hangzhou_shixin.profiles import SOURCES, mapped
+from hangzhou_shixin.silhouettes import fallback
 from hangzhou_shixin.reviews import definitions, photo_list
 from photo_quality import reviewed_photo_set
 from sync_building_provenance import inspect_glb_provenance, write_json
@@ -207,10 +208,12 @@ def recompile(folder, registry, manifest, features, dem, ground, lc):
     """Use the standard district compiler and exact replacement IDs. No radius cut."""
     origin = manifest['origin']
     low, mid = (folder/'buildings'/s for s in ('low.glb', 'mid.glb'))
+    enu = LocalENU(origin['lon'], origin['lat'])
     b_low, b_mid, summary = build_buildings_lods(
-        low, mid, features, dem, ground, lc, LocalENU(origin['lon'], origin['lat']),
+        low, mid, features, dem, ground, lc, enu,
         list(dem.bounds), folder/'landmarks/registry.json',
-        folder/'building/references/style-overrides.json', region_cfg=read(SOURCE/'region-config.json'))
+        folder/'building/references/style-overrides.json', region_cfg=read(SOURCE/'region-config.json'),
+        landmark_silhouettes=fallback(enu, features, registry))
     stats = manifest['stats']
     if (summary['buildingsLow'] != stats['buildingsCount'] or
             summary['buildingsMid']+summary['landmarkCutouts'] != stats['buildingsCount']):
@@ -225,8 +228,8 @@ def recompile(folder, registry, manifest, features, dem, ground, lc):
                  unmodeledOver100mCount=summary['unmodeledOver100mCount'])
     for key in ('bytes', 'triangles'):
         stats[key]['buildingsMid'] = b_mid[key]
-    if b_low['triangles'] != stats['triangles']['buildingsLow']:
-        raise ValueError('Inconsistent LoD1 count')
+    stats.update({key: summary[key] for key in ('silhouetteSourceCount', 'landmarkSilhouettes')})
+    stats['triangles']['buildingsLow'] = b_low['triangles']
     stats['bytes']['buildingsLow'] = b_low['bytes']
     h = sha256(mid.read_bytes())
     h.update(low.read_bytes())

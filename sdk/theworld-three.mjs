@@ -31,6 +31,14 @@ import { createCityStream, mapLimited } from './theworld-stream.mjs?v=15';
 
 const RAD = Math.PI / 180;
 
+// Optional authored luminaire colour in linear RGB. Invalid glTF extras
+// should receive the same fallback and pool key as a legacy material.
+function nightColor(material) {
+  const rgb = material.userData.nightColor;
+  return Array.isArray(rgb) && rgb.length === 3 &&
+    rgb.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? rgb : null;
+}
+
 // Keep surveyed pavement in its original ENU frame. At approach distances
 // centimetres between paint, paving and grass can round to the same depth.
 // Draw in construction order, with a small integer bias for each surface.
@@ -708,7 +716,7 @@ export class TheWorldClient {
         const gain = kind === 'landmark' ? mat.userData?.nightGain : undefined;
         const finish = (procedural && !mat.map) || Number.isFinite(gain)
           ? [mat.metalness, mat.roughness, mat.opacity, mat.emissive?.getHexString?.(),
-              mat.userData?.finish, gain].join('/')
+              mat.userData?.finish, gain, nightColor(mat)].join('/')
           : '';
         const poolKey = canPool ? [procedural ? 'context' : 'base', name,
           mat.color?.getHexString?.(), mat.side, finish, family].join(':') : null;
@@ -1583,8 +1591,10 @@ export class TheWorldClient {
         if (Number.isFinite(m.userData.nightGain)) {
           // Keep station lettering legible and narrow linear features
           // distinct from office windows and unfinished curtain walls.
+          const rgb = nightColor(m);
           if (m.userData.finish === 'red') m.emissive.setRGB(1, 0.012, 0.004);
           else if (mode === 'cyber_pulse') m.emissive.setRGB(0.45, 0.94, 1);
+          else if (rgb) m.emissive.setRGB(...rgb);
           else if (m.userData.finish === 'amber') m.emissive.setRGB(1, 0.26, 0.08);
           else m.emissive.setRGB(1, 0.80, 0.46);
           m.emissiveIntensity = 2.15 * litFactor * m.userData.nightGain;

@@ -10,6 +10,7 @@ from .profiles import mapped, SOURCES
 
 from .haoyue import haoyue_entries
 from .minhe import minhe_entries
+from .jincheng import jincheng_entries
 from .pinglan import pinglan_entries
 from .yuelang import yuelang_entries
 
@@ -165,4 +166,5 @@ def definitions():
         *yuelang_entries(),
         *haoyue_entries(),
         *pinglan_entries(),
+        *jincheng_entries(),
     ]

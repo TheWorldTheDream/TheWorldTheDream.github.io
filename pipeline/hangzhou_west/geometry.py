@@ -252,6 +252,8 @@ class Assembly:
         for slot, (k, m) in zip(doc['materials'], layers, strict=True):
             slot['emissiveFactor'] = m.emissive
             slot['extras'] = {'finish': k, 'nightGain': getattr(m, 'night_gain', PALETTE[k][-1])}
+            if hasattr(m, 'night_color'):
+                slot['extras']['nightColor'] = m.night_color
         block = json.dumps(doc, separators=(',', ':')).encode()
         block += b' '*(-len(block) % 4)
         rest = data[20+length:]

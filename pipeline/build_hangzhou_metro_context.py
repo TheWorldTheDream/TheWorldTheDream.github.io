@@ -328,8 +328,17 @@ def prepare_site_controls(raw, grids, buildings):
     return city_grids(raw)
 
 
+def city_silhouettes(enu, features):
+    from hangzhou_west.silhouettes import fallback as west
+    from hangzhou_shixin.silhouettes import fallback as shixin
+    matches = [item for build in (west, shixin) if (item := build(enu, features))]
+    if not matches:
+        return None
+    sources, layers, heights = zip(*matches)
+    return set.union(*sources), [layer for group in layers for layer in group], max(heights)
+
+
 def compile_tile_buildings(tile, grids, styles, name, features):
-    from hangzhou_west.silhouettes import fallback
     if not features:
         return {'buildingsLow': 0, 'heightSources': {}, 'maxHeightM': 0}, {'triangles': 0}, None
     dem, ground, cover = grids
@@ -340,7 +349,7 @@ def compile_tile_buildings(tile, grids, styles, name, features):
     glb, _, summary = build_buildings_lods(
         path, None, features, dem, ground.arr, cover, enu, tile['bounds'],
         out / 'landmarks/registry.json', styles, region_cfg=BUILDING_CONFIG, low_only=True,
-        landmark_silhouettes=fallback(enu, features) if name == 'low.glb' else None,
+        landmark_silhouettes=city_silhouettes(enu, features) if name == 'low.glb' else None,
         compact_indices=True)
     if summary['buildingsLow'] != len(features):
         raise ValueError(f"{tile['id']}: unexpected missing source footprints {summary['buildingsLow']} / {len(features)}")
@@ -366,6 +375,11 @@ def refresh_tile_context(city, grids, buildings, owners, styles):
             layers['low'] = low
             stats['triangles']['low'] = glb['triangles']
             stats.update(heightSources=full['heightSources'], maxBuildingHeightM=full['maxHeightM'])
+            for name in ('silhouetteSourceCount', 'landmarkSilhouettes'):
+                if name in full:
+                    stats[name] = full[name]
+                else:
+                    stats.pop(name, None)
         if len(part['outside']) == len(part['buildings']):
             mid, triangles = layers['low'], stats['triangles']['low']
         else:
@@ -482,10 +496,11 @@ def compile_variants(raw, grids, districts, kept):
         parts = [footprint(f) for f in kept[slug]
                  if not (west <= f['properties']['centroidLon'] <= east and
                          south <= f['properties']['centroidLat'] <= north)]
+        enu = MeshENU(origin['lon'], origin['lat'])
         low, mid, stats = build_buildings_lods(out / f'{slug}-low.glb', out / f'{slug}-mid.glb', kept[slug],
-             dem, ground.arr, cover, MeshENU(origin['lon'], origin['lat']), dem.bounds,
+             dem, ground.arr, cover, enu, dem.bounds,
              CITY / slug / 'landmarks/registry.json', CITY / slug / 'building/references/style-overrides.json',
-             config, compact_indices=True)
+             config, compact_indices=True, landmark_silhouettes=city_silhouettes(enu, kept[slug]))
         if stats['buildingsLow'] != len(kept[slug]):
             raise ValueError(f'{slug}: city overlay lost source footprints')
         variants[slug] = {'buildings': {lod: f'../metro/districts/{slug}-{lod}.glb' for lod in ('low', 'mid')},

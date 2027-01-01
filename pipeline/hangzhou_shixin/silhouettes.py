@@ -1,0 +1,113 @@
+"""Share the measured assemblies' plans with the textureless streaming layer.
+
+Keep a single vertex-colour batch per tile and use the real base elevations.
+A secondary footprint under a shop or a needle on a roof must not turn a
+whole complex into a prism with the height of its highest point.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from shapely.geometry import Polygon
+
+from hangzhou_west.geometry import Skin, lift
+from . import kaiyuan, lvdu
+from .profiles import close, mapped
+
+
+class Skyline(Skin):
+    def __init__(self):
+        super().__init__('landmark_proxy__shixin', double_sided=True,
+                         use_vertex_color=True, metallic=.08, roughness=.71)
+
+    def orient(self, origin, u, mirror_width=None):
+        x, z = u
+        self.delta = self.anchor + lift(origin, 0.)
+        self.rotation = np.array([[x, 0., z], [0., 1., 0.], [-z, 0., x]])
+        self.flip = mirror_width is not None
+        if self.flip:
+            self.delta += mirror_width*self.rotation[0]
+            self.rotation[0] *= -1.
+
+    def tint(self, colour):
+        self.shade = colour
+        return self
+
+    def add_mesh(self, pos, idx, nor=None, uv=None, col=None):
+        if self.flip:
+            idx = np.asarray(idx).reshape(-1, 3)[:, ::-1]
+        if nor is not None:
+            nor = nor @ self.rotation
+        super().add_mesh(pos @ self.rotation + self.delta, idx, nor=nor, col=self.shade)
+
+
+def hotel(m, q):
+    center, axis, g = kaiyuan.frame(q)
+    m.orient(center, axis)
+    outline, _ = kaiyuan.courtyard(g)
+    m.tint((.384, .248, .17)).slab(Polygon(outline).simplify(.48), -2.58, kaiyuan.PODIUM, False)
+    h = kaiyuan.LEVELS[-1]
+    ring = kaiyuan.boxring(kaiyuan.WIDTH/2, kaiyuan.DEPTH/2)
+    m.tint((.594, .489, .364)).slab(ring, kaiyuan.PODIUM, h, False)
+    # Preserve the rear lift banks and the shadow gaps seen from the river.
+    m.tint((.117, .137, .138))
+    m.box(np.array([-4.52, 4.52]), 76.95, 22., 6.8, 111.5, 5.61)
+    m.box(0., np.array([kaiyuan.LEVELS[11], kaiyuan.LEVELS[26]])-1.9, 0.,
+          kaiyuan.WIDTH+.29, 3.5, kaiyuan.DEPTH+.29)
+    m.tint((.728, .455, .137))
+    for lo, hi, base, inner, outer in kaiyuan.crown_steps():
+        m.surface([lift(close(kaiyuan.boxring(*ext)), y)
+                   for y, ext in [(lo, base), (hi, outer), (hi, inner)]], reverse=True)
+    m.box(0., 206.74, 0., 3.42, .33, 3.42)
+    m.box(0., (206.9+kaiyuan.HEIGHT)/2, 0., .58, kaiyuan.HEIGHT-206.9, .58)
+
+
+def world_trade(m, q, west):
+    origin, axis, w, d, back, depth = lvdu.frame(q, west)
+    ring, _, _ = lvdu.elevations(w, d, back, depth)
+    m.orient(origin, axis, w if west else None)
+    outline = Polygon(ring).simplify(.78)
+    m.tint((.239, .258, .242)).slab(outline, -2.58, lvdu.LEVELS[3], False)
+    m.tint((.16, .431, .345)).slab(outline, lvdu.LEVELS[3], 98.26, False)
+    m.tint((.505, .564, .543))
+    ends = np.array([16., w-1.8])
+    m.box(ends.mean(), 103.8, 5.68, np.ptp(ends)+5.93, .84, 9.34)
+    m.box(ends.mean(), 103.78, -.55, np.ptp(ends), 1.89, 1.94)
+    m.box(ends, 101., 4.32, 2.72, 6., 3.14)
+    m.box(ends, 101.72, -.55, 3.46, 8.4, 3.46)
+    m.box(ends, (105.92+lvdu.HEIGHT)/2, -.55, .57, lvdu.HEIGHT-105.92, .57)
+    if not west:
+        arcade, _, heel = lvdu.arcade_plan(q, origin, axis)
+        m.tint((.314, .228, .18)).slab(Polygon(arcade).simplify(.56), -2.6, 17.94, False)
+        m.slab(heel, -2.56, 14.33, False)
+
+
+PLANS = {
+    'new-century-grand-hotel': (('544319782',), hotel, ()),
+    'lvdu-world-trade-west': (('1010851633',), world_trade, (True,)),
+    'lvdu-world-trade-east': (('1010851634', '1010851635'), world_trade, (False,)),
+}
+
+
+def fallback(enu, features, registry=None):
+    ids = {str(f['properties']['osm_id']).split('/')[-1] for f in features}
+    hits = [key for key, (ways, _, _) in PLANS.items() if ids.intersection(ways)]
+    if not hits:
+        return None
+    if registry is None:
+        path = Path('asia/china/zhejiang/hangzhou/xiaoshan/landmarks/registry.json')
+        registry = json.loads(path.read_text(encoding='utf-8'))
+    rows = {r['id']: r for r in registry['landmarks']}
+    replaced = set()
+    m = Skyline()
+    for key in hits:
+        ways, build, args = PLANS[key]
+        row = rows[key]
+        if (set(ways) != set(row['replacesOsmIds']) or not ids.issuperset(ways)
+                or replaced.intersection(ways)):
+            raise ValueError(f'Incomplete or ambiguous silhouette sources for {key}')
+        replaced.update(ways)
+        x, z = enu.to_xz(row['lon'], row['lat'])
+        m.anchor = np.array([x, row['baseAltM'], z])
+        build(m, mapped(ways[0], row['lon'], row['lat']), *args)
+    return replaced, [m], max(rows[key]['heightM'] for key in hits)

@@ -418,5 +418,129 @@
     "viewHeightEvidence": "路边仰看设备层和竖肋，画面下部可见树冠及商业檐口，机位高度未公布。",
     "sha256": "6da0379737490632add3cd23c4ba9443a629cf95eabf374b256fecb771ee874a",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-horse": {
+    "imageId": "paper45_49-3.jpg",
+    "descriptionUrl": "https://xsrb.xsnet.cn/resfile/2026-02-15/08/xsrb2026021508.pdf#page=1",
+    "author": "《萧山日报》2026 年 2 月 15 日第 8 版《红梅迎新岁 萧然万象新》范方斌",
+    "captureDate": "2026",
+    "dateEvidence": "画面可读 2026、马年及“把福袋走”，与报道中春节前刚布置的人民广场南侧同名生肖花坛一致。按本次迎春布置至见报记录年度，不将报纸日期当拍摄日。",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "摄影者从花坛前平望布景，镜头上方同时可见两座塔楼的正面和底商，未推定机位海拔。",
+    "sha256": "81b0fb93be108b35e144e669aa3b34dd9182d536fcdaa97d1c85e711492f5ad4",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-park": {
+    "imageId": "paper45_34-2.jpg",
+    "descriptionUrl": "https://xsrb.xsnet.cn/resfile/2026-01-13/03/xsrb2026011303.pdf#page=1",
+    "author": "《萧山日报》2026 年 1 月 13 日第 3 版，蒋超、范方斌",
+    "captureDate": "",
+    "dateEvidence": "人民广场多次使用的全景，见报日期不足以确定拍摄时间，仅核对结构。",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "视线高于公园树冠，可见塔顶侧面，具体拍摄方式与高度不详。",
+    "sha256": "dc787735b178cc9ad5105b4174e211082d56ffdaff64b1b7ac701e666c28ed5d",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-court": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/667019.html",
+    "dateEvidence": "外景图无原始拍摄日，路径指向 2019 年，仅作历史结构参考。",
+    "captureDate": "",
+    "author": "吉屋网 · 绿都世贸广场公寓相册",
+    "imageId": "367058_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "入口广场由下向上拍摄，前景可见车辆。",
+    "sha256": "8bb5df471f8826eb62681cdc008e310fdba98d5de094d4e4352028f49c397c28",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-name": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/667019.html",
+    "dateEvidence": "外景图无原始拍摄日，路径指向 2019 年，仅作历史结构参考。",
+    "captureDate": "",
+    "author": "吉屋网 · 绿都世贸广场公寓相册",
+    "imageId": "367060_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "入口广场仰拍，门厅和车辆在近处。",
+    "sha256": "68727f21981692ed2e8bef06c205f6864e69ee8bcf9baa81415f27ba7f995526",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-arc": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/667019.html",
+    "dateEvidence": "外景图无原始拍摄日，路径指向 2019 年，仅作历史结构参考。",
+    "captureDate": "",
+    "author": "吉屋网 · 绿都世贸广场公寓相册",
+    "imageId": "367061_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "商业入口前仰拍，两边角楼与门廊同框。",
+    "sha256": "6325dd7230b18078bd6a5dadbc95c6f429e1061c1ae97d77e6f076f97ca84f2e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ld-rise": {
+    "descriptionUrl": "https://m.thepaper.cn/newsDetail_forward_16118551",
+    "dateEvidence": "2022 年元旦或以前的照片，仅作历史参考。",
+    "captureDate": "",
+    "author": "萧山发布，2022 年元旦人民广场启用报道",
+    "imageId": "887.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从人民广场喷泉附近的行人视角仰看塔楼和连体侧楼。",
+    "sha256": "a02bf048bf55f6bca2d110effd5d236a46e88fd6be31a7fac1033805f36ff195",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "kaiyuan-inspection": {
+    "imageId": "kaiApr_978.png",
+    "descriptionUrl": "https://static.sse.com.cn/bond/bridge2/disclosure/announcement/c/202604/9c0e79_20260421_TSGS.pdf#page=978",
+    "author": "深圳市戴德梁行土地房地产评估有限公司 · 开元旅业初次申报估价报告 5.7 估价对象 1 外观 1、外观 2",
+    "captureDate": "2026-01",
+    "dateEvidence": "初次申报稿现场查勘附图，按同一报告 3.16（PDF 第 920 页）记载的 2026 年 1 月 15 至 20 日查勘时段归档，单张无时间戳。9 月稿第 1029 页仍沿用同两幅，不能把二次查勘或公告时间当作新拍摄。",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "两图均自建筑前地面朝上，入口车道、门洞、树木和塔身同框。未把画面外的塔冠计为近景可见部分。",
+    "sha256": "1f50b195795bd95e48d4398a18410cabe1d0164cc0a75fa0eb00137c27917c56",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。",
+    "captureInterval": [
+      "2026-01-15",
+      "2026-01-20"
+    ]
+  },
+  "kaiyuan-side": {
+    "imageId": "../review-wuchang/hotel-old2.jpg",
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Xiaoshan_Kaiyuan_Grand_Hotel_02.jpg",
+    "author": "Huandy618 / Wikimedia Commons (CC BY-SA 4.0)",
+    "captureDate": "2014-12-08",
+    "dateEvidence": "Commons 原始拍摄日期，历史资料。",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "前景为人行道、地铁出口和非机动车，仰视主楼有轻微透视收窄。",
+    "sha256": "2c31518292673abe22784e89139b1b411325a7f8616fbc68e320780c6143ce0d",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "kaiyuan-gold": {
+    "descriptionUrl": "https://www.newcenturygrandhangzhou.cn/Contact.html",
+    "dateEvidence": "该外观照片也用于其他酒店介绍网页，无可核实拍摄日，辅助核对金色塔冠。",
+    "captureDate": "",
+    "author": "杭州开元名都大酒店信息页 · 暮色外观",
+    "imageId": "02025120008k04caq7A14_R_960_660_R5_D.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "暮色时视点高于裙房，可见其屋面和对街道路，视高未核实。",
+    "sha256": "bf6a8e26d5d7fe43c39944f3f8bc31a30a63caffcc89098c83e690a1cd8564e9",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "kaiyuan-north": {
+    "descriptionUrl": "https://www.meetingschina.com/hotel/343.html",
+    "dateEvidence": "历史全景中可见旧公园，未注明拍摄日期。",
+    "captureDate": "",
+    "author": "会议场地页面 · 杭州开元名都大酒店",
+    "imageId": "a_591640dbb9b6e.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "人民广场以北越过公园拍摄，能看到前场和周围街区，视高未核实。",
+    "sha256": "a0e4af2c400b0217db1863fbf9c069bacdcf7fa9a21f4acf38f14f708f1e959c",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

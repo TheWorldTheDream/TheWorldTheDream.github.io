@@ -78,25 +78,104 @@ class Shixin(unittest.TestCase):
         ids = [1089987749, 1089987750, 1444652619, 1444652620, 1444652621, 1444652622,
                581869906, 581869907, 581869908, 581869909, 581869903, 581869904,
                581869887, 581869888, 581869889, 581869890, 1020171745,
-               581869885, 581869886, 920617150, 920617151, 1085498447]
+               581869885, 581869886, 920617150, 920617151, 1085498447,
+               1010851633, 1010851634, 544319782]
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
-        tile = next(t for t in metro['contextTiles'] if t['id'] == 'r2c4')
-        for low, mid, anchor in [
-            ('xiaoshan/buildings/low.glb', 'xiaoshan/buildings/mid.glb', origin),
-            ('metro/districts/xiaoshan-low.glb', 'metro/districts/xiaoshan-mid.glb', origin),
-            (tile['layers']['buildings']['low'], tile['layers']['buildings']['mid'], tile['origin'])
-        ]:
-            far = mesh(DISTRICT.parent/low)
-            context = mesh(DISTRICT.parent/mid) if mid else None
+        layers = [
+            ('xiaoshan/buildings/low.glb', 'xiaoshan/buildings/mid.glb', origin, ids),
+            ('metro/districts/xiaoshan-low.glb', 'metro/districts/xiaoshan-mid.glb', origin, ids),
+        ]
+        # The road crosses the municipal tile boundary. Test the relevant
+        # tile for every probe instead of assuming the northern tile for all.
+        checked = []
+        for tile in metro['contextTiles']:
+            w, s, e, n = tile['bounds']
+            probes = []
             for oid in ids:
                 lm = self.rows[self.owners[str(oid)][0]]
-                if context is not None:
-                    self.assertFalse(len(sample(lm, anchor, context)), (mid, oid))
-                y = sample(lm, anchor, far)
-                self.assertTrue(len(y), (low, oid))
-                self.assertAlmostEqual(y[-1]-lm['baseAltM'], lm['heightM'], delta=1.8,
-                                       msg=f'{low} {oid}')
+                if w <= lm['lon'] < e and s <= lm['lat'] < n:
+                    probes.append(oid)
+            if probes:
+                buildings = tile['layers']['buildings']
+                layers.append((buildings['low'], buildings['mid'], tile['origin'], probes))
+                checked.extend(probes)
+        self.assertCountEqual(checked, ids)
+        for low, mid, anchor, probes in layers:
+            far = mesh(DISTRICT.parent/low)
+            context = mesh(DISTRICT.parent/mid) if mid else None
+            for oid in probes:
+                lm = self.rows[self.owners[str(oid)][0]]
+                pivot = np.array(LocalENU(anchor['lon'], anchor['lat']).to_xz(lm['lon'], lm['lat']))
+                for point, height in self.roof_targets(oid, lm):
+                    x, z = pivot + point
+                    if context is not None:
+                        self.assertFalse(len(ray(context, x, z, 1)), (mid, oid, point))
+                    y = ray(far, x, z, 1)
+                    self.assertTrue(len(y), (low, oid, point))
+                    self.assertAlmostEqual(y[-1]-lm['baseAltM'], height, delta=1.8,
+                                           msg=f'{low} {oid} at {point}')
+
+    @staticmethod
+    def roof_targets(oid, lm):
+        """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid == 544319782:
+            q = mapped(oid, lm['lon'], lm['lat'])
+            axis = unit(q[3]-q[2])
+            back = np.array([-axis[1], axis[0]])
+            center = (q[9]+q[10])*.5 + 20.59*back
+            return [(center, lm['heightM']), (center+axis*62, 21.15),
+                    (center-axis*62-back*6, 21.15), (center+4*axis+24*back, 132.7)]
+        if oid in (1010851633, 1010851634):
+            q = mapped(oid, lm['lon'], lm['lat'])
+            if oid == 1010851634:
+                face = (q[5]+q[8]+q[6]-q[7])*.5
+                inside = unit(q[7]-q[6])
+                rod = q[5]-unit(q[5]-q[6])*1.8-inside*.55
+            else:
+                face = (q[3]+q[4])*.5
+                inside = unit(q[2]-q[3])
+                rod = q[4]+unit(q[3]-q[4])*1.8-inside*.55
+            return [(rod, lm['heightM']), (face+inside*13, 98.26), (face+inside*6, 104.24),
+                    (np.zeros(2), 14.33 if oid == 1010851634 else 98.26)]
+        return [(np.zeros(2), lm['heightM'])]
+
+    def test_lvdu_has_one_arcade_and_two_distinct_roof_structures(self):
+        self.assertEqual(self.owners['1010851635'], ['lvdu-world-trade-east'])
+        for wing in ('east','west'):
+            lm = self.rows['lvdu-world-trade-'+wing]
+            triangles = mesh(DISTRICT/lm['file'])
+            q = mapped(lm['replacesOsmIds'][0], lm['lon'], lm['lat'])
+            if wing == 'east':
+                frontage = (q[5]+q[8]+q[6]-q[7])*.5
+                inward = unit(q[7]-q[6])
+                self.assertLess(max(sample(lm,lm,triangles)), 18.)
+            else:
+                frontage = (q[3]+q[4])*.5
+                inward = unit(q[2]-q[3])
+            # Neither the service roof nor the steel canopy over the rods
+            # should be filled up to the tips of the aerials.
+            for offset, expected in ((-1.,105.92), (6.,104.24), (13.,98.26)):
+                x, z = frontage+offset*inward
+                self.assertAlmostEqual(max(ray(triangles,x,z,1)),expected,delta=.3)
+
+    def test_new_century_hotel_is_on_the_door_axis_not_the_west_wing(self):
+        lm = self.rows['new-century-grand-hotel']
+        q = mapped(544319782,lm['lon'],lm['lat'])
+        axis = unit(q[3]-q[2])
+        back = np.array([-axis[1],axis[0]])
+        # Use the two surveyed returns on the concave entry side rather
+        # than importing the generator's computed tower location.
+        center = (q[9]+q[10])*.5 + 20.59*back
+        tris = mesh(DISTRICT/lm['file'])
+        def top(u,v):
+            return max(ray(tris,*(center+axis*u+back*v),1))
+        self.assertEqual(lm['replacesOsmIds'],['544319782'])
+        self.assertGreater(top(.1,.12),205)
+        self.assertLess(top(-62,-6),28)
+        self.assertLess(top(62,0),28)
+        self.assertAlmostEqual(top(-2,-27),10.47,delta=.2)
+        self.assertAlmostEqual(top(4,24),132.7,delta=.45)
 
     def test_nuode_split_is_complete_and_keeps_the_hotel_provisional(self):
         ids = ['581869889', '581869890', '1020171745']
