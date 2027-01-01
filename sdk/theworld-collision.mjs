@@ -79,7 +79,8 @@ export function createBuildingCollision(region) {
     }
     lists.length = 0;
   }
-  function trace(from, to, result = new Vector3()) {
+  // Optional normal faces the approach side, including double-sided shells.
+  function trace(from, to, result = new Vector3(), normal) {
     ray.origin.copy(from);
     ray.direction.subVectors(to,from);
     let best = ray.direction.lengthSq()+1e-4, found = false;
@@ -91,6 +92,10 @@ export function createBuildingCollision(region) {
       if (d <= 1e-8 || d > best) return;
       best = d;
       result.copy(intersection);
+      if (normal) {
+        face.getNormal(normal);
+        if (normal.dot(ray.direction)>0) normal.negate();
+      }
       found = true;
     });
     return found ? result : null;

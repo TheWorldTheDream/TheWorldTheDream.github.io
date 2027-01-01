@@ -95,3 +95,18 @@ export function findHook(collision, roofs, origin, forward, side=0, previous) {
   }
   return fallback;
 }
+
+// At street level a tower's roof may be too high to aim at or hidden
+// behind a nearer wall. Try a few rising rays to actual visible facades.
+export function findFacadeHook(collision, origin, forward, side=0) {
+  const aim=forward.clone().setY(0).normalize(), tip=new Vector3();
+  for (const offset of [0,0.65,-0.65,1.28,-1.28]) {
+    const direction=aim.clone().applyAxisAngle(up,offset-side*0.35);
+    for (const rise of [1.6,0.6,3.6]) {
+      direction.y=rise;
+      tip.copy(origin).addScaledVector(direction,170/Math.hypot(1,rise));
+      const hit=collision.trace(origin,tip);
+      if (hit && hit.y>origin.y+5 && horizontal(hit,origin)>2.5) return hit;
+    }
+  }
+}

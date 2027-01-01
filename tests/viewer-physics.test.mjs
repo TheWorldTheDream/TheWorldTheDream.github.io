@@ -57,22 +57,122 @@ test('a taut cable resists outward velocity, release preserves momentum, pause i
 
 test('the 15-point body preserves flight centre, resolves impact and comes to rest',()=>{
   const body=createRagdoll();
-  const motion=createSwingMotion({start,forward,body,ground:()=>0});
+  const p=start.clone(), v=new Vector3(0,3.7,-11);
+  body.reset(p,forward);
   assert.equal(body.nodes.length,15);
   let worst=0;
   for (let i=0;i<1440 && !body.sleeping;i++) {
-    motion.advance(stepSeconds,{jump:true});
-    if (motion.phase==='running') close(body.center.distanceTo(motion.position),0,1e-6);
+    if (body.contact) body.tumble(stepSeconds,0);
+    else {
+      ballistic(p,v,stepSeconds);
+      body.fly(stepSeconds,p,v,forward,{target:null},0);
+      if (!body.contact) close(body.center.distanceTo(p),0,1e-6);
+    }
     worst=Math.max(worst,body.maxError);
   }
-  assert.equal(motion.phase,'landed');
   assert.equal(body.sleeping,true);
   assert.ok(body.contact);
   assert.ok(worst<0.015,'joint error '+worst);
   assert.ok(body.nodes.every(n=>n.p.y>=n.radius-1e-6));
   assert.equal(body.speed.lengthSq(),0);
-  motion.reset();
+  body.reset(start,forward);
   assert.equal(body.contact,null);
+});
+
+function building(width,height,depth,z) {
+  const group=new Group(), shell=new Group();
+  const box=new Mesh(new BoxGeometry(width,height,depth));
+  box.position.set(0,height/2,z);
+  shell.add(box);
+  group.add(shell);
+  const collision=createBuildingCollision({group,layers:{buildingsLow:shell}});
+  collision.enabled=true;
+  return collision;
+}
+
+test('a fall braces, rolls once, walks and launches from street or roof at any display rate',()=>{
+  for (const floor of [0,29]) for (const rate of [24,120]) {
+    const body=createRagdoll(), collision=floor ? building(55,floor,48,-52) : null;
+    const hook=new Vector3(0,70,-120);
+    const motion=createSwingMotion({start,forward,body,ground:()=>0,collision,pick:()=>hook});
+    let braced=false, inverted=false, paused=false;
+    for (let i=0;i<rate*6;i++) {
+      motion.advance(1/rate,{jump:i===0});
+      if (motion.brace>0.1) braced=true;
+      if (motion.phase!=='rolling') continue;
+      if (!paused) {
+        motion.pause();
+        const time=motion.elapsed;
+        motion.advance(2,{hook:true});
+        close(motion.elapsed,time);
+        motion.pause();
+        paused=true;
+      }
+      const head=body.nodes.find(n=>n.name==='helmet');
+      if (head.p.y<floor+0.5) inverted=true;
+      assert.ok(body.maxError<0.01);
+    }
+    assert.ok(braced && inverted && paused);
+    assert.equal(motion.phase,'grounded');
+    close(motion.position.y,floor+0.98);
+    const z=motion.position.z;
+    motion.advance(1,{reel:1});
+    assert.ok(motion.position.z<z-3);
+    motion.advance(0.45,{hook:true});
+    assert.equal(motion.phase,'running');
+    assert.deepEqual(motion.line.target,hook);
+    assert.ok(motion.position.y>floor+7);
+    motion.reset();
+    assert.equal(motion.phase,'start');
+  }
+});
+
+test('a single jump tap during the roll waits for ground contact without repeatedly bouncing',()=>{
+  const motion=createSwingMotion({start,forward,ground:()=>0});
+  motion.advance(0.1,{jump:true});
+  for (let i=0;i<720 && motion.phase!=='rolling';i++) motion.advance(stepSeconds);
+  assert.equal(motion.phase,'rolling');
+  motion.advance(stepSeconds,{jump:true});
+  motion.advance(0.36);
+  assert.equal(motion.phase,'rolling');
+  motion.advance(0.5);
+  assert.equal(motion.phase,'running');
+  assert.ok(motion.velocity.y>0);
+  motion.advance(3);
+  assert.equal(motion.phase,'grounded');
+});
+
+test('wall grip stops outside, climbs, kicks and releases on global collision changes',()=>{
+  const collision=building(30,140,10,-20);
+  const hook=new Vector3(0,125,50);
+  const motion=createSwingMotion({start,forward,collision,ground:()=>0,pick:()=>hook});
+  const grip=()=>{
+    motion.reset();
+    motion.advance(1.5,{jump:true});
+    assert.equal(motion.phase,'wall');
+    close(motion.position.z,-14.54);
+    close(motion.wallNormal.z,1);
+    assert.equal(motion.velocity.lengthSq(),0);
+  };
+  grip();
+  const y=motion.position.y;
+  motion.advance(1,{turn:1,reel:1});
+  close(motion.position.y,y+3.2);
+  close(motion.position.x,2.2);
+  motion.advance(0.2,{jump:true});
+  assert.equal(motion.phase,'running');
+  assert.ok(motion.velocity.z>0 && motion.velocity.y>0);
+  grip();
+  motion.advance(0.1,{hook:true});
+  assert.deepEqual(motion.line.target,hook);
+  assert.ok(motion.position.z>-14);
+  grip();
+  collision.enabled=false;
+  motion.advance(0.05,{});
+  assert.equal(motion.phase,'running');
+  motion.reset();
+  motion.advance(2,{jump:true});
+  close(motion.position.z,-22);
 });
 
 test('global building response can be disabled independently of roof and hook picking',()=>{

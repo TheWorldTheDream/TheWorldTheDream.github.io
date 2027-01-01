@@ -2,7 +2,7 @@ import * as T from '../../vendor/three/three.webgpu.js';
 import { traveler } from './pilot.js';
 import { part } from './model-kit.js';
 import { createSwingMotion, gravity } from './swing-physics.js';
-import { collectRoofs, findLaunch, findHook } from './swing-sites.js';
+import { collectRoofs, findLaunch, findHook, findFacadeHook } from './swing-sites.js';
 import { createCable } from './cable.js';
 import { createRagdoll } from './ragdoll.js';
 import { HANGZHOU_METRO } from './tours.js';
@@ -34,19 +34,28 @@ export function create(ctx) {
   const siteProbe=new T.Vector3(), lastAim=new T.Vector3();
   const side=new T.Vector3(), view=new T.Vector3(), delta=new T.Vector3();
   const desired=new T.Vector3(), aim=new T.Vector3(), ray=new T.Raycaster();
+  const cameraHeading=new T.Vector3();
   let height=focus.y, motion, roofs, launch, suggested, clicked;
-  let manual=false, pressed=false, steer=0, reel=0, status='', lastSide=0, aimAt=-1, needsUpdate=false;
+  let manual=false, pressed=false, jump=false, steer=0, reel=0, status='', lastSide=0, aimAt=-1, needsUpdate=false;
+  let lastStance;
   const down=(...codes)=>codes.some(k=>keys.has(k));
 
   function ground(p) {
-    if (Math.hypot(groundProbe.x-p.x,groundProbe.z-p.z)>3) {
-      height=ctx.sampleElevation(p.x,p.z) ?? height;
+    if (Math.hypot(groundProbe.x-p.x,groundProbe.z-p.z)>(p.y-height<4?0.18:2)) {
+      height=ctx.sampleElevation(p.x,p.z,true,p.y+0.35) ?? ctx.sampleElevation(p.x,p.z) ?? height;
       groundProbe.copy(p);
     }
     return height;
   }
+  function targetFor(position,heading,turn,previous) {
+    const point=findHook(collision,roofs,position,heading,turn,previous);
+    if (point && (!motion.wallNormal || delta.subVectors(point,position).dot(motion.wallNormal)>0.1)) return point;
+    if (motion.stance==='grounded' || motion.stance==='wall') {
+      return findFacadeHook(collision,position,heading,turn);
+    }
+  }
   function pick(position,heading,turn,previous) {
-    const target=clicked || suggested || findHook(collision,roofs,position,heading,turn,previous);
+    const target=clicked || suggested || targetFor(position,heading,turn,previous);
     clicked=null;
     // A streamed surface can move between a reticle update and key-down.
     // Never catch an invisible helper or a point behind a nearer facade.
@@ -55,7 +64,7 @@ export function create(ctx) {
     return hit && hit.y>position.y+1 ? hit : undefined;
   }
   function reset() {
-    pressed=false;
+    pressed=jump=false;
     clicked=null;
     steer=reel=0;
     aimAt=-1;
@@ -68,19 +77,23 @@ export function create(ctx) {
     const start=launch.start || focus;
     height=ground(start);
     view.copy(launch.forward);
-    motion=createSwingMotion({start,forward:launch.forward,pick,body,ground});
+    motion=createSwingMotion({start,forward:launch.forward,pick,body,ground,collision});
     refreshTarget(0);
     draw(0);
   }
   function refreshTarget(turn) {
     const {position,heading,phase,elapsed,line,lastHook}=motion;
-    if (line.target || !['running','start'].includes(phase)) {
+    if (phase==='paused') return;
+    if (lastStance!==phase) { lastStance=phase; aimAt=-1; }
+    if (line.target || phase==='rolling') {
       suggested=null;
+      aimAt=-1;
       return;
     }
-    if (aimAt>=0 && turn===lastSide && elapsed-aimAt<0.15 && position.distanceToSquared(lastAim)<6.25) return;
+    if (aimAt>=0 && turn===lastSide && position.distanceToSquared(lastAim)<6.25 &&
+        (elapsed-aimAt<0.15 || (!turn && position.equals(lastAim)))) return;
     if (phase==='start' && !turn && launch.point) suggested=launch.point;
-    else suggested=findHook(collision,roofs,position,heading,turn,lastHook);
+    else suggested=targetFor(position,heading,turn,lastHook);
     lastAim.copy(position);
     aimAt=elapsed;
     lastSide=turn;
@@ -88,26 +101,29 @@ export function create(ctx) {
   function draw(dt) {
     const {phase,position,heading,velocity,line,elapsed}=motion;
     const attached=!!line.target;
-    const tumbling=phase==='tumbling'||phase==='impact'||phase==='landed';
+    const wall=motion.stance==='wall';
+    const walking=motion.stance==='grounded'||motion.stance==='rolling';
     body.pose(suit);
     cable(wrist,line.target,attached ? line.length-position.distanceTo(line.target) : 0);
     const hook=line.target||suggested;
     // Ease turns around the vertical axis. Do not inherit ragdoll roll.
-    const headingChange=Math.atan2(view.z*heading.x-view.x*heading.z,view.dot(heading));
-    view.applyAxisAngle(up,headingChange*(1-Math.exp(-dt*4.5)));
+    cameraHeading.copy(heading);
+    if (wall) cameraHeading.negate().applyAxisAngle(up,0.58);
+    const headingChange=Math.atan2(view.z*cameraHeading.x-view.x*cameraHeading.z,view.dot(cameraHeading));
+    if (phase!=='paused') view.applyAxisAngle(up,headingChange*(1-Math.exp(-dt*(walking?9:5))));
     side.crossVectors(view,up);
     const zoom=camera.aspect<1 ? 1.34:1;
     const speed=velocity.length();
-    const distance=(tumbling?4.6:4.32+clamp((speed-8)*0.034,0,1.15))*zoom;
-    const dive=ctx.reducedMotion()||tumbling?0:clamp(-velocity.y/32,0,1);
+    const distance=(wall?3.5:4.32+clamp((speed-8)*0.034,0,1.15))*zoom;
+    const dive=ctx.reducedMotion()||walking||wall?0:clamp(-velocity.y/32,0,1);
     desired.copy(position).addScaledVector(view,-distance).addScaledVector(side,0.87);
-    desired.y+=tumbling ? 1.72 : (0.65+2*dive)*zoom;
-    const wall=collision.enabled && collision.trace(position,desired,delta);
-    if (wall && wall.distanceToSquared(position)>0.6) desired.lerpVectors(position,wall,0.87);
+    desired.y+=(walking?1.04:0.65+2*dive)*zoom;
+    const obstacle=collision.enabled && collision.trace(position,desired,delta);
+    if (obstacle) desired.lerpVectors(position,obstacle,0.87);
     camera.position.copy(desired);
     camera.position.y=Math.max(camera.position.y,height+0.65);
-    aim.copy(position).addScaledVector(view,tumbling?0.6:7.8);
-    aim.y+=tumbling?0.08:1.25-6.7*dive;
+    aim.copy(position).addScaledVector(view,wall?0.6:walking?3.2:7.8);
+    aim.y+=wall?0.08:walking?0.19:1.25-6.7*dive;
     camera.lookAt(aim);
     marker.visible=!!hook;
     cue.visible=false;
@@ -141,6 +157,7 @@ export function create(ctx) {
     if (needsUpdate) {
       needsUpdate=false;
       groundProbe.x=Infinity;
+      aimAt=-1;
       if (!launch.start) reset();
       else siteProbe.x=Infinity;
     }
@@ -152,10 +169,13 @@ export function create(ctx) {
     }
     const turn=steer||Number(down('KeyD','ArrowRight'))-Number(down('KeyA','ArrowLeft'));
     if (turn!==lastSide) refreshTarget(turn);
+    const before=motion.elapsed;
     motion.advance(dt,{
-      hook:pressed||down('Space','KeyE'),jump:down('KeyQ'),turn,
+      hook:pressed||down('Space','KeyE'),jump:jump||down('KeyQ'),turn,
+      sprint:down('ShiftLeft','ShiftRight'),
       reel:reel||Number(down('KeyW','ArrowUp'))-Number(down('KeyS','ArrowDown')),
     });
+    if (motion.phase==='paused' || motion.elapsed!==before) jump=false;
     ground(motion.position);
     refreshTarget(turn);
     draw(dt);
@@ -163,11 +183,12 @@ export function create(ctx) {
   reset();
   status='';
   return {
-    root,fov:65,shadowSpan:235,fixedStep:true,reset,
+    root,fov:65,shadowSpan:235,fixedStep:true,followStreet:true,reset,
     get focus(){return motion.position;},
     get speed(){return motion.velocity.length();},
     key(code) {
       if (code==='KeyR') reset();
+      if (code==='KeyQ' && motion.phase!=='paused') jump=true;
       if (code==='KeyP') {motion.pause(); draw(0);}
     },
     pointer(value,mouse) {
@@ -188,6 +209,8 @@ export function create(ctx) {
       const {phase,elapsed,position,velocity,line}=motion;
       return {mode:'swing',phase:launch.start?phase:'noRoof',time:elapsed,gravity,
         axes:'ENU metres: +X east, +Y up, -Z north',position:position.toArray(),velocity:velocity.toArray(),
+        heading:motion.heading.toArray(),wallNormal:motion.wallNormal?.toArray()||null,
+        roll:motion.stance==='rolling'?motion.roll:null,brace:motion.brace,
         attached:!!line.target,anchor:line.target?.toArray()||null,hook:suggested?.toArray()||null,
         ropeLength:line.length,tensionPerKg:line.load,ground:height,collision:collision.enabled,
         body:{contact:body.contact,sleeping:body.sleeping,jointError:body.maxError,

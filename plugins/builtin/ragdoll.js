@@ -61,12 +61,12 @@ export function createRagdoll(collision) {
     offset.subVectors(target,mean);
     for (const n of nodes) n[key].add(offset);
   }
-  function targets(position,velocity,heading,line,turn,standing=false) {
+  function targets(position,velocity,heading,line,turn,standing=false,brace=0) {
     const anchor=line?.target;
     const tension=anchor ? clamp(line.load/(1.25*gravity),0,1) : 0;
     const dive=standing ? 0 : clamp(-velocity.y/22,0,1);
     if (anchor) pull.subVectors(anchor,position).normalize();
-    vertical.copy(up).addScaledVector(heading,standing?0.09:0.29+dive*0.85);
+    vertical.copy(up).addScaledVector(heading,standing?0.09:0.29+dive*0.85-brace*0.62);
     if (anchor) vertical.lerp(pull,0.28+0.55*tension);
     right.crossVectors(heading,up).normalize();
     vertical.addScaledVector(right,turn*0.16).normalize();
@@ -78,8 +78,8 @@ export function createRagdoll(collision) {
     for (const {s,shoulder,elbow,wrist,hip,knee,ankle} of limbs) {
       hip.goal.copy(position).addScaledVector(right,0.103*s);
       shoulder.goal.copy(chest.goal).addScaledVector(right,0.221*s);
-      const angle=standing?0.13:(s===1 ? 0.34 : 0.94)+tension*0.35-dive*0.39;
-      const bend=angle-(standing ? 0.21 : (s===1 ? 0.93 : 1.32)+tension*0.28);
+      const angle=standing?0.13:(s===1 ? 0.34 : 0.94)+tension*0.35-dive*0.39+brace*0.84;
+      const bend=angle-(standing ? 0.21 : (s===1 ? 0.93 : 1.32)+tension*0.28+brace*0.52);
       knee.goal.copy(hip.goal).addScaledVector(vertical,-0.421*Math.cos(angle))
         .addScaledVector(front,0.421*Math.sin(angle)).addScaledVector(right,s*(standing?0.018:0.094));
       ankle.goal.copy(knee.goal).addScaledVector(vertical,-0.397*Math.cos(bend))
@@ -89,7 +89,7 @@ export function createRagdoll(collision) {
         elbow.goal.copy(shoulder.goal).addScaledVector(pull,0.29).addScaledVector(right,0.09-0.065*tension);
         wrist.goal.copy(shoulder.goal).addScaledVector(pull,0.595);
       } else {
-        const spread=standing?0.14:1.18+0.24*dive+s*turn*0.19;
+        const spread=standing?0.14:1.18+0.24*dive+s*turn*0.19-brace*0.97;
         elbow.goal.copy(shoulder.goal).addScaledVector(right,s*0.293*Math.sin(spread))
           .addScaledVector(vertical,-0.293*Math.cos(spread)).addScaledVector(front,standing?-0.025:-0.16);
         wrist.goal.copy(elbow.goal).addScaledVector(right,s*0.284*Math.sin(spread))
@@ -113,6 +113,77 @@ export function createRagdoll(collision) {
     firstContact=null;
     rested=false;
     rest=grounded=0;
+  }
+
+  // Hands and feet have fixed endpoints on a wall. Solve the intermediate
+  // joint in the plane of its bend without stretching the authored limb.
+  function plantLimb(a,b,c,l1,l2,bend) {
+    axis.subVectors(c.p,a.p);
+    const length=axis.length();
+    axis.multiplyScalar(1/length);
+    pole.copy(bend).addScaledVector(axis,-axis.dot(bend)).normalize();
+    const x=(l1*l1-l2*l2+length*length)/(2*length);
+    b.p.copy(a.p).addScaledVector(axis,x).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-x*x)));
+  }
+  // Feed grounded poses through the same world-space skeleton as flight.
+  // A forward shoulder roll coils the knees and arms before rotating the
+  // trunk. Replant the lowest joint on each step, including the shoulders.
+  function support(position,velocity,heading,phase,roll,stride,wall) {
+    const clinging=phase==='wall', rolling=phase==='rolling';
+    const pace=clamp(velocity.length()/2.4,0,1);
+    const tuck=rolling ? MathUtils.smoothstep(Math.min(roll,1-roll),0,0.26) : 0;
+    const pitch=rolling ? 2*Math.PI*MathUtils.smoothstep(roll,0,1)+0.11+0.45*tuck : 0.1;
+    front.copy(clinging?wall:heading);
+    if (clinging) front.negate();
+    right.crossVectors(front,up);
+    vertical.copy(up).multiplyScalar(Math.cos(pitch)).addScaledVector(front,Math.sin(pitch))
+      .addScaledVector(right,tuck*0.32).normalize();
+    front.crossVectors(vertical,right).normalize();
+    right.crossVectors(front,vertical);
+    pelvis.p.copy(position);
+    chest.p.copy(pelvis.p).addScaledVector(vertical,0.457);
+    const chin=0.12+0.72*tuck;
+    head.p.copy(chest.p).addScaledVector(vertical,0.229*Math.cos(chin)).addScaledVector(front,0.229*Math.sin(chin));
+    const segment=(a,b,len,angle)=>b.p.copy(a.p).addScaledVector(vertical,-len*Math.cos(angle))
+      .addScaledVector(front,len*Math.sin(angle));
+    for (const {s,hip,shoulder,knee,ankle,elbow,wrist} of limbs) {
+      hip.p.copy(pelvis.p).addScaledVector(right,0.103*s);
+      shoulder.p.copy(chest.p).addScaledVector(right,0.221*s);
+      const step=s*Math.sin(stride)*pace;
+      if (clinging) {
+        wrist.p.copy(shoulder.p).addScaledVector(right,s*0.12).addScaledVector(wall,-0.35)
+          .addScaledVector(up,0.28-0.1*s+step*0.07);
+        ankle.p.copy(hip.p).addScaledVector(right,s*0.18).addScaledVector(wall,-0.28)
+          .addScaledVector(up,-0.52+s*0.08-step*0.08);
+        armBend.copy(front).negate().addScaledVector(right,s*0.9);
+        legBend.copy(front).addScaledVector(right,s*1.9);
+        plantLimb(shoulder,elbow,wrist,0.293,0.31,armBend);
+        plantLimb(hip,knee,ankle,0.421,0.397,legBend);
+      } else {
+        const lift=rolling?0:Math.max(0,s*Math.cos(stride))*pace;
+        const strideAngle=rolling?0:step*0.48;
+        segment(hip,knee,0.421,0.20+strideAngle+0.48*lift+1.99*tuck);
+        segment(knee,ankle,0.397,0.02+strideAngle-0.48*lift-0.30*tuck);
+        segment(shoulder,elbow,0.293,-0.13-strideAngle+0.54*tuck);
+        segment(elbow,wrist,0.31,0.32-strideAngle+0.73*tuck);
+      }
+    }
+    if (!clinging) {
+      let bottom=Infinity;
+      for (const n of nodes) bottom=Math.min(bottom,n.p.y-n.radius);
+      average('p',mean);
+      offset.subVectors(position,mean).y=position.y-0.98-bottom;
+      for (const n of nodes) n.p.add(offset);
+    }
+    for (const n of nodes) {
+      n.old.copy(n.p);
+      n.v.copy(velocity);
+      n.normal.set(0,0,0);
+    }
+    average('p',center);
+    speed.copy(velocity);
+    firstContact=null;
+    rested=false;
   }
   function link(a,b,length) {
     d.subVectors(b.p,a.p);
@@ -199,11 +270,11 @@ export function createRagdoll(collision) {
       }
     }
   }
-  function advance(dt,position,velocity,heading,line,height,turn,tumbling) {
+  function advance(dt,position,velocity,heading,line,height,turn,tumbling,brace) {
     if (rested) return;
     oldV.copy(speed);
     oldCenter.copy(center);
-    if (!tumbling) targets(position,velocity,heading,line,turn);
+    if (!tumbling) targets(position,velocity,heading,line,turn,false,brace);
     for (const n of nodes) {
       n.old.copy(n.p);
       n.normal.set(0,0,0);
@@ -236,7 +307,9 @@ export function createRagdoll(collision) {
         // Tangential sliding and a small, inelastic normal rebound.
         n.v.multiplyScalar(Math.exp(-dt*15)).addScaledVector(n.normal,vn< -2 ? -vn*0.11 : 0);
         if (n.normal.y>0.6) support=true;
-        firstContact ??= {joint:n.name,landed:n.normal.y>0.6};
+        // In controlled flight the motion solver decides when to land or
+        // grab a wall. A brushing fingertip should not start a passive fall.
+        if (brace===undefined) firstContact ??= {joint:n.name,landed:n.normal.y>0.6};
       }
       maxSpeed=Math.max(maxSpeed,n.v.length());
     }
@@ -295,18 +368,18 @@ export function createRagdoll(collision) {
     }
   }
   return {
-    center,speed,nodes,pose,reset,
+    center,speed,nodes,pose,reset,support,
     get contact(){return firstContact?.joint ?? null;},
     get sleeping(){return rested;},
     get maxError(){return Math.max(...bones.map(({a,b,length})=>Math.abs(a.p.distanceTo(b.p)-length)));},
-    fly(dt,position,velocity,heading,line,height,turn=0) {
+    fly(dt,position,velocity,heading,line,height,turn=0,brace) {
       broadphase(position,height);
       const near=contacts.length || position.y<floor+1.8;
       const steps=near ? clamp(Math.ceil(dt*velocity.length()/0.045),1,16) : 1;
       from.copy(center);
       for (let i=1;i<=steps;i++) {
         intermediate.lerpVectors(from,position,i/steps);
-        advance(dt/steps,intermediate,velocity,heading,line,height,turn,!!firstContact);
+        advance(dt/steps,intermediate,velocity,heading,line,height,turn,!!firstContact,brace);
       }
       return firstContact ? firstContact.landed ? 'landed' : 'impact' : null;
     },
