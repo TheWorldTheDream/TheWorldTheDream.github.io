@@ -56,7 +56,6 @@ export function mountCityGlobe(root, catalog, initialLang, legacyMetroIds) {
   const ctx = canvas.getContext('2d');
   const stage = root.querySelector('.globe-stage');
   const markerHost = root.querySelector('#globe-markers');
-  const cityHost = root.querySelector('#globe-cities');
   const rotationButton = root.querySelector('#globe-rotation');
   const coverage = root.querySelector('#globe-count');
   const status = root.querySelector('#globe-flight-status');
@@ -108,9 +107,9 @@ export function mountCityGlobe(root, catalog, initialLang, legacyMetroIds) {
     requestDraw();
   }
 
-  function cityLink(city, className) {
+  function cityLink(city) {
     const link = document.createElement('a');
-    link.className = className;
+    link.className = 'globe-marker';
     link.dataset.city = city.id;
     link.addEventListener('click', (event) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -121,11 +120,9 @@ export function mountCityGlobe(root, catalog, initialLang, legacyMetroIds) {
   }
 
   for (const city of cities) {
-    city.marker = cityLink(city, 'globe-marker');
+    city.marker = cityLink(city);
     city.marker.hidden = true;
-    city.link = cityLink(city, 'globe-city');
     markerHost.append(city.marker);
-    cityHost.append(city.link);
   }
 
   function syncRotation() {
@@ -141,14 +138,8 @@ export function mountCityGlobe(root, catalog, initialLang, legacyMetroIds) {
     for (const city of cities) {
       const name = cityName(city);
       city.marker.textContent = name;
-      city.marker.href = city.link.href = viewerUrl(city);
-      const dot = document.createElement('span');
-      dot.className = 'pulse-dot';
-      dot.setAttribute('aria-hidden', 'true');
-      const count = document.createElement('small');
-      count.textContent = t('cityReady');
-      city.link.replaceChildren(dot, document.createTextNode(name), count);
-      city.marker.setAttribute('aria-label', `${name} · ${count.textContent}`);
+      city.marker.href = viewerUrl(city);
+      city.marker.setAttribute('aria-label', `${name} · ${t('cityReady')}`);
     }
     syncRotation();
     requestDraw();

@@ -1,6 +1,6 @@
 // TheWorld homepage. The standalone Viewer boots from viewer.js.
 import { DICT, detectInitialLang, saveLang } from './i18n.js?v=16';
-import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=14';
+import { mountCityGlobe, buildCityCatalog, cityViewerUrl } from './city-globe.js?v=15';
 
 const HANGZHOU_METRO='asia/china/zhejiang/hangzhou';
 const SHANGHAI_METRO='asia/china/shanghai/shanghai';

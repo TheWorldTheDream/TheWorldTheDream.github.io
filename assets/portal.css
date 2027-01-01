@@ -45,8 +45,6 @@
 .portal-page .globe-marker { border:1px solid light-dark(#6ba185,#44846c);background:light-dark(rgba(255,255,255,.93),rgba(6,24,28,.92));color:var(--ink);box-shadow:0 3px 12px #0b25252b;border-radius:.4rem;font-size:.8rem; }
 .portal-page .globe-marker:hover,.portal-page .globe-marker:focus-visible { background:var(--green-solid);color:white; }
 .portal-page .globe-rotation { color:var(--ink);border-color:var(--line);background:var(--panel);border-radius:999px; }
-.portal-page .globe-city { color:var(--ink);border-color:var(--line);background:var(--panel);border-radius:.45rem; }
-.portal-page .globe-city small { color:var(--green); }
 .portal-page .pulse-dot { background:#39cf83;box-shadow:0 0 7px #3bce8273; }
 .portal-page .section { padding-block:clamp(1.7rem,3.5vw,3.2rem); }
 .portal-page .section-head { align-items:end; margin-block-end:1.2rem; }
@@ -107,12 +105,10 @@
   .portal-city-grid,.portal-landmark-grid{grid-template-columns:minmax(0,1fr);}
   .portal-page .site-logo{font-size:1.3rem;}
   .portal-page .header-inner{min-block-size:3.9rem;}
-  .portal-page .globe-cities{max-block-size:5rem;}
   .portal-page .portal-skill{padding:.8rem;}
 }
 .portal-city-image:has(img) .city-image-name { display:none; }
 html[lang=en] .portal-page .holo-hero-content h1 { font-size:clamp(2.4rem,5vw,4.8rem); }
-.portal-page .globe-cities { justify-content:center; }
 .portal-page .globe-caption { padding-inline:.35rem; }
 @media(min-width:901px){.portal-page .city-globe{inline-size:min(100%,34.5rem);justify-self:center}.portal-city-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
 
