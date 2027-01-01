@@ -19,7 +19,7 @@ import struct
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import List
-from photo_quality import date_range, quality_status, recent_reference, two_year_cutoff
+from photo_quality import capture_range, quality_status, recent_reference, two_year_cutoff
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTINENTS = {
@@ -180,7 +180,7 @@ def sync_region_building_dir(region_dir: Path, now_iso: str, manifest_record: di
                     if recent_reference(photo, as_of):
                         active.append(photo)
                     else:
-                        period = date_range(photo.get("captureDate")) if isinstance(photo, dict) else None
+                        period = capture_range(photo)
                         destination = historical if period and period[1] < two_year_cutoff(as_of) else unresolved
                         if photo not in destination:
                             destination.append(photo)

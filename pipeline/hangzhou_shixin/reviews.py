@@ -8,6 +8,7 @@ from .evidence import Entry, photo_list
 from . import guili, regent, shanshui, skp
 from .profiles import mapped, SOURCES
 
+from .benjing import benjing_entries
 from .haoyue import haoyue_entries
 from .minhe import minhe_entries
 from .jincheng import jincheng_entries
@@ -167,4 +168,5 @@ def definitions():
         *haoyue_entries(),
         *pinglan_entries(),
         *jincheng_entries(),
+        *benjing_entries(),
     ]

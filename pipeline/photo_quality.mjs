@@ -18,8 +18,22 @@ export function captureCutoff(asOf) {
   return new Date(Date.UTC(year, month - 1, Math.min(asOf.getUTCDate(), daysInMonth(year, month))));
 }
 
+function captureRange(photo) {
+  const value = photo?.captureDate;
+  if (typeof value !== 'string' || !value.includes('/')) return dateRange(value);
+  if (!/^\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const endpoints = value.split('/');
+  const { captureInterval, captureBoundSources: sources } = photo;
+  if (!Array.isArray(captureInterval) || captureInterval.length !== 2 ||
+      endpoints.some((day, i) => day !== captureInterval[i]) ||
+      !Array.isArray(sources) || sources.length !== 2 || sources[0] === sources[1] ||
+      !sources.every(url => typeof url === 'string' && url.startsWith('https://'))) return null;
+  const [start, end] = endpoints.map(dateRange);
+  return start && end && start[0] < end[0] ? [start[0], end[0]] : null;
+}
+
 function recentReference(photo, asOf) {
-  const period = dateRange(photo?.captureDate);
+  const period = captureRange(photo);
   const source = photo?.descriptionUrl || photo?.url || photo?.source || '';
   return Boolean(period && period[0] >= captureCutoff(asOf).getTime() && period[1] <= asOf.getTime() &&
     String(photo.dateEvidence || '').trim() && String(source).startsWith('https://') &&

@@ -26,10 +26,34 @@ def two_year_cutoff(as_of):
     return as_of.replace(year=year, day=min(as_of.day, calendar.monthrange(year, as_of.month)[1]))
 
 
+def capture_range(photo):
+    """Accept a bounded ISO interval only with independent evidence for both ends.
+
+    A less precise year/month still expands to its full calendar range. A
+    supplemental captureInterval must never narrow an uncertain year or
+    modify the single-day photo review date.
+    """
+    if not isinstance(photo, dict):
+        return None
+    value = photo.get("captureDate")
+    if not isinstance(value, str) or "/" not in value:
+        return date_range(value)
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return None
+    endpoints = value.split("/")
+    sources = photo.get("captureBoundSources")
+    if (photo.get("captureInterval") != endpoints or not isinstance(sources, list)
+            or len(sources) != 2 or not all(isinstance(x, str) and x.startswith("https://") for x in sources)
+            or sources[0] == sources[1]):
+        return None
+    start, end = map(date_range, endpoints)
+    if start and end and start[0].year >= 100 and start[0] < end[0]:
+        return start[0], end[0]
+    return None
+
+
 def recent_reference(reference, as_of):
-    if not isinstance(reference, dict):
-        return False
-    period = date_range(reference.get("captureDate"))
+    period = capture_range(reference)
     return bool(period and two_year_cutoff(as_of) <= period[0] <= period[1] <= as_of
                 and str(reference.get("dateEvidence") or "").strip()
                 and str(reference.get("descriptionUrl") or reference.get("url") or reference.get("source") or "").startswith("https://"))

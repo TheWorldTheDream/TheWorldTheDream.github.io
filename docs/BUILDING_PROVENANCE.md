@@ -47,6 +47,7 @@
 在 `architecturalAudit` 记录 `photoReviewDate`（ISO `YYYY-MM-DD`）及 `recentPhotoVerified`。每条用于当前考证的 `photoReferences` 写明：
 
 - `captureDate` 为有证据的实际拍摄日。仅知道年月或年份时，以整个日期区间均落在两年内为准。
+- 若两份独立资料只能将拍摄时间限定在跨月或跨年的区间，允许使用 `YYYY-MM-DD/YYYY-MM-DD`。须在 `captureInterval` 中按顺序列出相同的两个端点，`captureBoundSources` 中依次列出可核对的两份 HTTPS 资料，并在 `dateEvidence` 中解释依据。例如，已知日期的现场照片可证明另一张图中的建筑进度出现得更晚，首发日期只能限定最晚日期。两端都必须通过审核日和验收日的两年检查。不得将发稿日直接当作拍摄日。
 - `dateEvidence` 为原始图片日期元数据、EXIF、明确同期拍摄报道等可核查依据；`descriptionUrl` 指向具体原始照片或含该照片的来源。
 - `observation` 为该照片可辨识的建筑构件及其与模型的对应关系；`viewHeightEvidence` 记录相机视角和离地高度依据，未知时写明未知。
 - `sourceType: "camera-photo"` 仅用于实际人工或 Agent 目视检查过的真实相机照片。`viewType` 为 `ground`（地面）、`elevated`（高位）、`drone`（无人机）、`aircraft`（飞机相机）、`oblique-aerial`（实际斜视航拍）、`external-camera`（确定为可见外部的相机实拍，机位类型未知）或 `interior`（室内辅助）。每座高精度地标至少需要一张可辨识该建筑外立面、建筑外壳或工程构件的真实外部照片。

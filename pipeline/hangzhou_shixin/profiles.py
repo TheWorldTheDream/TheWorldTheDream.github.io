@@ -24,6 +24,20 @@ def mapped(oid, lon, lat):
                      for x, y in SOURCES[str(oid)]['ringE7']])
 
 
+def in_parent(q, parent, *children):
+    """Recover the parent datum even if its historic pivot was rounded.
+
+    Compute differences against the child and parent in one ENU frame,
+    then restore the original translation to sub-millimetre precision.
+    """
+    origin = np.mean(SOURCES[str(parent)]['ringE7'],axis=0)*1e-7
+    delta = q - mapped(parent,*origin)
+    shift = delta.mean(0)
+    if np.max(np.abs(delta-shift))>.001:
+        raise ValueError(f'Recheck outline and registration of {parent}')
+    return [mapped(oid,*origin)+shift for oid in children]
+
+
 def ccw(q):
     poly = sh.orient_polygons(Polygon(q))
     if not poly.is_valid:

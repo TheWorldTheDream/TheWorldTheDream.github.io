@@ -4,6 +4,7 @@ from hashlib import sha256
 import unittest
 
 import numpy as np
+from shapely.geometry import Polygon
 
 from build_hangzhou_shixin import DISTRICT, read, geometry_stats, definitions, split_compounds
 from build_region import LocalENU
@@ -64,6 +65,8 @@ class Shixin(unittest.TestCase):
             ('hz-xs-refined-016-605026704', [581869908,581869909]),
             ('dongfang-zhizun-base', [581869906,581869907]),
             ('zhaolonghui-d-park', [920617150,920617151]),
+            ('hz-tall-xiaoshan-348-605026699', [605026698,605026700]),
+            ('tailong-bank-base', [605026697]),
         ]:
             lm = self.rows[slug]
             triangles = mesh(DISTRICT/lm['file'])
@@ -79,7 +82,9 @@ class Shixin(unittest.TestCase):
                581869906, 581869907, 581869908, 581869909, 581869903, 581869904,
                581869887, 581869888, 581869889, 581869890, 1020171745,
                581869885, 581869886, 920617150, 920617151, 1085498447,
-               1010851633, 1010851634, 544319782]
+               1010851633, 1010851634, 544319782,
+               605026697,605026698,605026699,605026700,605026701,605026702,
+               1085498448,1085498449,1019977194]
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
         layers = [
@@ -119,6 +124,9 @@ class Shixin(unittest.TestCase):
     @staticmethod
     def roof_targets(oid, lm):
         """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid == 1085498449:
+            plan = Polygon(mapped(oid,lm['lon'],lm['lat']))
+            return [(np.array(plan.representative_point().coords[0]),lm['heightM'])]
         if oid == 544319782:
             q = mapped(oid, lm['lon'], lm['lat'])
             axis = unit(q[3]-q[2])
@@ -318,6 +326,74 @@ class Shixin(unittest.TestCase):
             height = sample(lm, lm, tris)
             self.assertLess(max(height), lm['heightM']-6.)
             self.assertGreater(max(height), lm['heightM']-13.)
+
+    def test_benjing_envelopes_and_folded_corners(self):
+        for oid,height,levels in [(605026701,180,43),(605026702,100,25),
+                                  (605026698,150,40),(605026700,100,28),
+                                  (605026697,197.65,43)]:
+            lm = self.rows[self.owners[str(oid)][0]]
+            group = mesh(DISTRICT/lm['file'])
+            self.assertAlmostEqual(group[...,1].max(),height,delta=.04)
+            self.assertAlmostEqual(max(sample(lm,lm,group)),height-.94,delta=.07)
+            self.assertEqual(lm['floors'],levels)
+            q = mapped(oid,lm['lon'],lm['lat'])
+            if oid in (605026701,605026702):
+                # A square backing prism would catch a vertical ray in
+                # every one of these four deep recesses.
+                turns = np.delete(q,10 if oid==605026701 else 4,axis=0)
+                for corner in (1,4,7,10):
+                    a = turns[corner]
+                    p = a+unit(turns[corner-1]-a)*5.+unit(turns[corner+1]-a)*5.
+                    self.assertFalse(len(ray(group,*p,1)),(oid,corner))
+            if oid==605026697:
+                for v in q:
+                    # Each folded corner reaches full width only at
+                    # intermediate levels, below the triangular head.
+                    y = ray(group,*(v*.9),1)
+                    self.assertTrue(len(y))
+                    self.assertLess(y[-1],height-22)
+                    self.assertGreater(y[-1],106.)
+            if oid==605026700:
+                self.assertFalse(lm['photoVerified'])
+                self.assertNotIn('tallBuildingRank',lm)
+
+    def test_north_bank_occlusion(self):
+        # Fit to the original 4240x2832 frame of minhe-north. The six
+        # independent controls are the top centres of Shanshui A, Bodi C,
+        # the Guili pair and the two Zhaolonghui frames. The fit is for
+        # image identification, not a surveyed camera coordinate.
+        yaw, pitch = .7418, .0118
+        forward = np.array([np.cos(yaw),np.sin(yaw)])
+        across = np.array([-forward[1],forward[0]])
+
+        def project(oid):
+            xz = mapped(oid,120.25,30.18)-[-2818.255,-8448.747]
+            y = self.rows[self.owners[str(oid)][0]]['heightM']-92.976
+            depth = xz@forward
+            scale = 2836.08/(depth*np.cos(pitch)+y*np.sin(pitch))
+            u = 2120+scale*(xz@across)
+            v = 1416+scale*(depth*np.sin(pitch)-y*np.cos(pitch))
+            return min(u),max(u),v.mean(),depth.mean()
+
+        # Only a sliver of Boee A is visible. The 100 m Blossom B is
+        # both farther away and behind the foreground frame on the left.
+        left = project(920617151)[1]
+        right = project(920617150)[0]
+        self.assertLess(left,2042)
+        self.assertGreater(right,2042)
+        a,b,y,depth = project(605026702)
+        self.assertLess(a,left)
+        self.assertGreater(b,right)
+        self.assertAlmostEqual(y,1441,delta=6)
+        self.assertLess(project(605026700)[1],left)
+        self.assertGreater(project(605026700)[3],depth+60)
+        # In the overlapping silhouettes the bank rises above the
+        # nearer rounded building, but sits behind its upper windows.
+        for oid,x,top in [(605026698,1948,1394),(605026697,1951,1349),(605026701,1986,1365)]:
+            a,b,y,d = project(oid)
+            self.assertTrue(a<x<b)
+            self.assertAlmostEqual(y,top,delta=15)
+        self.assertGreater(project(605026697)[3],project(605026698)[3])
 
 
 if __name__ == '__main__':

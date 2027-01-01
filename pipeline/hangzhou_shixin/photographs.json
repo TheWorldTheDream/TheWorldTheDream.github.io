@@ -542,5 +542,156 @@
     "viewHeightEvidence": "人民广场以北越过公园拍摄，能看到前场和周围街区，视高未核实。",
     "sha256": "a0e4af2c400b0217db1863fbf9c069bacdcf7fa9a21f4acf38f14f708f1e959c",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "minhe-north": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:20250127%E4%BB%8E%E6%B1%9F%E5%8C%97%E8%A7%82%E7%9C%8B%E9%92%B1%E6%B1%9F%E4%B8%96%E7%BA%AA%E5%9F%8E.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-27 17:40:35",
+    "captureDate": "2025-01-27",
+    "author": "MasaneMiyaPA / Wikimedia Commons (CC BY-SA 4.0)",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "从钱塘江北岸取景，可越过江面及前排小楼看到沿江楼顶。按山水时代、博地、瑰郦和朝龙汇轮廓拟合为高位视点，缺少相机海拔记录。",
+    "sha256": "9b03cd684e05fb674c18df21397f7404389bd50ed4289c29c4bee7e387d98aaf",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "minhe-east": {
+    "descriptionUrl": "https://hangzhou.zjol.com.cn/202609/t20260912_31906341.shtml",
+    "dateEvidence": "照片右侧同一处 SKP 在建塔楼已经高过近侧望京屋面，楼板有数十层。杭州网 2025 年 8 月 13 日路口实拍（EXIF 12:31:40，次日刊出）还在十余层，故这张照片更晚。管委会供图至迟已于 2026 年 9 月 12 日随文刊出。仅确定整个区间，未采用发稿日推定拍摄日。",
+    "captureDate": "2025-08-13/2026-09-12",
+    "author": "钱江世纪城管委会供图 / 浙江在线、潮新闻",
+    "captureInterval": [
+      "2025-08-13",
+      "2026-09-12"
+    ],
+    "imageId": "2098762696504459270_1280px.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "镜头从市心北路以东斜视钱塘江，可俯看京港与翡郦屋面，未给出设备和离地高度。",
+    "sha256": "5f379e7450f0757416bb81906ec352fa20c91cc074a66901cee696c4ab9b46cd",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。",
+    "captureBoundSources": [
+      "https://hznews.hangzhou.com.cn/jingji/content/2025-08/14/content_9059910.htm",
+      "https://hangzhou.zjol.com.cn/202609/t20260912_31906341.shtml"
+    ]
+  },
+  "baoyi-door": {
+    "descriptionUrl": "https://www.bao-yi.cn/index.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "保亿中心楼宇资料",
+    "imageId": "2.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "石柱和转门前的行人视高，门前铺装在下方。",
+    "sha256": "cf18f41b0ffc9367db747e414caa9745f20f1a400487ad1a28437a9a03aa02b8",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baoyi-front": {
+    "descriptionUrl": "https://www.bao-yi.cn/index.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "保亿中心楼宇资料",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "由裙房外仰视，可见大堂上方通高立面。",
+    "sha256": "d2ac6f7a3f4be65c1acacfca5999ca3923de16d293418f7e4b345a0d415103e3",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baoyi-road": {
+    "descriptionUrl": "https://www.baoyizhongxin.cn/index.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "保亿中心招商资料",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "隔路取景，工地围挡及塔楼全高同框。",
+    "sha256": "85e0028c070657292073521e1453eb8fa41316610ba5f90eed347c12fcf76662",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baoyi-court": {
+    "descriptionUrl": "https://m.fang.com/esf/hz/3_265414031.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "房天下杭州写字楼房源",
+    "imageId": "9a18d530-8daa-47bc-a263-09aaf29168e6.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从院落步道朝向玻璃连廊，水池沿处于画面下方。",
+    "sha256": "0b82ff161c695afb50b83fcb60e70442c1910fa04da13e1937fd5fc63c264cc7",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baoyi-back": {
+    "descriptionUrl": "https://m.fang.com/esf/hz/3_265414031.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "房天下杭州写字楼房源",
+    "imageId": "1c272f3e-0cd4-4df3-9dac-db7a2666e103.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿人行道仰视，车道与底商外墙同框。",
+    "sha256": "4c4aa45e7a93e244f3c459e173c61e3ddb5d022531d123d663515467035f2f6a",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baoyi-night": {
+    "descriptionUrl": "https://ezhou.focus.cn/zixun/2c5c4dddb7b74b00.html",
+    "dateEvidence": "2022 年 4 月 28 日已刊出，拍摄日不明，留作历史对照。",
+    "captureDate": "",
+    "author": "鄂州楼市发布 / 搜狐焦点",
+    "imageId": "b84bbb3b-6db7-403a-aaf9-8cf5d8893c75.png",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "侧上方斜俯视，可见两侧低楼屋面及后排塔楼屋顶，拍摄高度不详。",
+    "sha256": "cc0a0a43a354d7735a068ac4a8480627ff015c05bc5f59256d99796fd52c59e9",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baosheng-back": {
+    "descriptionUrl": "https://www.baoshengshiji.cn/index.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "宝盛世纪中心楼宇信息",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从道路另一侧较远处仰看两座塔楼、商业部和邻近在建塔楼。",
+    "sha256": "d1e0272901d7d0cf9598ce2f1ac8a15254ba301d16783f4a46d9f4192500df02",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baosheng-door": {
+    "descriptionUrl": "https://www.baoshengshiji.cn/index.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "宝盛世纪中心楼宇信息",
+    "imageId": "2.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "广场侧入口前仰拍，可见两层石材及玻璃雨篷下表面。",
+    "sha256": "08c6ac40b85eff2feeb820706264b210f23dfd96bc3da771a525301db7b6234b",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baosheng-podium": {
+    "descriptionUrl": "https://hz.5i5j.com/sold/90865619.html",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "我爱我家杭州站",
+    "imageId": "befd8ca9-0f35-4478-bfe9-051f59c57ae3.JPG",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "街道侧低位镜头正对入口、商铺和石材檐口。",
+    "sha256": "2ff3f0677156d3978e24cd3ed023513465c1d241e9d0e4b3ede0d6cd59da0bc9",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "baosheng-east": {
+    "descriptionUrl": "https://www.baoshengdasha.cn/",
+    "dateEvidence": "现场照片未给可核实的拍摄日，限作辅助对照。",
+    "captureDate": "",
+    "author": "宝盛大厦楼宇信息",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "由绿化带和路灯旁仰视，三座塔楼的侧立面同框。",
+    "sha256": "bc43b8b588812de61769bc7b1957e4d0143621e1483bd86fcd11d2760e941047",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

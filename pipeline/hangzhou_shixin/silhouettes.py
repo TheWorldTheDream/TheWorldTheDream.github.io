@@ -8,11 +8,12 @@ import json
 from pathlib import Path
 
 import numpy as np
+import shapely as sh
 from shapely.geometry import Polygon
 
 from hangzhou_west.geometry import Skin, lift
-from . import kaiyuan, lvdu
-from .profiles import close, mapped
+from . import baosheng, kaiyuan, lvdu, tailong
+from .profiles import close, in_parent, mapped
 
 
 class Skyline(Skin):
@@ -82,7 +83,46 @@ def world_trade(m, q, west):
         m.slab(heel, -2.56, 14.33, False)
 
 
+def pierce(m, q, height, parent, *children):
+    """Use the same cut-outs in a textureless tile as in the physical podium."""
+    m.orient(np.zeros(2),(1.,0.))
+    removed = sh.union_all([Polygon(p) for p in in_parent(q,parent,*children)])
+    base = Polygon(q).difference(removed.buffer(.095,join_style='mitre'))
+    for part in sh.get_parts(base):
+        if part.area>1:
+            m.tint((.35,.322,.27)).slab(part,-2.6,height,False)
+
+
+def blossom(m, q):
+    m.orient(np.zeros(2),(1.,0.))
+    ring = np.vstack([arc[:-1] for arc,_ in baosheng.edges(q)])
+    m.tint((.427,.362,.274)).slab(ring,-2.62,baosheng.PUBLIC,False)
+    m.tint((.314,.353,.392)).slab(ring,baosheng.PUBLIC,baosheng.SCREEN,False)
+    crown = Polygon(ring).buffer(-.493)
+    m.tint((.184,.23,.294)).slab(crown,baosheng.SCREEN,baosheng.CAP,False)
+
+
+def bank(m, q):
+    m.orient(np.zeros(2),(1.,0.))
+    rect = tailong.plan(q)
+    levels = [-2.63,0.,tailong.BASE,tailong.LEVELS[11],tailong.LEVELS[12],
+              tailong.LEVELS[27],tailong.LEVELS[28],158.,tailong.PLANT,tailong.HEIGHT-.16]
+    low = tailong.ring(rect,0.)
+    for start, end in zip(levels,levels[1:]):
+        high = tailong.ring(rect,end)
+        vent = start in tailong.LEVELS[np.array(tailong.REFUGE)-1]
+        m.tint((.081,.117,.156) if vent else (.151,.284,.369))
+        m.surface([lift(close(low),start),lift(close(high),end)],reverse=True)
+        low = high
+    m.tint((.122,.139,.178)).slab(low,levels[-1],tailong.HEIGHT,False)
+
+
 PLANS = {
+    'hz-xs-refined-416-605026697': (('605026697',), bank, ()),
+    'tailong-bank-base': (('1019977194',), pierce, (tailong.BASE,tailong.ANNEX,tailong.BANK)),
+    'hz-xs-refined-406-605026698': (('605026698',), blossom, ()),
+    'hz-tall-xiaoshan-348-605026699': (('605026699',), pierce,
+                                    (23.,baosheng.BASE,baosheng.MAIN,baosheng.ANNEX)),
     'new-century-grand-hotel': (('544319782',), hotel, ()),
     'lvdu-world-trade-west': (('1010851633',), world_trade, (True,)),
     'lvdu-world-trade-east': (('1010851634', '1010851635'), world_trade, (False,)),
