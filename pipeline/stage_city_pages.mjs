@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { packCityIndices } from './pack_city_indices.mjs';
 
 const PAGE_LIMIT = 1_000_000_000;
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -42,6 +43,7 @@ export function planCityPages(cityRoot, sourceCommit) {
   const cityId = metro?.id || index?.id || districtManifests[0]?.id?.split('/').slice(0, 4).join('/');
   if (!cityId || cityId.split('/').length !== 4) throw new Error(`Missing city ID in ${root}`);
   const files = new Map();
+  const candidates = new Set();
 
   function include(base, reference, data) {
     if (!reference) return;
@@ -72,10 +74,16 @@ export function planCityPages(cityRoot, sourceCommit) {
     for (const kind of ['water', 'roads', 'ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork', 'siteSurface']) include(base, layers[kind]);
   }
 
-  function landmarks(base, registryPath) {
+  function landmarks(base, registryPath, shipDossiers = false) {
     if (!registryPath) return;
     include(base, registryPath);
-    for (const landmark of readJson(path.join(base, registryPath)).landmarks || []) include(base, landmark.file);
+    for (const landmark of readJson(path.join(base, registryPath)).landmarks || []) {
+      include(base, landmark.file);
+      // Public dossiers bind the exact source bytes on work overlays.
+      if (!shipDossiers && landmark.file?.endsWith('.glb')) {
+        candidates.add(path.relative(root, path.resolve(base, landmark.file)).split(path.sep).join('/'));
+      }
+    }
   }
 
   function districtDirectory(id) {
@@ -112,7 +120,7 @@ export function planCityPages(cityRoot, sourceCommit) {
     for (const overlay of metro.landmarkOverlays || []) {
       const base = districtDirectory(overlay.id);
       surfaceLayers(base, { buildings: overlay.layers.buildings, siteSurface: overlay.layers.siteSurface });
-      landmarks(base, overlay.layers.landmarks);
+      landmarks(base, overlay.layers.landmarks, true);
       include(base, 'overlay.json');
       if (overlay.layers.buildingProvenance) {
         include(base, overlay.layers.buildingProvenance);
@@ -149,9 +157,22 @@ export function planCityPages(cityRoot, sourceCommit) {
   const viewer = `https://theworldthedream.github.io/viewer.html?region=${encodeURIComponent(cityId)}&amp;lod=high&amp;mode=map`;
   const landing = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name} · TheWorld</title><style>body{font:16px system-ui;margin:12vh auto;max-width:38rem;padding:1.5rem;color:#182724}a{color:#16764e}</style><h1>${name}</h1><p><a href="${viewer}">打开三维城市地图 ↗</a></p><p><a href="https://theworldthedream.github.io/">TheWorld</a></p></html>\n`;
   files.set('index.html', { data: landing, bytes: Buffer.byteLength(landing) });
-  const assetBytes = [...files.values()].reduce((total, file) => total + file.bytes, 0);
+  const sourceBytes = [...files.values()].reduce((total, file) => total + file.bytes, 0);
+  let assetBytes = sourceBytes;
+  let repacked = 0;
+  if (assetBytes > PAGE_LIMIT - 4096) {
+    for (const key of candidates) {
+      const file = files.get(key);
+      const data = packCityIndices(fs.readFileSync(file.absolute));
+      if (data.length >= file.bytes) continue;
+      assetBytes -= file.bytes - data.length;
+      files.set(key, { absolute: file.absolute, data, bytes: data.length });
+      repacked++;
+    }
+  }
   const release = { schemaVersion: 'theworld.city-pages/v1', cityId, sourceCommit,
     assetCount: files.size, assetBytes, cityLevelOnly: true };
+  if (repacked) release.compactIndices = { files: repacked, savedBytes: sourceBytes - assetBytes };
   const releaseText = jsonText(release);
   files.set('release.json', { data: releaseText, bytes: Buffer.byteLength(releaseText) });
   const totalBytes = assetBytes + Buffer.byteLength(releaseText);
