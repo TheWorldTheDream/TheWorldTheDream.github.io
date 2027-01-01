@@ -376,6 +376,11 @@ function pluginButtons() {
     sources.textContent = t(spec.category) + ' · ' + t(spec.kind) + ' · ' + spec.origins.map(o=>new URL(o).host).join(' · ');
     sources.title = spec.url;
     info.append(sources);
+    if (spec.wasmBytes) {
+      const size = document.createElement('small');
+      size.textContent = 'WASM · ' + fileSize(spec.wasmBytes);
+      info.append(size);
+    }
     row.append(info);
     if (spec.kind !== 'library') {
       const action = button(t(spec.pending ? 'cancel' : spec.active ? 'stop' : 'run'),

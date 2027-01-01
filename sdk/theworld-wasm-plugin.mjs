@@ -91,17 +91,23 @@ export async function createWasmPlugin(spec, ctx, acquire, signal) {
   const leases = [];
   const previous = new THREE.Vector3(), intended = new THREE.Vector3(), forward = new THREE.Vector3();
   let first = true;
-  let worker, timer, stopped = false, ready = false, waiting = false;
+  let worker, workerUrl, wasmBytes, timer, stopped = false, ready = false, waiting = false;
   let models, dt = 0, elapsed = 0, latest, speed = 0, dx = 0, dy = 0, wheel = 0;
   let ground = NaN, sampledX = Infinity, sampledZ = Infinity, sampledAt = -1;
   let initResolve, initReject;
   const initialized = new Promise((resolve,reject) => { initResolve = resolve; initReject = reject; });
+  function releaseWorkerUrl() {
+    if (!workerUrl) return;
+    URL.revokeObjectURL(workerUrl);
+    workerUrl = null;
+  }
   function dispose() {
     if (stopped) return;
     stopped = true;
     signal.removeEventListener('abort', cancel);
     clearTimeout(timer);
     worker?.terminate();
+    releaseWorkerUrl();
     for (const lease of leases) lease.release();
     root.removeFromParent();
   }
@@ -138,22 +144,27 @@ export async function createWasmPlugin(spec, ctx, acquire, signal) {
   try {
     signal.throwIfAborted();
     // Network waits aren't part of the external code's execution budget.
-    // Fetch the worker, WASM and approved models concurrently on activation.
+    // Start the worker and fetch WASM and approved models in parallel.
     const progress = event => ctx.onProgress?.(event);
     let workerLoaded = false, bytes;
     function compile() {
       if (!bytes || stopped) return;
-      if (!workerLoaded) { progress({stage:'worker'}); return; }
-      progress({stage:'compile'});
+      if (!workerLoaded) { progress({stage:'worker',loaded:wasmBytes}); return; }
+      progress({stage:'compile',loaded:wasmBytes});
       send({bytes, controller, slots: leases.length}, [bytes], 5000);
       bytes = null;
     }
     signal.addEventListener('abort', cancel, {once: true});
-    worker = new Worker(new URL('./theworld-plugin-worker.mjs?v=16', import.meta.url), {type:'module', name: spec.id});
+    // The Pages build ships the trusted host in the viewer. Standalone SDK
+    // consumers can still use the same-origin file without requiring blob:.
+    if (typeof __THEWORLD_WORKER_SOURCE__ === 'string') {
+      workerUrl = URL.createObjectURL(new Blob([__THEWORLD_WORKER_SOURCE__],{type:'text/javascript'}));
+    }
+    worker = new Worker(workerUrl || new URL('./theworld-plugin-worker.mjs?v=16', import.meta.url), {type:'module', name: spec.id});
     worker.onerror = event => { event.preventDefault(); fail(Error(event.message || 'WASM worker stopped')); };
     worker.onmessage = ({data}) => {
       if (stopped) return;
-      if (data.loaded) { workerLoaded = true; compile(); return; }
+      if (data.loaded) { releaseWorkerUrl(); workerLoaded = true; compile(); return; }
       if (data.compiled) { progress({stage:'initialize'}); return; }
       clearTimeout(timer);
       waiting = false;
@@ -167,7 +178,7 @@ export async function createWasmPlugin(spec, ctx, acquire, signal) {
       }
     };
     const download = fetchBytes(spec.wasm, 4*MB, signal, info=>progress({stage:'wasm',...info}))
-      .then(buffer=>{ bytes=buffer; compile(); });
+      .then(buffer=>{ wasmBytes=buffer.byteLength; bytes=buffer; compile(); });
     for (const url of spec.models) leases.push(acquire(url));
     [models] = await Promise.all([Promise.all(leases.map(l => l.scene)), initialized, download]);
     signal.throwIfAborted();
@@ -185,7 +196,7 @@ export async function createWasmPlugin(spec, ctx, acquire, signal) {
   let lens = latest.camera?.[6] || 46;
   const follow = controller && spec.cameraControls === 'follow';
   const instance = {
-    root, focus, dispose, ownsModels: true,
+    root, focus, dispose, wasmBytes, ownsModels: true,
     get fov() { return lens; },
     get speed() { return speed; },
     drag(x,y) { dx += x; dy += y; },

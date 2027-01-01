@@ -23,7 +23,12 @@ const directory = name=>JSON.parse(readFileSync(resolve(out,'assets',name,'index
 const result=await build({
   entryPoints:['assets/viewer.js'], bundle:true, format:'esm', platform:'browser', target:'es2022',
   minify:true, keepNames:true, legalComments:'inline', write:false, metafile:true,
-  define:{__THEWORLD_INDEXES__:JSON.stringify({geometry:directory('geometry'),atlases:directory('atlases')})},
+  define:{
+    __THEWORLD_INDEXES__:JSON.stringify({geometry:directory('geometry'),atlases:directory('atlases')}),
+    // This import-free host script and its handshake must match the viewer.
+    // No third-party plugin code is bundled or run on the main thread.
+    __THEWORLD_WORKER_SOURCE__:JSON.stringify(readFileSync('sdk/theworld-plugin-worker.mjs','utf8')),
+  },
   plugins:[{
     name:'viewer-paths',
     setup(builder) {

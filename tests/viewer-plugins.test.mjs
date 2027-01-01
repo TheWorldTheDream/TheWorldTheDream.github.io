@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {resolvePlugin, PLUGIN_ABI, pluginUrl, fetchBytes} from '../sdk/theworld-plugin-manifest.mjs';
 import {validateModel, LIMIT} from '../sdk/theworld-plugin-model.mjs';
-import {createModelPool} from '../sdk/theworld-wasm-plugin.mjs';
+import {Vector3} from '../vendor/three/three.webgpu.js';
+import {createModelPool,createWasmPlugin} from '../sdk/theworld-wasm-plugin.mjs';
 import {fileSize,progressRows} from '../assets/plugin-loads.js';
 const root='https://viewer.example.com/game/plugin.json';
 const hangar='https://hangar.example.com/assets/plugin.json';
@@ -164,6 +165,55 @@ test('a concurrent or late model consumer observes the shared download without a
   assert.equal(c[0].stage,'modelReady');
   last.release();
   second.release();
+});
+
+test('the bundled worker can start after the download and releases its URL on success or cancellation',async t=>{
+  const saved=globalThis.Worker;
+  const data=await bytes('examples/wingman/wingman.wasm');
+  const events=[];
+  let worker;
+  t.mock.method(globalThis,'fetch',async()=>new Response(data));
+  const revoke=t.mock.method(URL,'revokeObjectURL');
+  globalThis.__THEWORLD_WORKER_SOURCE__=await readFile(new URL('../sdk/theworld-plugin-worker.mjs',import.meta.url),'utf8');
+  globalThis.Worker=class {
+    constructor(url) { worker=this; this.url=url; }
+    postMessage(input) {
+      if (input.bytes) {
+        assert.equal(input.bytes.byteLength,data.byteLength);
+        this.onmessage({data:{compiled:true}});
+        this.onmessage({data:{ready:true}});
+      } else this.onmessage({data:{poses:[]}});
+    }
+    terminate() { this.closed=true; }
+  };
+  t.after(()=>{
+    delete globalThis.__THEWORLD_WORKER_SOURCE__;
+    if (saved===undefined) delete globalThis.Worker;
+    else globalThis.Worker=saved;
+  });
+  const point=new Vector3();
+  const ctx={camera:{rotation:point}, region:{localToWgs84:()=>({})},keys:new Set(),
+    currentFocus:()=>point,surfaceVersion:()=>0,sampleElevation:()=>null,onProgress:e=>events.push(e)};
+  const spec={id:'test-wing',kind:'overlay',wasm:flight,models:[]};
+  const start=signal=>createWasmPlugin(spec,ctx,null,signal);
+  const loading=start(new AbortController().signal);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(worker.url,/^blob:/);
+  assert.deepEqual(events.at(-1),{stage:'worker',loaded:data.byteLength});
+  worker.onmessage({data:{loaded:true}});
+  const plugin=await loading;
+  assert.equal(plugin.wasmBytes,data.byteLength);
+  assert.equal(revoke.mock.calls[0].arguments[0],worker.url);
+  plugin.dispose();
+  assert.ok(worker.closed);
+  assert.equal(revoke.mock.callCount(),1);
+
+  const stop=new AbortController();
+  const pending=start(stop.signal);
+  stop.abort();
+  await assert.rejects(pending,{name:'AbortError'});
+  assert.ok(worker.closed);
+  assert.equal(revoke.mock.calls[1].arguments[0],worker.url);
 });
 
 test('worker runs the shipped Rust plugins and enforces overlay camera isolation',async t=>{

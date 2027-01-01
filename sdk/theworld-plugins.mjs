@@ -93,6 +93,7 @@ export function createPluginHost(context) {
         instance = await mod.create(ctx);
       } else instance = await createWasmPlugin(spec, ctx, ctx.acquireModel, start.signal);
       if (disposed || start.signal.aborted) { release(instance); return false; }
+      if (!spec.builtin) spec.wasmBytes = instance.wasmBytes;
       instance.id = id;
       if (isController) {
         instance.activate?.(goal);
