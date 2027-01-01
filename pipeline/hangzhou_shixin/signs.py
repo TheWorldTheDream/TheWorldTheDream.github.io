@@ -8,6 +8,25 @@ from .profiles import lift, unit
 from .shanshui import STROKES as TIMES
 
 STROKES = {**TIMES,
+    '亨': [[(4.41,9.72),(5.21,8.77)],[(.42,8.59),(9.63,8.59)],
+          [(1.87,7.25),(8.15,7.25),(8.15,5.29),(1.87,5.29),(1.87,7.25)],
+          [(.88,3.86),(9.02,3.86),(5.22,2.08),(5.22,.48),(3.51,.48)]],
+    '利': [[(5.38,9.41),(.58,8.45)],[(.18,6.49),(5.82,6.49)],
+          [(3.19,8.78),(3.19,.2)],[(3.09,6.31),(2.04,4.36),(.31,2.62)],
+          [(3.17,5.62),(5.51,3.46)],[(6.67,8.41),(6.67,2.49)],[(9.04,9.68),(9.04,.62),(7.25,.62)]],
+    '闽': [[(.85,7.63),(.85,.3)],[(1.16,9.77),(2.73,8.08)],[(3.57,9.03),(9.12,9.03),(9.12,.54),(7.83,.54)],
+          [(2.77,6.04),(7.18,6.04),(7.18,3.87),(2.77,3.87),(2.77,6.04)],
+          [(4.95,7.53),(4.95,2.08)],[(2.13,1.74),(7.18,2.46)],[(6.48,3.2),(7.59,1.41)]],
+    '商': [[(4.46,9.92),(5.23,8.9)],[(.19,8.39),(9.73,8.39)],[(2.42,8.16),(3.44,6.5)],
+          [(7.32,8.13),(6.37,6.47)],[(1.08,.16),(1.08,6.4),(8.92,6.4),(8.92,.45),(7.41,.45)],
+          [(3.78,6.02),(1.87,4.17)],[(6.01,6.02),(8.12,4.28)],
+          [(3.05,4.03),(6.83,4.03),(6.83,1.58),(3.05,1.58),(3.05,4.03)]],
+    '厦': [[(9.64,9.23),(1.42,9.23),(1.42,3.87),(1.12,1.92),(.26,.47)],
+          [(2.11,7.97),(9.64,7.97)],[(5.75,7.83),(5.19,6.76)],
+          [(3.07,6.66),(8.79,6.66),(8.79,3.67),(3.07,3.67),(3.07,6.66)],
+          [(3.11,5.67),(8.67,5.67)],[(3.08,4.65),(8.73,4.65)],
+          [(4.86,3.63),(3.37,2.5),(2.06,1.95)],[(4.13,2.61),(8.28,2.61),(6.08,1.33),(3.83,.63),(1.83,.3)],
+          [(3.95,2.55),(6.43,1.07),(9.79,.39)]],
     'I': [[(5.,.6),(5.,9.4)]],
     '汇': [[(.9,9.3),(2.6,7.84)],[(.53,6.6),(2.3,5.2)],[(.9,.84),(2.7,3.86)],
           [(9.45,8.93),(4.1,8.93),(4.1,1.08),(9.69,1.08)]],
@@ -92,8 +111,6 @@ STROKES = {**TIMES,
           [(6.3,6.04),(6.3,1.29),(6.74,.74),(8.8,.74),(9.37,2.66)]],
     '名': [[(4.08,9.71),(2.97,8.11),(.77,6.52)],[(3.14,8.46),(8.07,8.46),(6.76,6.76),(4.75,5.05),(.46,3.36)],
           [(2.94,7.25),(4.63,5.69)],[(3.09,.22),(3.09,4.18),(8.4,4.18),(8.4,.24)],[(3.09,.94),(8.4,.94)]],
-    '大': [[(.79,6.31),(9.15,6.31)],[(5.01,9.55),(4.87,6.34),(4.36,4.22),(2.72,1.97),(.52,.52)],
-          [(5.08,6.25),(6.28,3.63),(7.74,1.92),(9.51,.6)]],
     '酒': [[(.95,9.09),(2.37,7.97)],[(.49,6.42),(1.92,5.35)],[(.81,.77),(2.33,3.95)],
           [(2.91,9.05),(9.62,9.05)],[(3.39,.37),(3.39,6.91),(9.1,6.91),(9.1,.43)],
           [(5.43,9.01),(5.37,5.36),(4.17,3.98)],[(7.02,9.01),(7.02,4.66),(8.85,4.66)],
@@ -253,3 +270,40 @@ def letters(a, text, mid, normal, y, height, pitch=1.15, finish='light', weight=
     end = np.concatenate([line[1:] for line in paths])
     t = unit(end-start)*(.63*weight*height)
     a[finish].beams(start-t, end+t, weight*height, 6)
+
+
+def channel_letters(a, text, mid, normal, y, height, pitch=1.12, *, depth=.23, face='light', side='rib'):
+    """Fabricated sign with flat luminous fronts, unlit edges and real counters.
+
+    Dissolve each character's crossings before triangulation. Individual
+    stroke tubes can leave holes and overlapping lit ends at close range.
+    """
+    import shapely as sh
+
+    n = unit(np.asarray(normal))
+    t = np.array([n[1], -n[0]])
+    for i, character in enumerate(text):
+        centre = mid + (i - (len(text)-1)*.5) * pitch*height*t
+        strokes = STROKES[character]
+        radius = .863 if character.isascii() else .51
+        cover = sh.union_all([sh.LineString(line).buffer(radius, join_style='bevel', cap_style='flat')
+                              for line in strokes])
+        cover = sh.set_precision(cover, .004).simplify(.011)
+
+        def position(p, offset, base=centre):
+            x, h = (p.T-5.)*(.1*height)
+            return lift(base + x[:,None]*t + n*offset, h+y)
+
+        for part in sh.get_parts(sh.orient_polygons(cover)):
+            if part.is_empty or part.area < .01:
+                continue
+            for ring in (part.exterior, *part.interiors):
+                points = np.asarray(ring.coords)
+                a[side].surface([position(points, 0.), position(points, depth)])
+            tris = sh.get_parts(sh.constrained_delaunay_triangles(part))
+            p = sh.get_coordinates(tris).reshape(-1,4,2)[:,:3].reshape(-1,2)
+            idx = np.arange(len(p)).reshape(-1,3)
+            reverse = ~sh.is_ccw(sh.get_exterior_ring(tris))
+            idx[reverse] = idx[reverse,::-1]
+            a[face].add_mesh(position(p, depth), idx, uv=p/10.)
+            a[side].add_mesh(position(p, 0.), idx[:,::-1], uv=p/10.)

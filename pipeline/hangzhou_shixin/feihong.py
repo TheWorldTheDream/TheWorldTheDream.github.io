@@ -4,7 +4,7 @@ Use the calibrated *visible* elevations. Occluded or nearly coincident
 buildings have no claim on the foreground building's photograph.
 """
 
-from . import hemeijia, lijin
+from . import hemeijia, lijin, minshang
 from .evidence import Entry
 
 FARM = 'https://apiv4.cst123.cn/cst/news/shareDetail?id=1109144347359576064'
@@ -254,5 +254,58 @@ def he_entry(k):
     )
 
 
+def minshang_entry():
+    return Entry(
+        minshang.SOURCE,
+        minshang.SLUG,
+        '亨德利闽商大厦',
+        'Hengdeli Minshang Tower',
+        minshang.CAP,
+        25,
+        145,
+        minshang.build,
+        '临利丰路的深色玻璃塔楼。院内一侧有两种宽度的竖梃，中间穿插一列可开启窗。',
+        'Recessed glass lobby, hanging canopy and flanking shop wings below an asymmetric finned office tower.',
+        [
+            '结顶记录和楼宇资料均载明地上 25 层、建筑高 100 米。原轮廓标注的 60 米偏低。',
+            '院内近照可见细窗框、深肋和中部开窗。入口玻璃门两边为暖色石材，天篷有外挑横梁及拉杆。',
+            '从稻田望去，塔顶仅有周边格架高过中部，短边接深色竖带。东面近旁另有较浅的双楼。',
+        ],
+        [
+            '原 OSM 四边形同时包住主楼、商铺和入口前的院子。保留原定位和北侧轴向，沿该轴估算主楼约 45 × 32 米。',
+            REGISTRATION,
+            '第二机位按瑰郦双塔、博亚、博地、望朝和山水时代校准，区分前方浅色楼与后方的深色塔楼。',
+            '低层商业、设备间和院口无测绘尺寸。标牌按可读尾字和项目名称自绘，未复制标志，朝向与字距有误差。',
+        ],
+        {
+            'harvest-east': (
+                '1920 × 1080 原图最左侧、瑰郦双塔以左约第 12 至 96 像素。横向压顶下可见透空段，'
+                '深色窗间带隔开竖肋与玻璃面，较短的侧面伸向左侧。'
+            ),
+            'may-east': (
+                '右侧瑰郦北塔左缘，第 1275 至 1308 像素。两道浅灰建筑轮廓后面露出深色建筑的上部，'
+                '白字末字“利”可辨。仅据此核对方位和高区，不将前面两幢的浅色墙面算作闽商大厦。'
+            ),
+        },
+        [
+            'https://www.sohu.com/a/166601577_675920',
+            'https://www.minshangdasha.cn/index.html',
+            FARM,
+            'https://m.weibo.cn/2/detail/5362527375726571',
+        ],
+        '模拟门厅照明、楼名和局部办公室亮灯。',
+        (-32, 8, 108),
+        structure='办公塔楼与两段沿院商业，玻璃幕墙和金属格架。主体受力体系待核。',
+        additional={
+            'msh-court': '仰视塔顶，右侧通高黑色竖梃与左侧密窗分区。底部商铺从塔楼右侧向镜头延伸。',
+            'msh-entrance': '入口有双侧竖向饰面、玻璃横雨篷和悬挂件。上部玻璃面略向前挑出。',
+        },
+    )
+
+
 def entries():
-    return [lijin_entry(k) for k in LIJIN_VIEWS] + [he_entry(k) for k in sorted(hemeijia.BLOCK) if k != 27]
+    return [
+        *(lijin_entry(k) for k in LIJIN_VIEWS),
+        *(he_entry(k) for k in sorted(hemeijia.BLOCK) if k != 27),
+        minshang_entry(),
+    ]

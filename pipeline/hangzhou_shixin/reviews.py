@@ -10,6 +10,7 @@ from .profiles import mapped, SOURCES
 
 from .benjing import benjing_entries
 from .feihong import entries as feihong_entries
+from .zhenning import entries as zhenning_entries
 from .hangfachang import entries as hangfachang_entries
 from .haoyue import haoyue_entries
 from .minhe import minhe_entries
@@ -173,4 +174,5 @@ def definitions():
         *benjing_entries(),
         *hangfachang_entries(),
         *feihong_entries(),
+        *zhenning_entries(),
     ]

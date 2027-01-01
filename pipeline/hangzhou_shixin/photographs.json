@@ -984,5 +984,97 @@
     "viewHeightEvidence": "从小区水景一侧平视，两侧高层围合，未注明相机离地高度。",
     "sha256": "84fc1661eab701cac3e865fb89dd358516277d7407d5dac5c0b96fbedb7f79ff",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "gec-street": {
+    "descriptionUrl": "https://www.ganghui-zhongxin.cn/",
+    "dateEvidence": "未注明拍摄日。仅用于识别两道设备带、竖向玻璃肋及底商细部。",
+    "captureDate": "",
+    "author": "绿都港汇中心楼宇资料",
+    "imageId": "w1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从振宁路一带车行道旁仰拍，能看到两幢塔楼和近处住宅。没有测得相机高度。",
+    "sha256": "892990cea71576df03f8ddfc8a34b24147cd99927260260f285e821dc5d379b8",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "gec-shops": {
+    "descriptionUrl": "https://www.ganghui-zhongxin.cn/",
+    "dateEvidence": "未注明拍摄日。仅用于识别两道设备带、竖向玻璃肋及底商细部。",
+    "captureDate": "",
+    "author": "绿都港汇中心楼宇资料",
+    "imageId": "g2.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "在停车场入口人行道平视，画面可见裙房转角的多道玻璃窗和入口。",
+    "sha256": "5dd3682e8f240a6d8e20769dd0843fb2c1c79a476141d45d5aa1983ca006172b",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "gec-decks": {
+    "descriptionUrl": "https://hangzhourentals.com/compound.aspx?id=240&lang=zh",
+    "dateEvidence": "未注明拍摄日。仅作屋顶形制和位置参考，顶部设施的数量与现状待核。",
+    "captureDate": "",
+    "author": "杭州租房楼盘相册",
+    "imageId": "prod-c085f574-5b4b-4b56-872d-1d11d1463acc.png",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "视点在两座塔楼天台上方，远处是高架匝道，拍摄设备与高度未注明。",
+    "sha256": "fb4e0f5312589bec06e0d72e7da0e7e0000f050647059e865044b333ba27a76e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "gec-glazing": {
+    "descriptionUrl": "https://hangzhouhomes.com/index/index/detail?id=795&lang=en",
+    "dateEvidence": "楼盘资料未注明照片拍摄日，仅佐证立面分格与开窗方式。",
+    "captureDate": "",
+    "author": "Hangzhou Homes",
+    "imageId": "8455635f965ad3c4d6e1fd088104b69a.webp",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从南侧地面的仰角看北塔标识、上下两处深色环带及南塔转角。无相机高度数据。",
+    "sha256": "beb0c4611e79250017a831f2fb8c70240aff3aec13d379a5effbda78f2acfb2e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "msh-court": {
+    "descriptionUrl": "https://www.minshangdasha.cn/index.html",
+    "dateEvidence": "塔吊位于西面的瑰郦工地，画面应早于交付，无法核实拍摄日期，仅辅助核对。",
+    "captureDate": "",
+    "author": "闽商大厦楼宇资料",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "镜头从院内仰看屋顶。可见塔楼与东西两侧低层店铺的相对位置。",
+    "sha256": "f04926b5277e3e56bbf5b6df97d7d65689c2a68b03d1ff7dae0e163046c71716",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "msh-entrance": {
+    "descriptionUrl": "https://www.minshangdasha.cn/index.html",
+    "dateEvidence": "塔吊位于西面的瑰郦工地，画面应早于交付，无法核实拍摄日期，仅辅助核对。",
+    "captureDate": "",
+    "author": "闽商大厦楼宇资料",
+    "imageId": "2.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "人行地坪与玻璃门廊基本平齐，镜头略向上。",
+    "sha256": "ee09ef3fe86d0f2152ad5c8660983daa601057623b01be9d6180c4a6f305d2ef",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "harvest-east": {
+    "imageId": "75b89cdbly1iirno8i67bj21hc0u0jyi.jpg",
+    "descriptionUrl": "https://m.weibo.cn/2/detail/5362527375726571",
+    "author": "张力视觉 / 杭州网",
+    "captureDate": "2025-08-13/2026-11-07",
+    "dateEvidence": "照片署名标有 ©2026，原帖描述水稻收割现场。远处望朝中心旁的 SKP 在建塔身已有数十层，远高于杭州网 2025 年 8 月 13 日路口实拍时的十余层。以该次实拍为保守下限，发布日为上限，不据水印推定具体日期。",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "收割机上方斜望城区，可见稻田上表面和高架桥侧缘。未给机型和飞行高度。",
+    "sha256": "4287a730ec7bae94dd27525a4948ff173c7f811483b402b2eccbfef3803ab75d",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。",
+    "captureInterval": [
+      "2025-08-13",
+      "2026-11-07"
+    ],
+    "captureBoundSources": [
+      "https://hznews.hangzhou.com.cn/jingji/content/2025-08/14/content_9059910.htm",
+      "https://m.weibo.cn/2/detail/5362527375726571"
+    ]
   }
 }

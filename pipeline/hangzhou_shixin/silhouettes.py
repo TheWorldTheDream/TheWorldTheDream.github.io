@@ -6,14 +6,15 @@ A secondary footprint under a shop or a needle on a roof must not turn a
 whole complex into a prism with the height of its highest point.
 """
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import shapely as sh
+from hangzhou_west.geometry import Skin, lift
 from shapely.geometry import Polygon
 
-from hangzhou_west.geometry import Skin, lift
-from . import baosheng, hemeijia, kaiyuan, lvdu, tailong
+from . import baosheng, ganghui, hemeijia, kaiyuan, lvdu, minshang, tailong
 from .profiles import close, in_parent, mapped
 from .sites import SITES
 
@@ -110,7 +111,7 @@ def bank(m, q):
     levels = [-2.63,0.,tailong.BASE,tailong.LEVELS[11],tailong.LEVELS[12],
               tailong.LEVELS[27],tailong.LEVELS[28],158.,tailong.PLANT,tailong.HEIGHT-.16]
     low = tailong.ring(rect,0.)
-    for start, end in zip(levels,levels[1:]):
+    for start, end in pairwise(levels):
         high = tailong.ring(rect,end)
         vent = start in tailong.LEVELS[np.array(tailong.REFUGE)-1]
         m.tint((.081,.117,.156) if vent else (.151,.284,.369))
@@ -139,7 +140,24 @@ def hemeijia_one(m, q):
         m.box(0.,np.linspace(hemeijia.LOBBY,r,36)[::2]-.215,0.,2*w+.08,.434,2*d-.169)
 
 
+def exchange(m, q):
+    m.orient(np.zeros(2),(1.,0.))
+    m.tint((.327,.351,.368)).slab(q,-2.63,ganghui.BASE_TOP,False)
+    cuts=ganghui.SECTION[[0,7,8,20,21,-1]]
+    for i, (a, b) in enumerate(pairwise(cuts)):
+        m.tint((.073,.111,.142) if i%2 else (.099,.192,.272)).slab(q,a,b,False)
+    # A shaft with a clearly separate screen does not need a full-height
+    # second box while streaming.
+    m.tint((.106,.141,.167)).slab(Polygon(q).buffer(-.12,join_style='mitre'),
+                                  ganghui.DECK,ganghui.CAP,False)
+
+
 PLANS = {
+    minshang.SLUG: ((str(minshang.SOURCE),), minshang.proxy, ()),
+    'hz-tall-xiaoshan-116-605017672': (('605017672',), exchange, ()),
+    'hz-tall-xiaoshan-020-605017674': (('605017674',), exchange, ()),
+    'ganghui-retail': (('605017675',),pierce,(float(ganghui.BASE_TOP), ganghui.BASE,
+                                            ganghui.NORTH, ganghui.SOUTH)),
     hemeijia.identity(26): ((str(hemeijia.EAST_WING), str(hemeijia.WEST_WING)), hemeijia_one, ()),
     'hz-xs-refined-416-605026697': (('605026697',), bank, ()),
     'tailong-bank-base': (('1019977194',), pierce, (tailong.BASE,tailong.ANNEX,tailong.BANK)),
