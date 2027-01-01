@@ -1,7 +1,7 @@
 """One key per physical building, or a non-counting supporting component."""
 from dataclasses import dataclass
 
-from . import efc, efc_live, efc_usa, efc_wecan, forecourt, gate, station, towers, apron, rail
+from . import efc, efc_live, efc_north, efc_usa, efc_wecan, forecourt, gate, station, towers, apron, rail
 from .geometry import wgs, CENTRES, GATE_Z, DATUM
 
 
@@ -47,6 +47,8 @@ ASSETS = {
                 'EFC UK Centre East T2', 'tower', 220., 46, (641923475,), (431, 13, 0)),
     'T7': Asset('efc-australia-centre-t7', '欧美金融城 · 澳洲中心南楼 T7',
                 'EFC Australia Centre South T7', 'tower', efc.T7_H, 43, (641923496,), (413, 17, 324)),
+    'T8': Asset('efc-australia-centre-t8', '欧美金融城 · 澳洲中心北楼 T8',
+                'EFC Australia Centre North T8', 'tower', efc_north.HEIGHT, 33, (1527147976,), (267, 19, 236)),
     'T4': Asset('efc-us-centre-t4', '欧美金融城 · 美国中心 T4',
                 'EFC US Centre T4', 'tower', 182., 42, (641923474,), (345, 23, 258)),
     'T5': Asset('efc-us-centre-t5', '欧美金融城 · 美国中心 T5',
@@ -85,4 +87,4 @@ def build(key):
         return efc_wecan.apartment(key)
     return {'station': station.station, 'apron': apron.apron, 'rail': rail.field,
             'plaza': forecourt.forecourt, 'gate': gate.gate, 'T7': efc.australia,
-            'live': efc_live.mall}[key]()
+            'T8': efc_north.north, 'live': efc_live.mall}[key]()

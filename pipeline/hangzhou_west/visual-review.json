@@ -15,9 +15,10 @@
     "T7": "861cad5324cd4200ec5f07f83b14a15773de1a8b9527f7128fd1da399e2f3f8e",
     "T4": "61f0c698632f8fa2b6da08c1eefddc7f4e98d8a4edd17cbabba91d1fa55f1be7",
     "T5": "29815b8ad23ad86dab15ab723aeb0b1fd5f841c2e65f2455421a57dc26088cb0",
-    "live": "0a84e1be01c2af4d18d9e72e4b842635ea88fa0cee59c7bf97abcc2a8f8ea98e",
+    "live": "e509a45208dbb4fcd1fafe69d5d6941cead102f2547f1ae37a32c6506684659f",
     "T1": "0319ac84aa23a1b138e3f511a6eecebd061f8273a49bd476fe4c79923b9bd5fc",
-    "T3": "070aaa91ad25997c32f8d450ee059e1f745fcef23a44c7d61f1e9901c634f9bd"
+    "T3": "070aaa91ad25997c32f8d450ee059e1f745fcef23a44c7d61f1e9901c634f9bd",
+    "T8": "0452263f58dda030813605b50c705088150bff08286b5db5e970c50a535e44b6"
   },
   "references": {
     "13": {
@@ -169,6 +170,32 @@
       "imageUrl": "https://ori.hangzhou.com.cn/images/2026-11/06/e7452832-e79c-41b6-a81a-9a6a717a92ce.jpg",
       "imageSha256": "00124d21ea1f6594f9551a70fcc107159faa1067042b06a839a48b5d878bb341",
       "viewHeightEvidence": "南侧高位远摄，近处可见屋面，后方云门 A、B 塔楼同时入镜。未披露机位、拍摄平台或离地高度。"
+    },
+    "b2Winter": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-01-25",
+      "dateEvidence": "华为 ELS-AN00，原图 EXIF DateTimeOriginal 为 2025-01-25 09:25:20。文件标题写 B1，画面门楣明确标有 B2，按站口标识和实地位置识别。",
+      "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Exit_B1_of_Chuangjing_Rd._Station_of_Hangzhou_Metro_20250125.jpg",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/Exit_B1_of_Chuangjing_Rd._Station_of_Hangzhou_Metro_20250125.jpg",
+      "imageSha256": "977fe3ffe73e6721338c8dc85afb27c4ce3f31b9197921e7208673be9a510c66",
+      "author": "4084470 0.smil",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "viewHeightEvidence": "创景路站 B2 出入口前人行道地面机位。踏步及门楣完整入镜，机位高度未测量。"
+    },
+    "b2Autumn": {
+      "sourceType": "camera-photo",
+      "viewType": "ground",
+      "captureDate": "2025-11-04",
+      "dateEvidence": "三星 SM-G9980，原图 EXIF DateTimeOriginal 为 2025-11-04 00:00:00。采用作者给出的拍摄日，不推断具体时刻。站口 B2 与冬季图的门楣、窗格及两侧楼角相符。",
+      "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Exit_B2_of_Chuangjing_Road_Station,_202511.jpg",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/Exit_B2_of_Chuangjing_Road_Station%2C_202511.jpg",
+      "imageSha256": "564029453cd00d314b7ff6ee7a7a110078592925a40f82db7fb20fb6c03ae059",
+      "author": "Benteds",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "viewHeightEvidence": "创景路站 B2 出入口前人行道地面机位。踏步及门楣完整入镜，机位高度未测量。"
     }
   }
 }

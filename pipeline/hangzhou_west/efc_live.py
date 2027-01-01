@@ -137,6 +137,86 @@ def canopy(a, polygon, silver=False, top=15.1):
     a['skin'].tube(lift(p, top+1.2), .067, axis=UP)
 
 
+def northwest(a):
+    """Street shops and the double-height fluted veil along T8.
+
+    The northern bay bows out twice. The first row of glass is set back
+    from the upper arcade, leaving a covered pavement on the corner.
+    """
+    # Exterior edge of way 1449306779, excluding way 1527147976. Both
+    # ends of the spline return to the long straight west side of T8.
+    contour = catmull([[-128.96, -109.82], [-140.87, -108.65], [-149.52, -110.05],
+                       [-160.42, -110.82], [-172.53, -109.54], [-179.05, -106.01],
+                       [-182.41, -97.19], [-181.14, -86.19], [-182.06, -77.64],
+                       [-182.04, -64.83], [-178.82, -53.83], [-170.7, -45.65],
+                       [-156.44, -43.54], [-141.03, -44.43], [-127.58, -45.11]], 8)
+    curve = contour[::-1].copy()
+    roof = Polygon(curve)
+    ground = roof.buffer(-2.68, quad_segs=6)
+    p = V(ground.exterior.coords)
+    a['paving'].slab(roof, -2.73, .21)
+    a['foyer'].wall(p, .17, 5.84)
+    arcade(a, p, .19, 5.81, 1.58, 'post', .084)
+    a['rail'].tube(lift(p, 4.26), .097, axis=UP)
+    a['rib'].tube(lift(p, .32), .125, axis=UP)
+    # Glazed shop entries set into the two long, nearly straight bays.
+    # Follow the tangent of the lower wall independently of the upper fins.
+    for x, z in [(-147., -108.), (-181., -74.), (-168., -47.)]:
+        dist = ground.exterior.project(sh.Point(x,z))
+        r = at(p, dist+lin(-2.66, 2.66, 5))
+        v = unit(np.gradient(r, axis=0))
+        norm = v[:, ::-1]*[-1, 1]
+        face = r+norm*.29
+        a['smoke'].wall(face, .28, 3.87)
+        a['sand'].beams(lift(face, .27), lift(face, 3.92), .081)
+        a['rib'].tube(lift(face, 3.83), .143, axis=UP)
+        a['light'].tube(lift(r+norm*.51, 3.81), .055, axis=UP)
+        mid = r[2]+norm[2]*.44
+        for q in (mid-v[2]*.17, mid+v[2]*.17):
+            a['sand'].beams(lift(q, 1.08), lift(q, 2.37), .047, 6)
+    a['skin'].slab(roof, 5.77, 6.14)
+    a['glass'].wall(V(roof.exterior.coords), 6.07, 18.11)
+    a['rib'].slab(roof, 17.9, 18.53)
+    a['skin'].wall(curve, 18.51, 19.79)
+    a['pearl'].tube(lift(curve, 19.79), .126, axis=UP)
+    a['light'].tube(lift(curve, 5.94), .086, axis=UP)
+    # Each fin projects at right angles to the glazing. The short blue
+    # lights form a band part way up the wave, with the roofline unlit.
+    s = np.arange(.91, cumulative(curve)[-1]-.87, .81)
+    centres = at(curve, s)
+    u = unit(np.gradient(centres, axis=0))
+    n = u[:, ::-1]*[1, -1]
+    root, tip = centres-.03*n, centres+.72*n
+    flank = np.stack([root, tip], axis=1)
+    a['skin'].surface(np.stack([lift(flank, 6.04), lift(flank, 19.84)], axis=1))
+    a['pearl'].beams(lift(tip, 6.02), lift(tip, 19.81), .151)
+    bulge = 2.8+1.04*np.cos(s*.108)+.54*np.sin(s*.169)
+    light = tip+.124*n
+    a['blue'].beams(lift(light, 12.26-bulge), lift(light, 12.26+bulge), .16)
+    # Recess for the corner media display. Blank reflective face, no ads.
+    idx = np.argmin(np.linalg.norm(centres-[-180., -104.], axis=1))
+    section = slice(idx-8, idx+9)
+    panel = centres[section]+n[section]*1.18
+    a['rail'].wall(panel, 8.18, 15.82)
+    a['smoke'].wall(panel+n[section]*.047, 8.41, 15.61)
+    for height in (8.22, 15.8):
+        a['skin'].tube(lift(panel, height), .137, axis=UP)
+    for end in [panel[0],panel[-1]]:
+        a['rib'].beams(lift(end, 8.21), lift(end, 15.81), .148)
+    for y in (6.25, 11.72, 16.77):
+        a['post'].tube(lift(curve, y), .111, axis=UP)
+    for q in centres[5:-2:10]:
+        a['sand'].beams(lift(q, .15), lift(q, 5.8), .291, 8)
+    # Recessed service court behind the flutes, open at the top.
+    plant = rounded_rect(12.6, 8.04, .73, 3, -155., -79.3)
+    a['rail'].slab(plant, 18.5, 19.22)
+    for distance in [0., .27]:
+        a['rib'].wall(rounded_rect(12.6-distance, 8.04-distance, .68, 3, -155., -79.3),
+                      18.9, 21.49)
+    a['skin'].tube(lift(rounded_rect(12.46, 7.9, .68, 3, -155., -79.3), 21.41), .143, axis=UP)
+    a['post'].box(lin(-165.53, -144.39, 17), 19.62, -79.3, .53, .79, 12.)
+
+
 def west(a):
     # Curved western projection in the photographs. The glass strip below
     # the broad white nose steps in at the lowest storefront.
@@ -161,18 +241,7 @@ def west(a):
         a['rib'].slab(p, 17.08, 17.97)
         a['rail'].box(lin(c-6.86, c+6.86, 8), 18.16, 35., .72, .73, 8.94)
 
-    # The low commercial apron beneath T8 has its own mapped outline.
-    # Trim the overlapping blade; it stays a separate source building.
-    t8 = list(holes())[-1]
-    outline = Polygon([[-181., -107.8], [-128., -110.1], [-126., -45.1], [-168., -43.73],
-                       [-176., -46.12], [-181., -54.51]])
-    nose = outline.buffer(-4., quad_segs=5).buffer(4., quad_segs=5)
-    canopy(a, nose.difference(t8), silver=True, top=20.3)
-    p = V(nose.difference(t8).exterior.coords)
-    a['skin'].wall(p, 8., 20.28)
-    arcade(a, p, 8., 20.28, 1.34, 'pearl', .183)
-    for level in [11.85, 15.88, 20.13]:
-        a['rib'].tube(lift(p, level), .126, axis=UP)
+    northwest(a)
     # Low connector running back to the front of T6.
     link = Polygon([[-178., -9.], [-174., -10.], [-83., -11.5], [-47., -11.5],
                     [-33., -9.], [-17., -5.], [-13., 17.1], [-73., 19.],

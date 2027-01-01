@@ -53,11 +53,11 @@ npm run validate
 
 ## 西站与欧美金融城
 
-`pipeline/refine_yuhang_corridor_2027.py` 读取 `raw-sources/hangzhou/metro/osm.zip` 中的高架道路中心线，调用 `pipeline/hangzhou_west/` 生成 17 个独立 GLB。13 栋建筑计入核验清单，站场、高架落客平台、南广场裙楼和欧美广场连廊为配套结构。站场轨道保留独立来源和署名。首次生成请在已检出杭州资产子仓的环境执行。
+`pipeline/refine_yuhang_corridor_2027.py` 读取 `raw-sources/hangzhou/metro/osm.zip` 中的高架道路中心线，调用 `pipeline/hangzhou_west/` 生成 18 个独立 GLB。14 栋建筑计入核验清单，站场、高架落客平台、南广场裙楼和欧美广场连廊为配套结构。站场轨道保留独立来源和署名。首次生成请在已检出杭州资产子仓的环境执行。
 
 不加参数时，候选模型留在 `raw-sources/hangzhou/yuhang/west-hub-2027/stage/release/`。安装命令先核对 `visual-review.json` 中的审看记录和文件哈希。修改几何后，应对照当前实拍重新检查外观，再更新相应哈希。验证命令还会逐栋比对子仓文件、登记信息和建筑档案，检查光伏板数量、门洞与拱顶的贯通性、景兴路两向车道在连廊下的净空以及远景模型覆盖情况。这些检查只用于三维场景。
 
 - 杭州西站按站房、站台及站侧落客区分别建模。南侧云门中心 A、B、C、D 塔使用带尺寸的总平面和独立编号，保留配准误差。OSM 尚无对应独立建筑时，不能把整块用地当成楼栋挖掉。塔冠按 2026 年可核验的施工阶段表达。
-- 欧美金融城按分栋总平面和项目资料核对英国中心 T2、T6、美国中心 T4、T5 和万创国际 T1、T3。后两栋公寓的楼顶字牌和窗带由西南、东南两组实拍交叉辨认，遮挡处参照幕墙设计方实景。T8 保留原有背景体量。澳洲中心南楼 T7 的 175.5 米为估算值，暂不参与高度排名。现场照片按原图拍摄日期和可辨部位登记。照片像素不随模型分发。
+- 欧美金融城按分栋总平面和项目资料核对英国中心 T2、T6、美国中心 T4、T5 和万创国际 T1、T3。后两栋公寓的楼顶字牌和窗带由西南、东南两组实拍交叉辨认，遮挡处参照幕墙设计方实景。澳洲中心北楼 T8 以创景路站 B2 口两次实拍、后方大楼的两个楼角和独立塔身轮廓复核，33 层与 OSM 的 44 层有冲突。澳洲中心南楼 T7 取 175.5 米，北楼 T8 取 150 米，均为估算值，暂不参与高度排名。现场照片按原图拍摄日期和可辨部位登记。照片像素不随模型分发。
 - 远景替代模型分别绑定地标 ID。低精度场景保留天际线，切入中精度时沿用这些轮廓，高精度模型到达时逐个替换。登记数量、近期实拍核验数和 OSM 覆盖率分别统计。每个图元最多 65,535 个顶点时可按 glTF 标准写入 16 位索引，其余图元保留 32 位。
-- 本地打开统一场景时可在网址后加 `&landmark=hangzhou-west-station`、`&landmark=yunmen-centre-tower-a`、`&landmark=efc-british-centre-source-tower`、`&landmark=efc-wecan-t1` 或 `&landmark=efc-live-galleries` 分别查看站房、双塔、金融城、万创国际或景兴路连廊。
+- 本地打开统一场景时可在网址后加 `&landmark=hangzhou-west-station`、`&landmark=yunmen-centre-tower-a`、`&landmark=efc-british-centre-source-tower`、`&landmark=efc-wecan-t1`、`&landmark=efc-australia-centre-t8` 或 `&landmark=efc-live-galleries` 分别查看站房、双塔、金融城、万创国际、澳洲中心北楼或景兴路连廊。

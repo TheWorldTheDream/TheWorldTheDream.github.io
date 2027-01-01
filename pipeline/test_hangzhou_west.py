@@ -6,6 +6,7 @@ import numpy as np
 
 from hangzhou_west.geometry import REGION, ROTATE, LocalENU
 from hangzhou_west.models import ASSETS, anchor
+from hangzhou_west.evidence import audit
 from hangzhou_west import efc, efc_live
 from compact_context_colors import unpack_glb
 
@@ -124,6 +125,46 @@ class HangzhouWest(unittest.TestCase):
             heights = ray(apartment, width/2+2.63, .51, 1)
             self.assertTrue(np.any(heights < .51) and np.any(heights > 7.))
             self.assertFalse(np.any((heights > .75) & (heights < 7.)))
+
+    def test_north_apartment_matches_both_exterior_sightlines(self):
+        # Calibrate each view using only the two distant corners. Project
+        # the independent foreground corner as an identification check.
+        match = audit('T8')['photoMatch']
+        self.assertEqual(match['footprint'], 'way/'+str(ASSETS['T8'].osm[0]))
+        points = np.array([*match['controlEastSouthM'], match['northwestEastSouthM']])
+        for view in match['views']:
+            x, z = (points - view['cameraEastSouthM']).T
+            angles = np.arctan2(x, -z)
+            f = view['equivalentFocalLengthMm']*1600/np.hypot(24, 36)
+            yaw = (angles[:2]-np.arctan((np.array(view['controlPx'])-640)/f)).mean()
+            u = 640+f*np.tan(angles-yaw)
+            np.testing.assert_allclose(u[:2], view['controlPx'], atol=14)
+            self.assertAlmostEqual(u[-1], view['predictedPx'], delta=.1)
+            self.assertAlmostEqual(u[-1], view['observedPx'], delta=3.)
+        # Use the actual placed tower as well as the photographic model.
+        w, d = efc_live.BLOCKS['T8']
+        x, z = efc.place('T8', [(-w/2, -d/2)])[0]
+        e, _, s = np.array([x, 0., z]) @ efc.rotation(efc.GRID_ANGLE)
+        lon = efc.GRID.lon0 + e/efc.GRID.m_per_lon
+        lat = efc.GRID.lat0 - s/efc.GRID.m_per_lat
+        origin = match['originWgs84']
+        placed = np.array([lon-origin[0], origin[1]-lat])*match['metresPerDegree']
+        np.testing.assert_allclose(placed, points[-1], atol=.65)
+
+    def test_t8_recess_and_overhang_clear_the_retail_roof(self):
+        tower, retail = faces('T8'), faces('live')
+        # Y groove at the north end opens above the continuous lower slot.
+        reveal = lambda x, y: min(ray(tower, x, y, 2))
+        self.assertGreater(reveal(.17, 117.)-reveal(5., 117.), .54)
+        self.assertGreater(reveal(5., 148.)-reveal(9., 148.), .54)
+        for x, z in efc.place('T8', [(0., 0.), (7., 17.), (-11., 18.)]):
+            self.assertFalse(len(ray(retail, x, z, 1)))
+        for east, south in [(-13., 2.), (-13., 28.), (-15., 25.)]:
+            x, z = efc.place('T8', [(east, south)])[0]
+            roof = max(ray(retail, x, z, 1))
+            wing = min(ray(tower, east, south, 1))
+            self.assertGreater(wing-roof, 1.)
+            self.assertLess(wing-roof, 2.)
 
     def test_apartment_canopies_clear_the_east_lane(self):
         road = roads_at_efc()

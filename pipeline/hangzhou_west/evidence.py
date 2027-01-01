@@ -28,6 +28,10 @@ AMERICA = 'https://kknews.cc/zh-hk/design/jpk8ozl.html'
 WEST = 'https://video-intl.alicdn.com/trust-center/ISO22301.pdf#page=1'
 STOREYS = 'https://www.llinkslaw.com/news/projects-and-cases/1021'
 AUSTRALIA = 'https://zjnews.zjol.com.cn/zjnews/hznews/202005/t20200515_11966221_ext.shtml'
+T8_PROJECT = 'https://www.hangzhoueda.com/upfile/2022/06/20220621105906_208.pdf#page=5'
+T8_LEVELS = 'https://m.fang.com/esf/hz/8_1012618765.html?source_page=13'
+T8_LOFT = 'https://hz.zu.anjuke.com/fangyuan/4875683460361231'
+T8_MARKETING = 'https://zzhz.zjol.com.cn/gsdt/201904/t20190428_10014084.shtml'
 MALL = 'https://www.archina.com/index.php?a=show&g=works&id=15389&m=index'
 FACADE = 'https://www.forcitis.com/en/case/s-f1fc53be-f7ce-435c-ad35-9e4418913848'
 HEIGHT_URL = {'A': SITE, 'B': SITE, 'C': SITE, 'D': SITE, 'T6': UAD, 'T2': UAD,
@@ -76,6 +80,9 @@ FEATURES = {
     'T7': [
         '英国中心西侧、澳洲中心南楼，东西展开的薄板式公寓。',
         '南立面分成四个大区，五组浅色竖肋贯通至屋面。窗间有细密银灰横线，短边有竖向深色窄窗。'],
+    'T8': [
+        '澳洲中心北楼长边近南北向，垂直于南楼。面向创明路的西立面有银白层间压条、成对竖框和一列深色百叶。',
+        '北端金属屏底部架空，中央竖槽在楼顶分叉。西向低层挑出，衔接弧形商业裙房。北端和退台依据历史实景。'],
     'T4': [
         '景兴路东侧、T2 西北侧的美国中心高座，标准平面长边为南北向。项目档案 182 米、42 层。',
         '深色玻璃角部有连续凹槽，水平遮阳带在角部提前终止，顶部灯栅比英国中心低。'],
@@ -91,7 +98,8 @@ FEATURES = {
     'live': [
         '景兴路两侧商业体在首层断开，上层由直线门廊与弯曲的玻璃连廊接驳，桥下有两幅地面车道。',
         '西南角圆头白色悬挑和密排遮阳翼，东部内街、采光口、入口折板和跨街步行廊分开建模。',
-        '东南角商铺沿源轮廓斜交街道。按幕墙顾问的实景资料复原两层金属折板、底层橱窗与东面立体字牌。'],
+        '东南角商铺沿源轮廓斜交街道。按幕墙顾问的实景资料复原两层金属折板、底层橱窗与东面立体字牌。',
+        '西北商场对应 way/1449306779 内塔身以外的街面。按历史实景建模双曲线轮廓、密排竖片和转角屏。'],
 }
 
 VIEWS = {
@@ -119,6 +127,8 @@ VIEWS = {
     'T7': {'20': '浅色公寓的五组竖向分隔、四排宽窗和略高于檐口的竖肋清楚可见。',
            '21': '与两座英国中心和奥克斯塔同时入镜，可见窄端墙和宽长边比例。',
            '22': '用长焦画面中英国中心和奥克斯高楼的相对高度约束公寓高度。'},
+    'T8': {'b2Winter': '站口右上方近处的西面外墙，原图横坐标约 3290 至 4095 像素。可见分层银边、深色窗扇和竖框之间逐层重复的六片横向百叶。',
+           'b2Autumn': '另一机位原图横坐标约 4040 像素起可辨同一西北角、开窗、浅色凸竖框和百叶。画面偏左的另一座楼冠属于后方楼栋。'},
     'T4': {'28': '前方美国中心高座的低矮亮冠与 LEGEND、EFC 发光字样清楚，背后是更高的 T6。',
            '22': '日景可见窄面转角、较低的楼顶和后侧英国中心之间的错位。'},
     'T5': {'28': '画面左下边缘，T4 前方矮座的冠部竖灯、局部发光字和最上方两条横带可见，下方有遮挡。',
@@ -200,6 +210,8 @@ def design(key):
         'T6': '认证文件载明 West Tower T6，故保留旧西座入口。OSM 西座 232 米、47 层和北面 T6 名称与设计资料不符。',
         'T2': '设计方将东侧 2 号楼与西侧 6 号楼列为同组。标准层按设计方对外尺寸复位，略大于 OSM 外接矩形。',
         'T7': '采用浙江在线对 T7 的 43 层记录，保留 OSM 的 44 层冲突。175.5 米为照片相对标高估算，不作已确认高度。',
+        'T8': '两份明确标注 T8 的房源资料均为 33 层，与实景窗带相符。OSM 记录 44 层，保留冲突。'
+              '按 MZA 公寓项目说明估算约 150 米，未见直接标出 T8 竣工高度的图纸。',
         'T4': '该南北向体块在 OSM 中名为 T6。按分栋图修正，采用 MZA 的 182 米和 42 层，报道常用 180 米。',
         'T5': '采用项目资料的 108 米，25 层按窗带和标准层高估计。近期视图仅见冠部局部，其他细部参考设计方历史照片。',
         'T1': 'MZA 项目说明列出两幢 100 米公寓，采用其发布的整米数。楼号依分栋图，26 层依源轮廓标签。字牌按南向照片简化为自制立体字。',
@@ -215,6 +227,12 @@ def design(key):
                 '大堂暖光、分户窗光及双行标识。以项目夜景图为构造补充，分户亮灯与色温均为示意。',
                 [identity[key], '两张照片从西南、东南分别观察。楼号和位置按总平面复核，不以酒店名称推断经营范围。'
                  '酒店与幕墙顾问的未定年照片只作辅助。遮挡处的窗间距、雨篷弧度、入口位置和机房布置依可见比例推算。'])
+    if key == 'T8':
+        return (sources+[MZA, AMERICA, T8_PROJECT, T8_MARKETING, T8_LEVELS, T8_LOFT],
+                '板式公寓，层间金属遮边及玻璃幕墙，北端金属包板下有外露支承。内部结构未经图纸证实。',
+                '北端竖槽暖光，屋顶西侧有 EFC 字牌、暖色顶带和收边。仅据早期夜景表达，当前启用情况及亮窗分布未核实。',
+                [identity[key], '两次近期拍摄分别核实西侧窗格及百叶。北端、楼顶和基座以项目历史照片补足。'
+                 '东面和南面部分被遮挡，分格延续西面模数。出入口、设备、百叶深度和挑出尺寸为比例推算。'])
     if key == 'live':
         sources.append(MALL)
     if key == 'T7':
@@ -245,6 +263,31 @@ def audit(key):
     if key == 'T7':
         result.update(heightStatus='inferred', heightEstimateMethod='2025-03-23 的长焦照片以 220 米双塔和 273.8 米奥克斯为基准，'
                       '按建筑中心相对距离估算屋顶，结合地上 43 层复核，约 175 米。未取得施工图标高。')
+    if key == 'T8':
+        result.update(heightStatus='inferred', heightSource=AMERICA,
+                      heightEstimateMethod='MZA 列出一座 150 米及两座 100 米公寓。两座较低公寓在东侧，'
+                      '北楼按 33 层与约 4.4 米的窗带间距复核。未将估计高度列入确定排名。')
+        result['photoMatch'] = {
+            'method': '以创景路站 B2 出入口朝向和门前距离估计机位。用后方办公楼西北角、西南角及 EXIF 等效焦距估算'
+                      '水平朝向，独立预测前方 T8 西北角。按等比缩放至 1280×960 的照片量读，横坐标原点在左。'
+                      '未校正镜头畸变与俯仰。控制点误差约 10 至 13 像素，只用于辨认，不能据此推断定位精度。',
+            'entrance': 'way/1308123596', 'control': 'way/1451294430', 'footprint': 'way/1527147976',
+            'originWgs84': [119.995258, 30.282472], 'metresPerDegree': [96200, 110864],
+            'controlEastSouthM': [[48.27, -264.34], [60.93, -215.03]],
+            'northwestEastSouthM': [21.94, -144.58],
+            'views': [
+                dict(reference='b2Winter', cameraEastSouthM=[-134.5,18.6], equivalentFocalLengthMm=27,
+                     controlPx=[834,940], predictedPx=1028.6, observedPx=1028),
+                dict(reference='b2Autumn', cameraEastSouthM=[-134.5,18.0], equivalentFocalLengthMm=24,
+                     controlPx=[891,993], predictedPx=1076.5, observedPx=1078)],
+            'limitations': '两张照片的地理标签与实拍站口位置不一致，均以画面 B2 编号和站亭轮廓为准。'}
+    if key in ('T8', 'live'):
+        result['historicalReferences'] = [{
+            'descriptionUrl': FOSTER,
+            'imageUrl': 'https://www.credaward.com/wp-content/uploads/2022/01/2189_FP749353_indesign.jpg',
+            'imageSha256': 'e7b0f1d2186aae3de3f0d33a04f522081177ff04291c4b3b0a8e52c0ee5b8154',
+            'observation': '西北侧夜景照片。北端竖槽在冠部分叉；西立面底部约八层突出，转角商业竖片有波形蓝光。',
+            'dateEvidence': '早期项目资料。文件修改时间为 2020 年，实际拍摄日未知，仅作历史参考。'}]
     if key in ('T1', 'T3'):
         result['photoMatch'] = {
             'method': '按实拍原图左上角为像素原点。以英国中心双塔、美国中心高座及奥克斯楼冠为参照，'

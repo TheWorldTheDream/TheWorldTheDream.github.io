@@ -11,7 +11,7 @@ import shutil
 
 from hangzhou_west.geometry import ROOT, REGION, CENTRES, wgs
 from hangzhou_west.models import ASSETS, RANKED, anchor, build
-from hangzhou_west.evidence import EFC, UAD, MZA, AMERICA, HEIGHT_URL, REVIEW, audit, registration
+from hangzhou_west.evidence import UAD, MZA, AMERICA, HEIGHT_URL, REVIEW, audit, registration
 from sync_building_provenance import inspect_glb_provenance
 from sync_city_landmark_overlays import read, save
 
@@ -46,7 +46,7 @@ def entry(key, model):
         item['focusLon'], item['focusLat'] = wgs(32 if key == 'A' else -48, 221)
     if key == 'live':
         item.update(focusLon=119.997358824, focusLat=30.282844237)
-    if key == 'T7':
+    if key in ('T7', 'T8'):
         item['heightEstimated'] = True
     return item
 
@@ -73,8 +73,9 @@ def amend_inventory(items, inventory):
         raise ValueError('New inventory entries require a merged ranking before installation')
     inventory.update(count=len(result), buildings=result)
     inventory['heightEstimatesForReview'] = [
-        {'sourceId': 'way/641923496', 'landmarkId': ASSETS['T7'].slug, 'modelHeightM': ASSETS['T7'].height,
-         'note': '43 层可查。屋面高度按长焦照片估算，未取得工程标高，不参与已确认建筑高度排名。'}]
+        dict(sourceId=f"way/{row['replacesOsmIds'][0]}", landmarkId=row['id'],
+             modelHeightM=row['heightM'], note=audit(key)['heightEstimateMethod'])
+        for key, row in items.items() if row.get('heightEstimated')]
     return inventory
 
 
@@ -90,10 +91,7 @@ def amend_styles(styles):
             reference=link, archetype='modern_curtain_tower',
             facadeMaterial='mat_glass_curtain_sky', roofMaterial='mat_concrete_architectural',
             rationale=audit(k)['modelAssumptions'][0])
-    styles['overrides']['1527147976'] = dict(
-        osmId='1527147976', name='澳洲中心北楼', reference=EFC, archetype='modern_curtain_tower',
-        facadeMaterial='mat_glass_curtain_sky', roofMaterial='mat_concrete_architectural',
-        rationale='建筑分栋图及项目实景辅助选材，保留原轮廓和推算高度，不计近期实拍精模。')
+    styles['overrides'].pop('1527147976', None)  # The T8 asset replaces its provisional mass.
     return styles
 
 

@@ -52,6 +52,7 @@ export const tours = {
       'efc-british-centre-source-tower': 350,
       'efc-uk-centre-t2': 404,
       'efc-australia-centre-t7': 150,
+      'efc-australia-centre-t8': 104,
       'efc-us-centre-t4': 124,
       'efc-us-centre-t5': 78,
       'efc-wecan-t1': 86,

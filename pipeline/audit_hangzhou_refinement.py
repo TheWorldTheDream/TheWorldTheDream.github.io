@@ -133,7 +133,7 @@ def representative_backlog(rows, records):
           "w641923484", "w641923476", "w1527147976"], ["欧美金融", "英国中心"],
          ["https://www.archina.com/index.php?a=show&g=works&id=12712&m=index", "https://mza-us.com/work/hangzhou-efc/",
           "https://kknews.cc/zh-hk/design/jpk8ozl.html", "https://www.sidd.com.cn/kongjianyanjie/518.html"],
-         "英国中心东座 T2、西座 T6 各 220 米。美国中心 T4、T5 和万创国际两幢 100 米公寓 T1、T3 分别登记。澳洲中心 T7 高度为估算。T8 仍待近距离实拍核对。商业连廊另计。"),
+         "英国中心 T2、T6，万创国际 T1、T3，美国中心 T4、T5 和澳洲中心 T7、T8 分别登记。澳洲中心两栋楼的高度仍为估算。商业连廊另计。"),
         ("liangzhu-museum", "良渚博物院", ["w433830824"], ["良渚博物院"],
          ["https://zjnews.zjol.com.cn/zjnews/202303/t20230308_25503017.shtml"],
          "戴卫·奇普菲尔德的博物院与安藤忠雄的良渚文化艺术中心是不同建筑；分别核实真实屋面与庭院。"),

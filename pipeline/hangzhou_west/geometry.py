@@ -204,6 +204,8 @@ PALETTE = {
     'office': (GLASS, (.48, .62, .72), .46, .97, .31),
     'dusk': (GLASS, (.22, .32, .46), .4, .94, 0),
     'amber': (SILVER, (.56, .55, .54), .42, .9, .64),
+    'gold': (SILVER, (.99, .68, .36), .41, .86, .69),
+    'blue': (SILVER, (.86, .91, .96), .28, .95, .98),
     'led': (SILVER, (.7, .66, .59), .45, .9, .34),
     'rose': (SILVER, (.92, .76, .81), .33, .91, .44),
     'sand': ('mat_metal_champagne_bronze', (.84, .75, .57), .36, .9, 0),
@@ -220,6 +222,10 @@ class Assembly:
             emission = (gain, .01, .003) if key == 'red' else (gain, .87*gain, .68*gain)
             if key == 'sky':
                 emission = (.41*gain, .72*gain, gain)
+            if key == 'blue':
+                emission = (.059*gain, .27*gain, gain)
+            if key == 'gold':
+                emission = (gain, .49*gain, .13*gain)
             if key == 'amber':
                 emission = (gain, .26*gain, .08*gain)
             if key == 'rose':

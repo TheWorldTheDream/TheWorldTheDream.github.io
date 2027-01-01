@@ -119,6 +119,13 @@ def efc_part(key, m):
             m.tint(SILVER).box(x, 6., z, w, 17., d)
         return
     h = ASSETS[key].height
+    if key == 'T8':
+        w, d = efc_live.BLOCKS[key]
+        m.tint(GLAZING).box(0., (h-2.6)*.5, 0., w, h+2.6, d)
+        m.tint(SILVER).box(0., lin(12., h-2., 18), 0., w+.56, .41, d-.24)
+        m.tint(GLAZING).box(-w*.5-1.77, 37.8, 0., 3.68, 35.1, d-2.98)
+        m.tint(IVORY).box(V([-6.48,6.48]), 85., -d*.5-.26, 10.94, 130., .53)
+        return
     if key in ('T1', 'T3'):
         w, d = efc_live.BLOCKS[key]
         m.tint(DARK).box(0., (h-2.6)*.5, 0., w, h+2.6, d)
