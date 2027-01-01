@@ -66,6 +66,29 @@ def positions(spec, old, dem, ground):
     return round(float(lon), 9), round(float(lat), 9), round(float(base), 2)
 
 
+def split_compounds(rows, items):
+    """Move legacy compound entries only when all their ways are claimed once.
+
+    A partial rebuild must never leave an empty lot or let another landmark
+    take over a building. Only the old, known three-part entry can migrate.
+    """
+    legacy = 'nuode-wealth-center'
+    keys = {'581869889', '581869890', '1020171745'}
+    old = rows.get(legacy)
+    if not old or set(map(str, old['replacesOsmIds'])) != keys:
+        return
+    selected = [s for s in items if keys.intersection(s.keys)]
+    if not selected:
+        return
+    if ({s.id: s.keys for s in selected} != {
+            legacy: ('581869889',),
+            'nuode-wealth-center-nw': ('581869890',),
+            'nuode-wealth-podium': ('1020171745',)}):
+        raise ValueError('The initial Nuode split must include both towers and their podium')
+    # Recompute each pivot from its own way and discard the group audit.
+    del rows[legacy]
+
+
 def register(spec, row, location, folder, license_text):
     lon, lat, base = location
     output = folder/'landmarks'/f'{spec.id}.glb'
@@ -158,8 +181,6 @@ def stage_heights(folder, items):
     data = read(DISTRICT/path)
     overrides = data['overrides']
     for spec in items:
-        if not spec.photos and spec.independent:
-            continue
         # Nested outlines can describe a lower annex. The taller parent
         # height must not reappear in the far view or during LOD changes.
         for oid, height in {spec.oid: spec.height, **spec.part_heights}.items():
@@ -169,11 +190,13 @@ def stage_heights(folder, items):
             profile = 'modern_curtain_tower' if height >= 100 else 'commercial_mall'
             record = overrides.setdefault(key, dict(osmId=key, archetype=profile))
             record.update(name=spec.name, heightM=height, heightSource=spec.urls[0])
+            record.pop('supportingPart', None)
             if spec.photos:
                 record['reviewedLandmark'] = spec.id
             else:
                 record.pop('reviewedLandmark', None)
-                record['supportingPart'] = spec.id
+                if not spec.independent:
+                    record['supportingPart'] = spec.id
     data['summary'].update(totalOverrides=len(overrides),
                            byArchetype=dict(Counter(s['archetype'] for s in overrides.values())))
     (folder/path).parent.mkdir(parents=True, exist_ok=True)
@@ -226,6 +249,7 @@ def build(only=()):
     with zipfile.ZipFile(SOURCE/'osm.zip') as zf:
         features = layer(zf, 'building')['features']
     check_shapes(features, items)
+    split_compounds(rows, items)
     owners = {str(key).split('/')[-1]: r['id'] for r in rows.values()
               for key in r.get('replacesOsmIds', [])}
     for item in items:

@@ -362,5 +362,29 @@
     "viewHeightEvidence": "SKP 工地北面高位斜拍，画面可见施工面、市心北路和对街建筑。报道注明使用航拍，平台与实际高度未公布。",
     "sha256": "b6728d3531b8b3439db0b1b3c1879a1634f2af8c8e8630d5de7648da54b934b3",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "huahong-court": {
+    "descriptionUrl": "https://mydesignplus.cn/Work_detail.asp?Comid=2013&ID=3160",
+    "dateEvidence": "刊载原图 202504081009 系列，Canon EOS R5 的 EXIF DateTimeOriginal 2025:01:06 17:24:34。",
+    "captureDate": "2025-01-06",
+    "author": "项目摄影署名胡义杰 + Daily、刘国威、墨度建筑，设计加刊载。",
+    "imageId": "2025040810093357335719.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿北侧入口水景向西北仰拍，可辨铺装及头顶入口雨棚。相机离地高度不详。",
+    "sha256": "107f397675d54f53d79aad9cf6fb08d9dfa256b0ef68b47f7f3ed43a6d242fc1",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "huahong-fold": {
+    "descriptionUrl": "https://mydesignplus.cn/Work_detail.asp?Comid=2013&ID=3160",
+    "dateEvidence": "Canon EOS R5 的 EXIF DateTimeOriginal 2025:01:06 17:20:58。",
+    "captureDate": "2025-01-06",
+    "author": "项目摄影署名胡义杰 + Daily、刘国威、墨度建筑，设计加刊载。",
+    "imageId": "2025040810099722972220.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "自入口水景前沿步道看两翼底部，近处水池台阶可见。未记录离地高度。",
+    "sha256": "29fb881c0743447fd7f29d87f425b9ff95caa8bffb7e678a6ad4b170aac8a580",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from build_hangzhou_shixin import DISTRICT, read, geometry_stats, definitions
+from build_hangzhou_shixin import DISTRICT, read, geometry_stats, definitions, split_compounds
 from build_region import LocalENU
 from hangzhou_shixin.profiles import mapped, unit
 from hangzhou_reviewed_towers import reviewed_towers
@@ -75,7 +75,8 @@ class Shixin(unittest.TestCase):
         # The first six ways used to stream in as houses. The last group
         # includes paired towers formerly covered by a single roof box.
         ids = [1089987749, 1089987750, 1444652619, 1444652620, 1444652621, 1444652622,
-               581869906, 581869907, 581869908, 581869909, 581869903, 581869904]
+               581869906, 581869907, 581869908, 581869909, 581869903, 581869904,
+               581869887, 581869888, 581869889, 581869890, 1020171745]
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
         tile = next(t for t in metro['contextTiles'] if t['id'] == 'r2c4')
@@ -94,6 +95,39 @@ class Shixin(unittest.TestCase):
                 self.assertTrue(len(y), (low, oid))
                 self.assertAlmostEqual(y[-1]-lm['baseAltM'], lm['heightM'], delta=1.8,
                                        msg=f'{low} {oid}')
+
+    def test_nuode_split_is_complete_and_keeps_the_hotel_provisional(self):
+        ids = ['581869889', '581869890', '1020171745']
+        expected = ['nuode-wealth-center', 'nuode-wealth-center-nw', 'nuode-wealth-podium']
+        rows = {expected[0]: dict(replacesOsmIds=ids)}
+        with self.assertRaisesRegex(ValueError, 'both towers'):
+            split_compounds(rows, [s for s in self.spec if s.id == expected[0]])
+        self.assertIn(expected[0],rows)
+        split_compounds(rows,self.spec)
+        self.assertNotIn(expected[0],rows)
+        for oid, slug in zip(ids,expected,strict=True):
+            self.assertEqual(self.owners[oid], [slug])
+            self.assertEqual(self.rows[slug]['replacesOsmIds'], [oid])
+        self.assertEqual(self.rows[expected[1]]['floors'],12)
+        self.assertFalse(self.rows[expected[1]]['photoVerified'])
+        self.assertFalse(self.rows[expected[2]]['countsTowardBuildingCoverage'])
+        tower = self.rows[expected[0]]
+        core = sample(tower, tower, mesh(DISTRICT/tower['file']))
+        self.assertLess(max(core),tower['heightM']-5)
+
+    def test_huahong_shared_podium_does_not_fill_either_shaft(self):
+        rows = [self.rows[self.owners[k][0]] for k in ('581869887','581869888')]
+        combined, west = [mesh(DISTRICT/r['file']) for r in rows]
+        # Only the SE GLB contains the public terrace. It stops at both drums.
+        self.assertFalse(len(sample(rows[1],rows[0],combined)))
+        self.assertFalse(len(sample(rows[0],rows[1],west)))
+        for row,triangles in zip(rows,(combined,west),strict=True):
+            heights = sample(row,row,triangles)
+            self.assertLess(max(heights),row['heightM']-3.)
+            self.assertGreater(max(heights),row['heightM']-8.)
+            self.assertFalse(any(12 < h < 15 for h in heights))
+        mid = {k:.5*(rows[0][k]+rows[1][k]) for k in ('lon','lat')}
+        self.assertTrue(any(abs(h-14.42)<.1 for h in sample(mid,rows[0],combined)))
 
     def test_zhizun_service_wells_are_physically_recessed(self):
         for oid in (581869906, 581869907):

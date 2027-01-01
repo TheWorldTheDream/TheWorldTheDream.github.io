@@ -8,6 +8,7 @@ from .evidence import Entry, photo_list
 from . import guili, regent, shanshui, skp
 from .profiles import mapped, SOURCES
 
+from .haoyue import haoyue_entries
 from .minhe import minhe_entries
 from .yuelang import yuelang_entries
 
@@ -161,4 +162,5 @@ def definitions():
               independent=False, category='commercial', status='under-construction'),
         *minhe_entries(),
         *yuelang_entries(),
+        *haoyue_entries(),
     ]

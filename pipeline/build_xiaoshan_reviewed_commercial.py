@@ -375,6 +375,8 @@ def main():
     patches=[] if not selected or not patch_file.exists() else [v for v in json.loads(patch_file.read_text())['landmarks'] if v['id'] not in selected]
     for slug,(ids,height,tower_count) in CONFIG.items():
         if selected and slug not in selected:continue
+        if old[slug].get('generator') == 'pipeline/build_hangzhou_shixin.py':
+            continue
         # The registry pivot is the actual primary tower centroid, or the
         # site centroid for twin buildings. All geometry is georeferenced
         # already; the former guessed yaw is removed.

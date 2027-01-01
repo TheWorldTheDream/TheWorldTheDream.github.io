@@ -209,6 +209,7 @@ PALETTE = {
     'led': (SILVER, (.7, .66, .59), .45, .9, .34),
     'rose': (SILVER, (.92, .76, .81), .33, .91, .44),
     'sand': ('mat_metal_champagne_bronze', (.84, .75, .57), .36, .9, 0),
+    'foliage': ('mat_foliage_canopy_lush', (.86, .94, .74), .02, 1., 0),
 }
 
 
@@ -249,7 +250,7 @@ class Assembly:
         doc = json.loads(data[20:20+length])
         for slot, (k, m) in zip(doc['materials'], layers, strict=True):
             slot['emissiveFactor'] = m.emissive
-            slot['extras'] = {'finish': k, 'nightGain': PALETTE[k][-1]}
+            slot['extras'] = {'finish': k, 'nightGain': getattr(m, 'night_gain', PALETTE[k][-1])}
         block = json.dumps(doc, separators=(',', ':')).encode()
         block += b' '*(-len(block) % 4)
         rest = data[20+length:]

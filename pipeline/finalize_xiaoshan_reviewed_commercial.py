@@ -114,7 +114,11 @@ def glb_materials(path):
 
 def main():
     patches=[]
+    migrated = {lm['id'] for lm in read(REGION/'landmarks/registry.json')['landmarks']
+                if lm.get('generator') == 'pipeline/build_hangzhou_shixin.py'}
     for entry in PATCH['landmarks']:
+        if entry['id'] in migrated:
+            continue
         slug=entry['id'];d=DETAILS[slug];height=d['height']
         entry.update(name=d['name'],nameEn=d['en'],heightM=height,description=d['summary'],descriptionEn=d['summaryEn'])
         photo_names=[p.get('imageUrl') for p in d['photos']]
