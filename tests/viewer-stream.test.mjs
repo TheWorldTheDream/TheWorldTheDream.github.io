@@ -112,6 +112,44 @@ function openStream(region,events,overrides={}) {
     select:(_,lod)=>new Map([[region,lod]]),onChange(){},onFocus(){},isDisposed:()=>false,
     onStatus:status=>events.push(status.stage),...overrides});
 }
+
+test('street controllers keep the route road in a low district without upgrading buildings',async()=>{
+  const events=[], home=fakeRegion('home',events), nearer=fakeRegion('nearer',events);
+  for (const sr of [home,nearer]) {
+    sr.hasRoads=true;
+    sr.manifest.bounds=[-500,-500,500,500];
+    sr.layers={roads:{visible:false}};
+    sr.prepareLod=async (lod,{includeRoads})=>()=> {
+      sr.lod=lod;
+      sr.layers.roads.visible=lod==='mid' || lod==='high' || !!includeRoads;
+      events.push(sr.id+' '+lod);
+    };
+  }
+  home.manifest.origin={lon:350,lat:0};
+  const stream=openStream(home,events,{
+    districts:[home,nearer],initialLod:'low',
+    select:(_,lod)=>new Map([[nearer,lod],[home,'low']]),
+  });
+  await stream.bootstrap();
+  await stream.beginStreaming();
+  assert.equal(home.layers.roads.visible,false);
+  await stream.setStreetView(true);
+  assert.equal(home.layers.roads.visible,true);
+  assert.equal(nearer.layers.roads.visible,false);
+  const n=events.length;
+  await stream.setStreetView(true);
+  assert.equal(events.length,n);
+  await stream.setLod('mid');
+  assert.equal(home.lod,'low');
+  assert.equal(home.layers.roads.visible,true);
+  assert.equal(nearer.layers.roads.visible,true);
+  await stream.setStreetView(false);
+  assert.equal(home.layers.roads.visible,false);
+  assert.equal(nearer.layers.roads.visible,true);
+  await stream.setLod('low');
+  assert.equal(nearer.layers.roads.visible,false);
+});
+
 test('first frame is base-only, discovery starts once, high detail arrives progressively',async()=>{
   const events=[], city=fakeRegion('first',events);
   const stream=openStream(city,events);

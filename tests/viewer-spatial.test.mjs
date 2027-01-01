@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three/three.webgpu.js';
 import {LandmarkIndex, distanceMeters, transformMesh, matchWallEdges} from '../sdk/theworld-spatial.mjs';
-import {createTerrainCoverage,createSurfaceSampler} from '../sdk/theworld-ground.mjs';
+import {createTerrainCoverage,createSurfaceSampler,createStreetContact} from '../sdk/theworld-ground.mjs';
 import {roadLightsNear} from '../assets/viewer-street-lights.js';
 import {createInfillMask} from '../sdk/theworld-infill.mjs';
 import {createEnuProjection} from '../sdk/theworld-three.mjs';
@@ -120,6 +120,38 @@ test('terrain fringe is culled only within a live neighbouring core, and is reve
   assert.equal(g.index,index);
   assert.equal(g.drawRange.count,9);
   assert.equal(sample(12.5,1.5,false),5);
+});
+
+test('street contact removes local DEM clipping without lifting tunnels or lowering bridges',()=>{
+  const plane=y=>new T.Mesh(geo([-10,y,-10,-10,y,10,10,y,-10,10,y,10],[0,1,2,1,3,2]));
+  const group=new T.Group(), roads=new T.Group(), terrainLow=plane(10.14);
+  const street=plane(9.99), bridge=plane(17), tunnel=plane(6), pier=plane(10);
+  for (const mesh of [street,bridge,tunnel]) mesh.material.name='mat_asphalt_road_lanes';
+  roads.add(street,bridge,tunnel,pier);
+  group.position.set(500,2,-90);
+  group.scale.set(1.1,1,0.9);
+  group.add(terrainLow,roads);
+  group.updateMatrixWorld(true);
+  const region={subRegions:[{group,layers:{terrainLow,roads}}],sampleWaterHeight:()=>10.5};
+  const focus={x:500,z:-90};
+  const fit=createStreetContact(T,region), sample=createSurfaceSampler(T,region);
+  const deck=()=>sample(focus.x,focus.z,false,13,2);
+  close(deck(),12.14);
+  assert.equal(fit(focus,1),true);
+  close(deck(),12.26);
+  for (const [mesh,y] of [[bridge,17],[tunnel,6],[pier,10]]) close(mesh.geometry.attributes.position.getY(0),y);
+  const positions=street.geometry.attributes.position;
+  const revision=positions.version;
+  assert.equal(fit(focus,1),false);
+  assert.equal(positions.version,revision);
+  fit(focus,2);
+  close(deck(),12.26);
+  fit({x:1200,z:-90},2);
+  close(deck(),12.14);
+  fit(focus,2);
+  assert.equal(fit(null,2),true);
+  close(positions.getY(0),9.99);
+  assert.equal(fit(null,2),false);
 });
 
 test('street lights follow real road edges, never runways or hidden meshes',()=>{

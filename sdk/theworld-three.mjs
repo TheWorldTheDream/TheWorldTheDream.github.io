@@ -1620,7 +1620,7 @@ export class TheWorldClient {
 
     // Keep the previous frame intact while all tiles and districts load.
     // A metro commits their visibility changes together in a single frame.
-    const prepareLod = async (lod, { deferWater = false, onPart } = {}) => {
+    const prepareLod = async (lod, { deferWater = false, includeRoads = false, onPart } = {}) => {
       const surfaceOnly = lod === 'surface';
       const isLow = lod === 'low' || surfaceOnly;
       const isHigh = lod === 'high';
@@ -1628,6 +1628,7 @@ export class TheWorldClient {
       if (isLow) {
         await Promise.all([
           ensureLayer('terrainLow', layers.terrain?.low, 'terrain').then(onPart),
+          includeRoads && ensureLayer('roads', layers.roads, 'roads'),
           !deferWater && ensureLayer('water', layers.water, 'water'),
           !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings').then(onPart),
@@ -1667,7 +1668,7 @@ export class TheWorldClient {
         if (layerGroups.terrainMid) layerGroups.terrainMid.visible = !isLow || layerGroups.terrainMid === layerGroups.terrainLow;
         if (layerGroups.water) layerGroups.water.visible = true;
         if (layerGroups.airfield) layerGroups.airfield.visible = true;
-        if (layerGroups.roads) layerGroups.roads.visible = !isLow;
+        if (layerGroups.roads) layerGroups.roads.visible = !isLow || includeRoads;
         // A district's low mesh may have been read solely for mid-level infill.
         // In that case the metro tile already owns all visible low massing.
         const showLow = lod === 'low' && Boolean(layers.buildings?.low);
@@ -1777,6 +1778,7 @@ export class TheWorldClient {
       manifest,
       group: rootGroup,
       get layers() { return entry?.visible ?? layerGroups; },
+      hasRoads: Boolean(layers.roads),
       showEntry,
       get airfieldViewId() {
         return layerGroups.airfield ? manifest.id.split('/').pop().replace(/-airport$/, '') + '-airfield' : null;
@@ -2291,6 +2293,7 @@ export class TheWorldClient {
       localToWgs84: enu.localToWgs84,
       sampleWaterHeight: sampleMetroWater,
       ensureBaseWater: stream?.ensureBaseWater,
+      setStreetView: stream?.setStreetView,
       setWaterReflectionStage(y) {
         if (!coastalWater && Number.isFinite(y)) sharedWaterRig?.setReferenceLevel(y);
       },

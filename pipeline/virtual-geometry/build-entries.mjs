@@ -48,6 +48,9 @@ for (const city of Object.keys(catalog.submodules)) {
     // One gzip member, independent GLBs. A streaming reader can parse the
     // first section without the road/water tail or an HTTP range round trip.
     const data = gzipSync(raw,{level:9});
+    // Keep content addresses stable when macOS zlib writes OS=19 instead
+    // of the Unix marker used by the Linux Pages build.
+    data[9] = 3;
     const parts = sections.map(s=>s.data.length);
     const triangles = sections.reduce((n,s)=>n+s.triangles,0);
     if (total+data.length>8*1024*1024) break;

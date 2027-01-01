@@ -24,7 +24,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
   select, onChange, onStatus, onIndex, onFocus, isDisposed, landmark }) {
   let focus = initialFocus, target = initialLod, active = 'low', revision = 0;
   let busy = true, started = false, pending, discovery, failedMetadata = 0;
-  let baseRegion, baseWater, waterPending = false;
+  let baseRegion, baseWater, waterPending = false, streetView = false;
   let priority = landmark, view, refreshing = false;
   const sampleView = createViewSampler(enu);
   const transfers = new Set();
@@ -43,7 +43,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
 
   // The first region's water can be considerably slower than its terrain.
   // Keep that transfer independent of every subsequent LOD change too.
-  const prepare = (sr, lod) => sr.prepareLod(lod, {deferWater: sr === baseRegion});
+  const prepare = (sr, lod, includeRoads = false) => sr.prepareLod(lod, {deferWater: sr === baseRegion, includeRoads});
   async function bootstrap(onPart) {
     // A tile includes massing for every cutout. No overlays or landmark
     // registries are needed to render it. Legacy cities start at the spawn.
@@ -116,6 +116,16 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
     const frame = view;
     refreshing = false;
     const focusGps = enu.localToWgs84(focus.x, 0, focus.z);
+    // A sampled route can be on the edge of a large district. Its roads are
+    // needed even if two nearby district centres win the building LOD budget.
+    const covers = sr => {
+      const bounds = sr.manifest.bounds;
+      if (!sr.hasRoads || !plan.has(sr) || plan.get(sr)==='surface' || !bounds) return false;
+      const [w,s,e,n] = bounds;
+      return w<=focusGps.lon && focusGps.lon<=e && s<=focusGps.lat && focusGps.lat<=n;
+    };
+    const roadOwner = streetView && (covers(baseRegion) ? baseRegion :
+      [...plan.keys()].filter(covers).sort(byDistance)[0]);
     const preferred = priority && districts.find(sr => sr.landmarks.some(lm => lm.id === priority));
     // A selected landmark can sit near a boundary, outside the nearest origins.
     if (high && preferred && plan.has(preferred) && plan.get(preferred) !== 'surface') plan.set(preferred, 'high');
@@ -126,19 +136,20 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
       const next = level === 'high' && districts.includes(sr)
         ? sr.lod === 'high' ? 'high' : city && sr.hasLowBuildings ? 'low' : 'mid'
         : level;
-      if (sr.lod !== next) stage.set(sr, next);
+      const changeRoads = next === 'low' && sr.hasRoads && !!sr.layers.roads?.visible !== (sr === roadOwner);
+      if (sr.lod !== next || changeRoads) stage.set(sr, next);
     }
     // Replacing a district requires its parent tile to change in the same
     // frame. Distant terrain without any buildings can arrive later.
     const rest = [...tiles, ...districts].filter(sr => !plan.has(sr) && sr.lod !== 'surface');
-    const changes = [...stage.keys()].sort(byDistance);
+    const changes = [...stage.keys()].sort((a,b)=>Number(b===roadOwner)-Number(a===roadOwner) || byDistance(a,b));
     let done = 0;
     const total = changes.length + rest.length;
     const load = async sr => {
       if (stale()) return;
       const level = stage.get(sr) || 'surface';
       try {
-        const commit = await prepare(sr, level);
+        const commit = await prepare(sr, level, sr === roadOwner && level === 'low');
         if (!stale()) return () => {
           commit();
           if (level === 'surface') sr.releaseDetail();
@@ -172,7 +183,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
       // Load the focus district before spending bandwidth on distant roads.
       // A focus which is already detailed skips the intermediate downgrade.
       if (target === 'low') active = 'low';
-      await mapLimited(detailed.filter(sr => stage.has(sr)), 2, independent);
+      await mapLimited(changes.filter(sr => sr === roadOwner || detailed.includes(sr)), 2, independent);
       if (stale()) return;
       if (detailed.some(sr => sr.lod === 'mid')) active = 'mid';
     }
@@ -222,7 +233,7 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
     }
 
     const backgrounds = city ? rest.filter(sr => !districts.includes(sr))
-      : changes.filter(sr => !detailed.includes(sr));
+      : changes.filter(sr => sr !== roadOwner && !detailed.includes(sr));
     await mapLimited(backgrounds, 2, independent);
     if (stale()) return;
     if (!high) {
@@ -282,6 +293,11 @@ export function createCityStream({ enu, city, tiles, districts, initialFocus, in
     bootstrap,
     ensureBaseWater,
     cancelModels,
+    setStreetView(enabled) {
+      if (streetView === enabled) return pending;
+      streetView = enabled;
+      return schedule();
+    },
     get lod() { return active; },
     get pendingLod() { return busy || waterPending ? target : null; },
     beginStreaming() {

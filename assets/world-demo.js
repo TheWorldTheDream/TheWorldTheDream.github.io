@@ -16,7 +16,7 @@ import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
 import { TheWorldClient } from '../sdk/theworld-three.mjs?v=15';
 import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=13';
 
-import { createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=15';
+import { createStreetContact, createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=15';
 import { createPluginHost } from '../sdk/theworld-plugins.mjs';
 import { entryRegions } from './city-catalog.js?v=15';
 import { builtinId } from '../plugins/builtin/catalog.js';
@@ -546,6 +546,7 @@ export async function mountWorldDemo(container, options = {}) {
   applyAtmosphere(initialTheme);
 
   const sampleSurfaceElevationAt = createSurfaceSampler(THREE, region);
+  const fitStreet = regionId === HANGZHOU_METRO ? createStreetContact(THREE, region) : null;
   client.sampleRoadHeight = sampleSurfaceElevationAt;
   const overview = getOverview(region, sampleSurfaceElevationAt);
   Object.assign(orbit, overview, { target: overview.target.clone() });
@@ -610,6 +611,10 @@ export async function mountWorldDemo(container, options = {}) {
 
     const allowMotion = !reducedMotion();
     region?.update(dt, allowMotion);
+    if (fitStreet?.(plugins.active.followStreet ? plugins.active.focus : null, lastSurfaces)) {
+      surfaceVersion++;
+      plugins.surfacesChanged();
+    }
 
     // Game controllers integrate fixed 1/120 s substeps. Don't slow
     // gravity down under 20 fps. The loop resets lastNow on tab resume.
@@ -625,6 +630,7 @@ export async function mountWorldDemo(container, options = {}) {
     const dynamic = closeView && controller.id !== 'map';
     if (controller !== lastController) {
       lastController = controller;
+      region.setStreetView?.(!!controller.followStreet);
       camera.near = dynamic ? 0.16 : 1.2;
       camera.updateProjectionMatrix();
       markShadowDirty();

@@ -82,7 +82,7 @@ function indexStrips(geometry) {
   return {p,ids,count,limits,version:geometry.index?.version};
 }
 
-export function createSurfaceSampler(THREE, region) {
+export function createSurfaceSampler(THREE, region, {terrainOnly = false} = {}) {
   const strips = new WeakMap();
   const fallback = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0));
   fallback.layers.enableAll();
@@ -130,24 +130,79 @@ export function createSurfaceSampler(THREE, region) {
     const tiles = region.contextTiles?.length ? region.contextTiles : region.subRegions || [region];
     for (const {layers,group} of tiles) {
       if (!group.visible) continue;
-      layers.airfield?.traverseVisible(test);
-      layers.roads?.traverseVisible(test);
+      if (!terrainOnly) {
+        layers.airfield?.traverseVisible(test);
+        layers.roads?.traverseVisible(test);
+      }
       const terrain=layers.terrainMid?.visible ? layers.terrainMid : layers.terrainLow;
       terrain?.traverseVisible(test);
     }
     // A metro tile provides terrain while its district owns the runway
     // and approach roads. A probe needs both in the same ENU frame.
-    if (region.contextTiles?.length) {
+    if (!terrainOnly && region.contextTiles?.length) {
       for (const {layers,group} of region.subRegions || []) {
         if (!group.visible) continue;
         layers.airfield?.traverseVisible(test);
         layers.roads?.traverseVisible(test);
       }
     }
-    if (includeWater) {
+    if (!terrainOnly && includeWater) {
       const water=region.sampleWaterHeight?.(x,z);
       if (Number.isFinite(water) && water<=from && water>=floor) height=Math.max(height,water);
     }
     return Number.isFinite(height) ? height : null;
+  };
+}
+
+// In the legacy Hangzhou cluster two neighbouring DEMs can both cover the
+// same street. Keep short grade discrepancies from clipping the asphalt.
+// Work on the live positions used by both the GPU and the wheel probes.
+export function createStreetContact(THREE, region) {
+  const ground = createSurfaceSampler(THREE, region, {terrainOnly:true});
+  const originals = new Map();
+  let x, z, revision;
+  function fit(mesh) {
+    if (!mesh.isMesh || mesh.material.name !== 'mat_asphalt_road_lanes') return;
+    const p = mesh.geometry.attributes.position, m = mesh.matrixWorld.elements;
+    if (m[5] <= 0 || m[1] || m[2] || m[4] || m[6] || m[8] || m[9]) return;
+    const saved = [];
+    for (let i=0; i<p.count; i++) {
+      const east = p.getX(i)*m[0]+m[12];
+      if (Math.abs(east-x)>420) continue;
+      const south = p.getZ(i)*m[10]+m[14];
+      const d2 = (east-x)**2+(south-z)**2;
+      if (d2>420**2) continue;
+      const y = p.getY(i)*m[5]+m[13];
+      const surface = ground(east,south);
+      // Do not bring tunnels to the surface or lower bridges. Feather
+      // corrections outside the immediate driving area.
+      if (surface == null || surface-y>1.25 || surface-y<=-0.12) continue;
+      const weight = Math.min(1,(420-Math.sqrt(d2))/120);
+      saved.push(i,p.getY(i));
+      p.setY(i,p.getY(i)+(surface+0.12-y)*weight/m[5]);
+    }
+    if (saved.length) {
+      originals.set(p,saved);
+      p.needsUpdate = true;
+    }
+  }
+  return (focus, version) => {
+    if (!focus && x === undefined) return false;
+    if (focus && revision === version && (focus.x-x)**2+(focus.z-z)**2 < 120**2) return false;
+    const changed = originals.size > 0;
+    for (const [p, saved] of originals) {
+      for (let i=0; i<saved.length; i+=2) p.setY(saved[i],saved[i+1]);
+      p.needsUpdate = true;
+    }
+    originals.clear();
+    revision = version;
+    x = focus?.x;
+    z = focus?.z;
+    if (focus) {
+      for (const {group,layers} of region.subRegions) {
+        if (group.visible) layers.roads?.traverseVisible(fit);
+      }
+    }
+    return changed || originals.size > 0;
   };
 }

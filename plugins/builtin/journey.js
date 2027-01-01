@@ -133,7 +133,7 @@ export function createJourney(ctx, spec) {
   }
 
   return withFollowCamera({
-    root, focus: pos, fov: spec.fov, shadowSpan: spec.shadowSpan || 510,
+    root, focus: pos, fov: spec.fov, shadowSpan: spec.shadowSpan || 510, followStreet: !!spec.followStreet,
     get speed() { return player.speed; },
     get auto() { return auto; },
     get hasTour() { return supportsAuto(); },
