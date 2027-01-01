@@ -70,6 +70,7 @@ const fbm2D = Fn(([p]) => {
 
 /* ==================== 2. Real-Time Planar Reflection + Fresnel Wave Water ==================== */
 export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
+  const natural = options.natural;
   const sunDirUniform = uniform(new THREE.Vector3(0.45, 0.72, 0.35).normalize());
   const sunColorUniform = uniform(new THREE.Color(0xfff5e4));
   const deepWaterUniform = uniform(new THREE.Color(0x062438));
@@ -91,20 +92,44 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
   mirror.target.position.set(0, referenceYUniform.value, 0);
 
   const normalTexNode = texture(waterNormalTex);
-
+  const windSlopes = natural ? texture(natural.waterTexture()) : null;
+  const waterPos = natural ? positionWorld.sub(natural.origin.mul(natural.active)) : positionWorld;
+  const waterXZ = waterPos.xz;
+  const currents = fbm2D(waterXZ.div(65.0)).toVar();
+  const ripplePixel = TSL.fwidth(waterXZ);
+  const footprint = max(ripplePixel.x,ripplePixel.y);
   const sampleWaveNormal = Fn(([xz]) => {
     const t = time.mul(0.65);
-    const uv0 = xz.div(34.0).add(vec2(t.div(18.0), t.div(27.0)));
-    const uv1 = xz.div(15.5).sub(vec2(t.div(-14.0), t.div(21.0)));
-    const uv2 = xz.div(6.8).add(vec2(t.div(11.0), t.div(-13.0)));
-    const uv3 = xz.div(2.7).sub(vec2(t.div(9.0), t.div(12.0)));
-
-    const n0 = normalTexNode.sample(uv0).rgb.mul(2.0).sub(1.0);
-    const n1 = normalTexNode.sample(uv1).rgb.mul(2.0).sub(1.0);
-    const n2 = normalTexNode.sample(uv2).rgb.mul(2.0).sub(1.0);
-    const n3 = normalTexNode.sample(uv3).rgb.mul(2.0).sub(1.0);
-
-    const blended = n0.mul(0.34).add(n1.mul(0.30)).add(n2.mul(0.22)).add(n3.mul(0.14));
+    const original = () => {
+      const uv0 = xz.div(34.0).add(vec2(t.div(18.0), t.div(27.0)));
+      const uv1 = xz.div(15.5).sub(vec2(t.div(-14.0), t.div(21.0)));
+      const uv2 = xz.div(6.8).add(vec2(t.div(11.0), t.div(-13.0)));
+      const uv3 = xz.div(2.7).sub(vec2(t.div(9.0), t.div(12.0)));
+      const normal = uv => normalTexNode.sample(uv).rg.mul(2.0).sub(1.0);
+      return normal(uv0).mul(0.34).add(normal(uv1).mul(0.30))
+        .add(normal(uv2).mul(0.22)).add(normal(uv3).mul(0.14));
+    };
+    let blended;
+    if (natural) {
+      blended = vec2(0).toVar();
+      // Only a uniform branch. Native texture gradients remain available.
+      TSL.If(natural.active.greaterThan(0),()=>{
+        const wind = vec2(xz.x.mul(.885).add(xz.y.mul(.466)), xz.y.mul(.885).sub(xz.x.mul(.466)));
+        const crossed = vec2(xz.x.mul(.764).sub(xz.y.mul(.645)),xz.x.mul(.645).add(xz.y.mul(.764)));
+        const swell = windSlopes.sample(wind.div(68).sub(vec2(t.div(46),t.div(135)))).rg.mul(2).sub(1);
+        const chop = windSlopes.sample(crossed.div(19.3).add(swell.yx.mul(.023))
+          .sub(vec2(t.div(19),t.div(-74)))).rg.mul(2).sub(1);
+        const ripple = normalTexNode.sample(xz.div(13).add(swell.mul(.08))
+          .sub(vec2(t.div(24),t.div(51)))).rg.mul(2).sub(1);
+        // Rotate the local slope vectors back into city space.
+        const a=vec2(swell.x.mul(.885).sub(swell.y.mul(.466)),swell.x.mul(.466).add(swell.y.mul(.885)));
+        const b=vec2(chop.x.mul(.764).add(chop.y.mul(.645)),chop.y.mul(.764).sub(chop.x.mul(.645)));
+        const fine = smoothstep(.06,.44,footprint).oneMinus().mul(natural.detail);
+        const reach = smoothstep(3.4,14.8,footprint).oneMinus();
+        blended.assign(a.mul(.31).add(b.mul(.36)).add(ripple.mul(.21).mul(fine))
+          .mul(currents.mul(.86).add(.75)).mul(reach));
+      }).Else(()=>{blended.assign(original());});
+    } else blended = original();
     return vec3(blended.x.mul(waveStrengthUniform), float(0.0), blended.y.mul(waveStrengthUniform));
   });
 
@@ -123,16 +148,29 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
     polygonOffsetUnits: -1,
   });
 
+  // The optional MRT pass can distinguish water without another attachment.
+  mat.isTheWorldWater = true;
   const surfaceN = normalize(normalWorld.y.lessThan(0).select(normalWorld.negate(), normalWorld));
   // Real sloping facets supply the base normal; small wind ripples add detail without flattening them.
-  const rippleN = sampleWaveNormal(positionWorld.xz);
+  const phase = natural ? vec2(currents.sub(.5), valueNoise2D(waterXZ.div(18.3)).sub(.5))
+    .mul(vec2(19.4,8.7)).mul(natural.active) : vec2(0);
+  const rippleN = sampleWaveNormal(waterXZ.add(phase));
   const waveN = normalize(surfaceN.add(rippleN));
   const toEye = cameraPosition.sub(positionWorld);
   const eyeDist = max(float(1.0), length(toEye));
   const viewDir = normalize(toEye);
 
   // Distance-attenuated fine river-ripple UV distortion (sharp vertical reflection trails without blotchy ocean swells)
-  const uvDistort = rippleN.xz.mul(float(0.005).add(min(float(0.012), float(0.35).div(eyeDist))));
+  let uvDistort = rippleN.xz.mul(float(0.005).add(min(float(0.012), float(0.35).div(eyeDist))));
+  if (natural) {
+    // A slope along the sight line breaks up vertical reflections most.
+    // Keep the horizon and the banks stable at grazing angles.
+    const across = dot(rippleN.xz,vec2(viewDir.z,viewDir.x.negate()));
+    const along = dot(rippleN.xz,viewDir.xz);
+    const offset = vec2(across.mul(.049),along.mul(.198)).mul(smoothstep(.006,.075,viewDir.y));
+    uvDistort = mix(uvDistort,offset,natural.active);
+    mirror.biasNode = natural.active.mul(float(.62).add(smoothstep(80,1200,eyeDist).mul(1.26)));
+  }
   mirror.uvNode = mirror.uvNode.add(uvDistort);
 
   const NdotV = clamp(dot(viewDir, waveN), 0.0, 1.0);
@@ -141,13 +179,15 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
 
   // Diffuse subsurface Beer-Lambert river scatter (receives scene lights & building shadows naturally)
   mat.colorNode = Fn(() => {
-    const microVar = fbm2D(positionWorld.xz.div(65.0));
+    const depthTone = natural ? mix(currents,currents.mul(.90).add(.05),natural.active) : currents;
     const bodyCol = mix(
       deepWaterUniform,
       shallowWaterUniform,
-      clamp(microVar.mul(0.8).add(float(1.0).sub(NdotV).mul(0.35)), 0.0, 1.0),
+      clamp(depthTone.mul(0.8).add(float(1.0).sub(NdotV).mul(0.35)), 0.0, 1.0),
     );
-    return bodyCol.mul(float(1.0).sub(fresnel));
+    const scatter = natural ? mix(bodyCol,bodyCol.mul(vec3(1.21,1.09,.91))
+      .add(bodyCol.g.mul(vec3(.18,.026,.03))),natural.active) : bodyCol;
+    return scatter.mul(float(1.0).sub(fresnel));
   })();
 
   // Air-water surface Fresnel mirror radiance + multi-altitude 3D sky/horizon reflection + solar/lunar glints
@@ -161,7 +201,7 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
 
     // Planar reflector is exact near its reference stage; sloped upstream/downstream reaches & elevated lakes/reservoirs
     // smoothly blend into true 3D normal-reflected sky/horizon/city-glow radiance (zero horizontal plane clipping!).
-    const elevDiff = abs(positionWorld.y.sub(referenceYUniform));
+    const elevDiff = abs(waterPos.y.sub(referenceYUniform));
     const planarWeight = float(1.0).sub(smoothstep(float(0.12), float(0.5), elevDiff))
       .mul(smoothstep(float(0.998), float(0.99995), surfaceN.y)).mul(reflectionStrengthUniform);
 
@@ -173,10 +213,22 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
       vec3(0.12, 0.26, 0.44).add(vec3(0.18, 0.13, 0.07).mul(horizonBand)),
       nightGlowUniform,
     );
-    const envReflRgb = mix(daySkyHorizon, daySkyZenith, pow(skyElev, 0.55));
+    let envReflRgb = mix(daySkyHorizon, daySkyZenith, pow(skyElev, 0.55));
+    let coverage = planarWeight;
+    if (natural) {
+      const altitude = float(1).sub(pow(skyElev.oneMinus(),4.2)).pow(.65);
+      const sky = mix(natural.horizon,natural.zenith,altitude).toVar();
+      if (natural.reflectedClouds) {
+        TSL.If(natural.active.greaterThan(0).and(natural.detail.greaterThan(0)).and(nightGlowUniform.lessThan(1)),()=>{
+          sky.assign(natural.reflectedClouds(reflDir,skyElev,sky));
+        });
+      }
+      envReflRgb = mix(envReflRgb,sky,natural.active.mul(.77));
+      coverage = planarWeight.mul(natural.active.mul(currents.mul(.14).sub(.31)).add(1));
+    }
 
     const planarRgb = clamp(mirror.rgb, vec3(0.0), vec3(1.0)).mul(float(0.88).add(nightGlowUniform.mul(0.12)));
-    const reflRgb = mix(envReflRgb, planarRgb, planarWeight);
+    const reflRgb = mix(envReflRgb, planarRgb, coverage);
     return reflRgb.mul(fresnel).add(sunGlitter);
   })();
 
@@ -206,7 +258,7 @@ export function createReflectiveWaterRig(THREE, waterNormalTex, options = {}) {
 }
 
 /* ==================== 3. World-Space Multi-Biome Terrain Detail Shader ==================== */
-export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
+export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15, natural) {
   const nightBounceUniform = uniform(0.0);
 
   const mat = new THREE.MeshStandardNodeMaterial({
@@ -214,8 +266,9 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
     roughness: 0.88,
   });
 
-  const xz = positionWorld.xz;
-  const altY = positionWorld.y;
+  const terrainPos = natural ? positionWorld.sub(natural.origin.mul(natural.active)) : positionWorld;
+  const xz = terrainPos.xz;
+  const altY = terrainPos.y;
   const vCol = vertexColor();
 
   // Detect lush vegetation hills & actual riverbank/lakefront shoreline from biome vertex color (no flat sea-level threshold!)
@@ -230,6 +283,13 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
   const midNoise = fbm2D(xz.div(34.0));
   const detailNoise = fbm2D(xz.div(7.5));
   const fineGrain = valueNoise2D(xz.div(1.9));
+  // Reuse the terrain's own fields and biome weights. No changes to the
+  // shoreline, vegetation mask, elevations or textures. Filter subpixel grain.
+  const pixels = TSL.fwidth(xz);
+  const urbanWeight = natural ? natural.strength.mul(urbanMask).mul(blueShoreMask.oneMinus()) : float(0);
+  const pixel = max(pixels.x,pixels.y);
+  const paving = natural ? natural.aggregate(xz,pixel,vec2(detailNoise,midNoise),
+    urbanWeight.mul(greenExcess.oneMinus())).toVar() : float(0);
 
   mat.colorNode = Fn(() => {
     // Natural satellite-matched urban ground: mottled dark slate concrete, warm earth plazas & lush riverside park lawns
@@ -240,8 +300,16 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
     // Blend WorldCover green park weight + organic macro park patches
     const parkWeight = clamp(greenExcess.mul(0.85).add(smoothstep(float(0.58), float(0.82), macroNoise).mul(0.45)), 0.0, 1.0);
     const urbanBase = mix(urbanSlate, urbanWarm, smoothstep(float(0.30), float(0.72), midNoise));
-    const urbanNatural = mix(urbanBase, parkLawn, parkWeight)
+    let urbanNatural = mix(urbanBase, parkLawn, parkWeight)
       .mul(float(0.88).add(detailNoise.mul(0.16)).add(fineGrain.mul(0.08)));
+    if (natural) {
+      const fine = smoothstep(.29,1.8,pixel).oneMinus().mul(natural.detail);
+      const tint = macroNoise.sub(.5).mul(vec3(.21,.063,-.145)).add(vec3(.041,.012,-.022));
+      const variation = detailNoise.sub(.5).mul(.145).add(fineGrain.sub(.5).mul(.10)).mul(fine);
+      const diffuse = urbanBase.mul(tint.add(1)).mul(variation.add(1));
+      urbanNatural = mix(urbanNatural,diffuse,urbanWeight.mul(parkWeight.oneMinus()))
+        .mul(paving.mul(parkWeight.oneMinus()).add(1));
+    }
 
     // Natural Xianghu mountain forest canopy + rock outcrops on steep ridges
     const forestDeep = vec3(0.062, 0.148, 0.082);
@@ -259,7 +327,8 @@ export function createDetailedTerrainMaterial(THREE, waterLevelM = 4.15) {
   // Wet banks & smooth plazas reflect subtle skylight; park lawns & forests stay matte
   mat.roughnessNode = Fn(() => {
     const baseRough = mix(float(0.82).sub(detailNoise.mul(0.10)), float(0.94), hillMask);
-    return clamp(baseRough.sub(blueShoreMask.mul(0.46)).add(fineGrain.sub(0.5).mul(0.06)), 0.18, 0.98);
+    return clamp(baseRough.sub(blueShoreMask.mul(0.46)).add(fineGrain.sub(0.5).mul(0.06))
+      .add(urbanWeight.mul(midNoise.sub(.44)).mul(.16)).add(paving.mul(.34)), 0.18, 0.98);
   })();
 
   // Subtle organic warm street-level ambient bounce at night in dense urban zones

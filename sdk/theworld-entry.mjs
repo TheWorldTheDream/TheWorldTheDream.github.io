@@ -47,6 +47,10 @@ export async function loadEntryView(client,item,layerGroups,detail,onChange) {
       await detail.prepareLow(next,true);
       if (next.material !== fallback) fallback.dispose();
       if (signal.aborted || next.material === fallback) return dispose(next);
+      if (client.natural) next.traverse(mesh=>{
+        const family=client.natural.classify(mesh,'buildings');
+        if (family) mesh.material=client.natural.bind(mesh.material,family);
+      });
       original.parent.add(next);
       visible.buildingsLow = next;
       dispose(original);
@@ -69,10 +73,14 @@ export async function loadEntryView(client,item,layerGroups,detail,onChange) {
     map.flipY = false;
     map.needsUpdate = true;
     map.anisotropy = Math.min(4,client.maxAnisotropy);
-    for (const {material} of list) {
+    map.name = 'mat_asphalt_road_lanes_albedo';
+    for (const mesh of list) {
+      const {material}=mesh;
       material.map = map;
       material.color.setRGB(1,0.97,0.92);
       material.needsUpdate = true;
+      const family=client.natural?.classify(mesh,'roads');
+      if (family) mesh.material=client.natural.bind(material,family);
     }
   }
 

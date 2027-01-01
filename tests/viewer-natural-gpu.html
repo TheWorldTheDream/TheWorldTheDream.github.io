@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TheWorld · Natural look raster checks</title>
+<link rel="icon" href="data:,">
+<pre id="result">Rendering…</pre>
+<script type="module">
+// Run from the repository root over HTTP. Add ?backend=webgl2 for GLSL.
+// Flat, diffuse test surfaces isolate the finish from city lights and weather.
+import * as T from '../vendor/three/three.webgpu.js';
+import {createNaturalLook} from '../sdk/theworld-natural.mjs';
+
+const forceWebGL=new URL(location.href).searchParams.get('backend')==='webgl2';
+const renderer=new T.WebGPURenderer({forceWebGL});
+const report=document.querySelector('#result');
+const width=512, height=256, target=new T.RenderTarget(width,height);
+const root=new T.Group(), scene=new T.Scene();
+const camera=new T.OrthographicCamera(-64,64,32,-32,0.1,8000);
+const resources=new Set([target]);
+const info={};
+const check=(name,condition)=>{
+  if (!condition) throw Error(name);
+  info[name]=true;
+};
+try {
+  await renderer.init();
+  info.backend=renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
+  const natural=createNaturalLook(T,renderer.library,'high');
+  resources.add(natural);
+  renderer.setRenderTarget(target);
+  scene.add(new T.AmbientLight(0xffffff,Math.PI),root);
+  const origin=new T.Vector3(22304,64,-20160);
+  function material(name,color=0x969696) {
+    const m=new T.MeshStandardMaterial({name,color});
+    const kind=name==='mat_asphalt_road_lanes' ? 'roads' : 'buildings';
+    const node=natural.bind(m,natural.classify(new T.Mesh(whole,m),kind));
+    resources.add(m);
+    resources.add(node);
+    return node;
+  }
+  const whole=new T.PlaneGeometry(128,64), half=new T.PlaneGeometry(64,64);
+  resources.add(whole);
+  resources.add(half);
+  const concrete=material('mat_concrete_architectural');
+  const facade=new T.Mesh(whole,concrete);
+  facade.position.copy(origin);
+  root.add(facade);
+  async function render(enabled=true,dx=0,distance=96) {
+    natural.configure(enabled,'day');
+    natural.syncOrigin(root);
+    camera.position.copy(origin).add(root.position);
+    camera.position.x+=dx;
+    camera.position.z+=distance;
+    renderer.render(scene,camera);
+    const data=await renderer.readRenderTargetPixelsAsync(target,0,0,width,height);
+    return data.slice();
+  }
+  function mae(a,b,shift=0) {
+    let error=0, count=0;
+    for(let y=0;y<height;y++) for(let x=0;x<width-shift;x++){
+      const i=(y*width+x)*4;
+      for (let k=i;k<i+3;k++) error+=Math.abs(a[k+shift*4]-b[k]);
+      count+=3;
+    }
+    return error/count;
+  }
+
+  const off=await render(false), on=await render();
+  info.change=mae(on,off);
+  check('visible and restrained',info.change>1 && info.change<12);
+  check('stationary',mae(on,await render())===0);
+  check('one-pixel pan',mae(on,await render(true,0.25),1)<0.04);
+  check('distant fade',mae(off,await render(true,0,6000))<0.04);
+  root.position.set(126000,-920,42530);
+  info.translated=mae(on,await render());
+  check('translated root and camera',info.translated<0.04);
+  root.clear();
+  for (const x of [-32,32]) {
+    const part=new T.Mesh(half,concrete);
+    part.position.copy(origin);
+    part.position.x+=x;
+    root.add(part);
+  }
+  info.split=mae(on,await render());
+  check('adjacent tiles',info.split<0.04);
+  check('all cached tiles switch off',mae(off,await render(false))<0.04);
+  check('all cached tiles switch on',mae(on,await render())<0.04);
+  const right=root.children[1];
+  right.material=material('mat_concrete_architectural');
+  const prior=right.material.color.clone();
+  await render();
+  right.material.color.multiplyScalar(.6);
+  check('cached albedo update',mae(on,await render())>2);
+  right.material.color.copy(prior);
+  check('albedo restored',mae(on,await render())<0.04);
+  root.clear();
+  const instances=new T.InstancedMesh(half,concrete,2);
+  resources.add(instances);
+  instances.position.copy(origin);
+  instances.setMatrixAt(0,new T.Matrix4().makeTranslation(-32,0,0));
+  instances.setMatrixAt(1,new T.Matrix4().makeTranslation(32,0,0));
+  root.add(instances);
+  check('instancing',mae(on,await render())<0.04);
+  root.position.set(0,0,0);
+  root.clear().add(facade);
+  natural.setLod('low');
+  const low=await render();
+  natural.setLod('mid');
+  const mid=await render();
+  natural.setLod('high');
+  check('tier transitions',mae(low,on)>mae(mid,on) && mae(mid,on)>0.05);
+  check('return to high',mae(on,await render())===0);
+  check('switch off',mae(off,await render(false))===0);
+  const glass=material('mat_glass_clear_structural');
+  facade.material=glass;
+  const glassChange=mae(await render(false),await render());
+  check('weaker glazing variation',glassChange>0.2 && glassChange<info.change);
+  const road='mat_asphalt_road_lanes';
+  facade.material=material(road,0x454545);
+  check('dark asphalt',mae(await render(false),await render())>0.4);
+  facade.material=material(road,0xdcdcdc);
+  check('paint protection',mae(await render(false),await render())===0);
+  facade.material=material('unclassified');
+  check('unknown surface',mae(await render(false),await render())===0);
+  report.dataset.status='pass';
+} catch (e) {
+  report.dataset.status='fail';
+  info.error=String(e);
+  console.error(e);
+} finally {
+  renderer.setRenderTarget(null);
+  for(const item of resources)item.dispose();
+  renderer.dispose();
+  report.textContent=JSON.stringify(info,null,2);
+}
+</script>

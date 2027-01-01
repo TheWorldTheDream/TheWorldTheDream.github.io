@@ -37,6 +37,7 @@ const words = {
     noResponse:'未收到响应', interrupted:'下载中断，已收到',
     developerLink:'插件开发规范与提示词 ↗', run:'启用', stop:'停用', remove:'移除', cancel:'取消', loading:'加载中',
     readyToRun:'已读取，请确认类型和来源后启用。', pluginError:'插件加载失败', notSupported:'当前城市没有可用路线',
+    look:'画面风格', original:'原始', natural:'自然写实',
     detail:'模型精度', low:'远景', mid:'街区', high:'精模', time:'时段', day:'白天', dusk:'暮色', night:'夜晚',
     lighting:'夜间灯光', effects:'增强光影', effectsHint:'大气、接触阴影、反射和局部灯光', performance:'运行状态',
     base:'正在加载基础场景', water:'水面', interactive:'可操作', ready:'已就绪', partial:'部分资源不可用', error:'加载失败',
@@ -76,6 +77,7 @@ const words = {
     noResponse:'No response received', interrupted:'Download interrupted after',
     developerLink:'Plugin guide & prompts ↗', run:'Enable', stop:'Disable', remove:'Remove', cancel:'Cancel', loading:'Loading',
     readyToRun:'Review the type and sources before enabling.', pluginError:'Plugin failed', notSupported:'No route in this city',
+    look:'Appearance', original:'Original', natural:'Natural',
     detail:'Model detail', low:'Overview', mid:'Streets', high:'Detailed', time:'Time of day', day:'Day', dusk:'Dusk', night:'Night',
     lighting:'Night lighting', effects:'Enhanced lighting', effectsHint:'Atmosphere, contact shadows, reflections and local lights',
     performance:'Performance', base:'Loading the city', water:'Water', interactive:'Interactive', ready:'Ready', partial:'Some assets unavailable',
@@ -102,6 +104,7 @@ try {
 let collisions = true;
 try { collisions = localStorage.getItem('theworld.collisions') !== '0'; } catch {}
 const settings = {
+  look:valid('look',['original','natural'],'original'),
   lod: valid('lod', ['low','mid','high'], 'high'), theme:valid('theme',['day','dusk','night'],'dusk'),
   light:valid('light',['asian_games','daily','golden_gala','cyber_pulse'],'asian_games'),
   fx: valid('fx',['fast','ultra'],'fast'), mode:builtinId(params.get('mode')),
@@ -159,7 +162,8 @@ function openPanel(trigger) {
   trigger.setAttribute('aria-expanded','true');
   if (panel.id==='plugin-panel') panel.querySelector('.intro').after($('plugin-loads'));
   panel.hidden = false;
-  panel.querySelector('button:not([disabled]),select,input')?.focus({preventScroll:true});
+  const choice = panel.querySelector('button[data-look][aria-pressed=true]:enabled');
+  (choice || panel.querySelector('button:not([disabled]),select,input'))?.focus({preventScroll:true});
 }
 for (const trigger of all('button[aria-controls$="-panel"]')) {
   const panel = $(trigger.getAttribute('aria-controls'));
@@ -184,7 +188,7 @@ document.addEventListener('pointerdown', e => {
 });
 function updateSettings() {
   $('collision-toggle').setAttribute('aria-pressed',String(collisions));
-  for (const key of ['theme','lod','light']) {
+  for (const key of ['look','theme','lod','light']) {
     for (const el of all('[data-' + key + ']')) el.setAttribute('aria-pressed', String(el.dataset[key] === settings[key]));
   }
   $('time-summary').textContent = t(settings.theme);
@@ -205,14 +209,15 @@ function setLod(value) {
   updateSettings();
   demo?.setLod(value).catch(error => showMessage(error.message));
 }
-for (const key of ['theme','lod','light']) {
+for (const key of ['look','theme','lod','light']) {
   for (const el of all('[data-' + key + ']')) el.addEventListener('click', () => {
     if (!demo) return;
     const value = el.dataset[key];
     if (key === 'lod') return setLod(value);
     settings[key] = value;
     setParam(key,value);
-    if (key === 'theme') demo.setTheme(value);
+    if (key === 'look') demo.setLook(value);
+    else if (key === 'theme') demo.setTheme(value);
     else demo.setLightMode(value);
     updateSettings();
   });
@@ -280,7 +285,7 @@ $('region-select').onchange = e => {
   url.searchParams.delete('panel');
   url.searchParams.set('region',e.target.value);
   url.searchParams.set('lang',lang);
-  for (const key of ['lod','fx','theme','light']) url.searchParams.set(key,settings[key]);
+  for (const key of ['lod','fx','theme','light','look']) url.searchParams.set(key,settings[key]);
   url.searchParams.set('mode',builtinId(settings.mode));
   location.assign(url);
 };
@@ -748,7 +753,7 @@ $('lang-toggle').onclick = () => {
 };
 
 const load = async () => {
-  const engine = import('./world-demo.js?v=16');
+  const engine = import('./world-demo.js?v=19');
   const indexes = typeof __THEWORLD_INDEXES__ !== 'undefined' ? __THEWORLD_INDEXES__ : {};
   const previewDirectory = params.get('geometry') === 'off' ? null :
     preparePreviews(new URL('./geometry/index.json',import.meta.url),indexes.geometry);
@@ -775,6 +780,7 @@ const load = async () => {
   demo = await mountWorldDemo($('world-viewport'),{
     regionId:currentCity.id, catalog, spatial, previewDirectory, atlasIndex:indexes.atlases,
     ...settings, population, lightMode:settings.light, landmark:pendingId,
+    forceWebGL:params.get('backend') === 'webgl2',
     hooks:{
       onProgress(p) { if (!firstFrame) $('loader-bar-fill').style.width = p.percent+'%'; },
       onRegionReady(value) { region=value; },

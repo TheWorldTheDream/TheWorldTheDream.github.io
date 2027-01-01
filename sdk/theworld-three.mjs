@@ -15,11 +15,12 @@ import * as DefaultTHREE from '../vendor/three/three.webgpu.js';
 import { createStreetInstances, streetBatch } from './theworld-street-instances.mjs';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
+import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=16';
+import { photographic } from './theworld-natural.mjs?v=2';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
 import { createTerrainCoverage } from './theworld-ground.mjs?v=16';
 import { createBuildingDetail } from './theworld-building-detail.mjs?v=17';
-import { loadEntryView } from './theworld-entry.mjs';
+import { loadEntryView } from './theworld-entry.mjs?v=2';
 import { createMaterialAtlas } from './theworld-material-atlas.mjs';
 
 import { preparePreviews } from './theworld-view.mjs?v=15';
@@ -346,6 +347,7 @@ export class TheWorldClient {
     }
     this.maxAnisotropy = options.maxAnisotropy || 8;
     this.useNodeShaders = options.useNodeShaders !== false && Boolean(this.THREE.MeshPhysicalNodeMaterial);
+    this.natural = this.useNodeShaders ? options.natural : null;
     this.cacheTag = options.cacheTag || 'v5';
     this.catalogCache = options.catalog || null;
     this.spatial = options.spatial || null;
@@ -556,11 +558,12 @@ export class TheWorldClient {
     const ownsWaterRig = !options.sharedWaterRig;
     const terrainShaderRig = overlay ? null :
       options.sharedTerrainRig ||
-      (this.useNodeShaders ? createDetailedTerrainMaterial(THREE, manifest.waterLevelM) : null);
+      (this.useNodeShaders ? createDetailedTerrainMaterial(THREE, manifest.waterLevelM, this.natural) : null);
     const waterShaderRig = overlay ? null :
       options.sharedWaterRig ||
       (this.useNodeShaders && layers.water
         ? createReflectiveWaterRig(THREE, this.waterNormal, {
+            natural: this.natural,
             resolutionScale: 0.36,
             waterLevelM: (manifest.waterLevelM ?? 4.15) - (manifest.origin.altM || 0),
             glintGain: manifest.lighting?.waterGlintGain ?? 1,
@@ -672,6 +675,7 @@ export class TheWorldClient {
     };
 
     const enhanceMaterial = (obj, kind, lm) => {
+      const natural = this.natural && !photographic(lm) && !photographic(obj.userData) ? this.natural : null;
       const procedural = lm && detail?.prepareLandmark(obj, lm);
       if (procedural) obj.updateMatrixWorld(true);
       obj.traverse((child) => {
@@ -685,6 +689,7 @@ export class TheWorldClient {
           kind === 'buildings' || kind === 'landmark';
 
         const name = String(mat.name || '');
+        const family = natural?.classify(child,kind);
         const canPool =
           kind === 'landmark' &&
           name.startsWith('mat_') &&
@@ -698,7 +703,7 @@ export class TheWorldClient {
               mat.userData?.finish, gain].join('/')
           : '';
         const poolKey = canPool ? [procedural ? 'context' : 'base', name,
-          mat.color?.getHexString?.(), mat.side, finish].join(':') : null;
+          mat.color?.getHexString?.(), mat.side, finish, family].join(':') : null;
         if (poolKey && canonicalMatPool.has(poolKey)) {
           const shared = canonicalMatPool.get(poolKey);
           disposeDuplicateMaterial(mat, shared);
@@ -760,6 +765,7 @@ export class TheWorldClient {
           mat.envMapIntensity = 1.35;
           mat.polygonOffset = true;
           mat.polygonOffsetFactor = -2;
+          if (family) mat = child.material = natural.bind(mat, family);
           matGroups.roads.add(mat);
         } else {
           if (name.startsWith('mat_glass_curtain_') || name === 'mat_glass_clear_structural') {
@@ -793,6 +799,7 @@ export class TheWorldClient {
             mat.userData.contextGain = name.startsWith('mat_glass') ? 0.38 : 0.58;
           }
           if (Number.isFinite(gain)) mat.userData.contextGain = gain;
+          if (family) mat = child.material = natural.bind(mat, family);
           if (poolKey) canonicalMatPool.set(poolKey, mat);
 
           if (name.startsWith('mat_glass_curtain_') || name.startsWith('mat_facade_')) {
@@ -2025,9 +2032,10 @@ export class TheWorldClient {
     if (progressive || largeDistrictCluster) this.glbLimit = Math.min(this.glbLimit, progressive ? 6 : 16);
     if (progressive) options.onProgress?.({ stage: 'manifest', percent: 12 });
     const reflectionScale = coastalContext ? 0.58 : 0.34;
-    const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
+    const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM, this.natural) : null;
     const sharedWaterRig = this.useNodeShaders
       ? createReflectiveWaterRig(THREE, this.waterNormal, {
+          natural: this.natural,
           resolutionScale: reflectionScale, waterLevelM,
           glintGain: coastalWater ? Math.min(0.32, city?.lighting?.waterGlintGain ?? 1) : city?.lighting?.waterGlintGain ?? 1,
         })
@@ -2116,6 +2124,7 @@ export class TheWorldClient {
       if (!this.useNodeShaders || !city) return;
       if (lod !== 'low') contextFacade ??= metroContextFacade(THREE, subRegions, pinnedMaterials, city.contextStyle);
       if (!contextFacade) return;
+      this.natural?.context(contextFacade);
       for (const tile of contextTiles) {
         tile.layers.buildingsMid?.traverse((child) => {
           if (!child.isMesh) return;

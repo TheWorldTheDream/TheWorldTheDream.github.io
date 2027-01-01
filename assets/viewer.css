@@ -111,6 +111,8 @@ h3,.panel label {display:block;color:var(--muted);font-size:13px;font-weight:550
 .segmented button[aria-pressed=true],.lights button[aria-pressed=true] {border-color:#63d8ae}
 .segmented button:hover,.lights button:hover {border-color:#9ccfbb}
 .segmented small {font:11px/1.3 ui-monospace,monospace;opacity:.78}
+.look-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+.look-choices button {min-height:41px;flex-direction:row;font-size:14px}
 .time-choices button[aria-pressed] {color:#101f25;background:linear-gradient(#7cc0e5,#f0f5f0)}
 .time-choices button[data-theme=dusk] {background:linear-gradient(#9b90b2,#ffd099)}
 .time-choices button[data-theme=night] {background:linear-gradient(#152142,#545784);color:white}

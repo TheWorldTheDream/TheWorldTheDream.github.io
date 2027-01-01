@@ -6,12 +6,12 @@
     <meta name="color-scheme" content="dark" />
     <title>TheWorld · 城市探索</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%2320c99a'/%3E%3Cpath d='M12 18l10 28 10-22 10 22 10-28' stroke='white' fill='none' stroke-width='6'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./assets/viewer.css?v=17" />
+    <link rel="stylesheet" href="./assets/viewer.css?v=19" />
     <link rel="preload" href="./catalog.json?v=14" as="fetch" crossorigin="anonymous" />
-    <link rel="modulepreload" href="./assets/world-demo.js?v=16" />
+    <link rel="modulepreload" href="./assets/world-demo.js?v=19" />
     <link rel="modulepreload" href="./vendor/three/three.core.js" />
     <link rel="modulepreload" href="./vendor/three/three.webgpu.js" />
-    <link rel="modulepreload" href="./sdk/theworld-three.mjs?v=16" />
+    <link rel="modulepreload" href="./sdk/theworld-three.mjs?v=19" />
     <link rel="modulepreload" href="./vendor/three/addons/loaders/GLTFLoader.js" />
     <link rel="modulepreload" href="./vendor/three/three.tsl.js" />
   </head>
@@ -97,6 +97,11 @@
       </aside>
       <aside id="display-panel" class="panel surface" hidden aria-labelledby="display-title">
         <h2 id="display-title" data-t="display"></h2>
+        <h3 id="look-heading" data-t="look"></h3>
+        <div class="segmented look-choices" role="group" aria-labelledby="look-heading">
+          <button data-look="original" data-t="original"></button>
+          <button data-look="natural" data-t="natural"></button>
+        </div>
         <h3 data-t="detail"></h3>
         <div class="segmented">
           <button data-lod="low"><span data-t="low"></span><small>LOD 1</small></button>
@@ -231,6 +236,6 @@
         <p id="status-description"></p><dl id="telemetry-pill"></dl>
       </aside>
     </main>
-    <script type="module" src="./assets/viewer.js?v=16"></script>
+    <script type="module" src="./assets/viewer.js?v=19"></script>
   </body>
 </html>

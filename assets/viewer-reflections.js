@@ -8,6 +8,9 @@ import { Fn, If, Loop, Break, uniform, float, vec4, mrt, output, normalView,
 export function captureSurfaces(scenePass) {
   const surface=Fn(builder=>{
     const mat=builder.material;
+    // Negative alpha reserves the water surface for its own sun, Fresnel
+    // and shadow model. Flat proxy normals otherwise create GTAO bands.
+    if (mat.isTheWorldWater) return vec4(normalView,-1);
     if (!mat.isMeshStandardMaterial && !mat.isMeshStandardNodeMaterial) return vec4(0,0,1,0);
     const polished=mat.isMeshPhysicalMaterial || mat.isMeshPhysicalNodeMaterial ||
       mat.name?.startsWith('mat_glass_');

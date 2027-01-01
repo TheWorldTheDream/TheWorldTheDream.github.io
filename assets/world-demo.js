@@ -13,8 +13,10 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 import * as TSL from '../vendor/three/three.tsl.js';
 import { SkyMesh } from '../vendor/three/addons/objects/SkyMesh.js';
-import { TheWorldClient } from '../sdk/theworld-three.mjs?v=16';
-import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=13';
+import { TheWorldClient } from '../sdk/theworld-three.mjs?v=19';
+import { buildStructuredHdrEnvScene } from '../sdk/theworld-tsl-shaders.mjs?v=16';
+import { createNaturalLook } from '../sdk/theworld-natural.mjs?v=2';
+import { balanceDaylight, createAtmosphere } from './viewer-atmosphere.js?v=3';
 
 import { createStreetContact, createSurfaceSampler } from '../sdk/theworld-ground.mjs?v=16';
 import { createPluginHost } from '../sdk/theworld-plugins.mjs';
@@ -127,8 +129,10 @@ export async function mountWorldDemo(container, options = {}) {
   container.replaceChildren(renderer.domElement);
 
   const population=options.population || {enabled:true,people:true,cars:true,plants:true};
+  const natural = createNaturalLook(THREE, renderer.library, initialLod);
+  let naturalEnabled = options.look === 'natural';
   const client = new TheWorldClient({
-    THREE, maxUniformBytes,
+    THREE, maxUniformBytes, natural,
     population,
     baseUrl: options.baseUrl || './',
     maxAnisotropy: 8,
@@ -147,6 +151,10 @@ export async function mountWorldDemo(container, options = {}) {
 
   options.spatial?.then(kernel => { client.spatial = kernel; });
   const scene = new THREE.Scene();
+  // r181 includes the fog node in the scene cache key but can reuse a
+  // single-output shader for a two-target pass. Keep the two layouts
+  // distinct, with stable identity during appearance/time changes.
+  const normalFog = new THREE.FogExp2(), surfaceFog = new THREE.FogExp2();
   const camera = new THREE.PerspectiveCamera(46, 16 / 9, 1.2, 30000);
   camera.layers.enable(1);
 
@@ -242,12 +250,14 @@ export async function mountWorldDemo(container, options = {}) {
   fillLight.position.set(-1400, 750, -1200);
   scene.add(fillLight);
 
+  const atmosphere = createAtmosphere(scene, sunDirection);
+  natural.reflectedClouds = atmosphere.reflectedClouds;
   let effects, loadingEffects;
   function loadEffects() {
     if (effects || loadingEffects || fxMode !== 'ultra') return;
-    loadingEffects = import('./viewer-effects.js').then(({createEffects}) => {
+    loadingEffects = import('./viewer-effects.js?v=4').then(({createEffects}) => {
       if (disposed || fxMode !== 'ultra') return;
-      effects = createEffects(renderer, scene, camera, sunDirection, region);
+      effects = createEffects(renderer, scene, camera, region);
       applyAtmosphere(currentTheme);
     }).catch(error => {
       if (disposed || fxMode !== 'ultra') return;
@@ -292,11 +302,16 @@ export async function mountWorldDemo(container, options = {}) {
     skyMesh.sunPosition.value.copy(sunDirection);
   }
 
-  function applyAtmosphere(theme) {
+  function applyAtmosphere(theme, lookOnly = false) {
+    if (theme !== currentTheme) lastShadowSpan = -Infinity;
     currentTheme = theme;
     const enhanced = fxMode === 'ultra' && !!effects;
-    effects?.theme(theme, enhanced);
-    coastalSkyDome.visible = !enhanced && isCoastalCity && theme !== 'night';
+    scene.fog = enhanced && isNativeWebGPU ? surfaceFog : normalFog;
+    const useAtmosphere = enhanced || naturalEnabled;
+    natural.configure(naturalEnabled, theme);
+    effects?.theme(theme, enhanced, naturalEnabled);
+    atmosphere.set(theme, useAtmosphere, naturalEnabled ? natural : null);
+    coastalSkyDome.visible = !useAtmosphere && isCoastalCity && theme !== 'night';
     if (isCoastalCity) {
       coastalSkyTop.value.setHex(theme === 'dusk' ? 0x3d6fa4 : 0x397fc4);
       coastalSkyHorizon.value.setHex(theme === 'dusk' ? 0xf1c9a6 : 0xbfdcf0);
@@ -305,7 +320,8 @@ export async function mountWorldDemo(container, options = {}) {
       skyMesh.visible = false;
       nightSkyDome.visible = true;
       setSunAnglesDeg(30, -130);
-      scene.fog = new THREE.FogExp2(0x050e1d, isCoastalCity ? 0.000022 : 0.000058);
+      scene.fog.color.setHex(0x050e1d);
+      scene.fog.density = isCoastalCity ? 0.000022 : 0.000058;
       hemiLight.color.setHex(0x558fd8);
       hemiLight.groundColor.setHex(0x09111e);
       hemiLight.intensity = 0.62;
@@ -333,7 +349,7 @@ export async function mountWorldDemo(container, options = {}) {
       region?.setSunLighting?.(sunDirection, 0x9acaff);
     } else if (theme === 'dusk') {
       // Sculptural 3/4 Golden-Hour Side-Lighting (eliminates blinding head-on Mie backlight glare!)
-      skyMesh.visible = !enhanced && !isCoastalCity;
+      skyMesh.visible = !useAtmosphere && !isCoastalCity;
       nightSkyDome.visible = false;
       skyMesh.turbidity.value = isCoastalCity ? 1.7 : 2.85;
       skyMesh.rayleigh.value = isCoastalCity ? 2.2 : 1.92;
@@ -341,7 +357,8 @@ export async function mountWorldDemo(container, options = {}) {
       skyMesh.mieDirectionalG.value = isCoastalCity ? 0.60 : 0.72;
       setSunAnglesDeg(isCoastalCity ? 26 : 16.5, isSydney ? -140 : isCoastalCity ? 118 : -126);
 
-      scene.fog = new THREE.FogExp2(0x1b2f4b, isCoastalCity ? 0.000014 : 0.000045);
+      scene.fog.color.setHex(0x1b2f4b);
+      scene.fog.density = isCoastalCity ? 0.000014 : 0.000045;
       hemiLight.color.setHex(0x88bcff);
       hemiLight.groundColor.setHex(0x1a2333);
       hemiLight.intensity = 0.88;
@@ -369,7 +386,7 @@ export async function mountWorldDemo(container, options = {}) {
       region?.setSunLighting?.(sunDirection, 0xffc688);
     } else {
       // Crisp Physically-Based Architectural Daylight
-      skyMesh.visible = !enhanced && !isCoastalCity;
+      skyMesh.visible = !useAtmosphere && !isCoastalCity;
       nightSkyDome.visible = false;
       skyMesh.turbidity.value = isCoastalCity ? 1.6 : 2.2;
       skyMesh.rayleigh.value = isCoastalCity ? 2.1 : 1.28;
@@ -377,7 +394,8 @@ export async function mountWorldDemo(container, options = {}) {
       skyMesh.mieDirectionalG.value = isCoastalCity ? 0.63 : 0.76;
       setSunAnglesDeg(isCoastalCity ? 48 : 36, isSydney ? 140 : isCoastalCity ? 100 : 134);
 
-      scene.fog = new THREE.FogExp2(0xa6c6e2, isCoastalCity ? 0.000012 : 0.000038);
+      scene.fog.color.setHex(0xa6c6e2);
+      scene.fog.density = isCoastalCity ? 0.000012 : 0.000038;
       hemiLight.color.setHex(0xe2f2ff);
       hemiLight.groundColor.setHex(0x2c343e);
       hemiLight.intensity = 0.92;
@@ -418,9 +436,14 @@ export async function mountWorldDemo(container, options = {}) {
     } else {
       scene.environmentIntensity = 1;
     }
-    client.enhancedLighting = enhanced;
-    region?.applyTheme(theme);
-    markShadowDirty();
+    if (naturalEnabled) balanceDaylight({theme, enhanced, scene, renderer, hemiLight, fillLight, sunLight, natural});
+    // A style change alters neither the sun direction nor the casters.
+    // Keep the cached depth map and the current light-show phase intact.
+    if (!lookOnly) {
+      client.enhancedLighting = enhanced;
+      region?.applyTheme(theme);
+      markShadowDirty();
+    }
   }
 
   function resize() {
@@ -629,6 +652,8 @@ export async function mountWorldDemo(container, options = {}) {
     const controller = plugins.active;
     skyMesh.position.copy(camera.position);
     nightSkyDome.position.copy(camera.position);
+    atmosphere.update(camera);
+    if (naturalEnabled) natural.syncOrigin(region.group);
 
     // On-demand shadow frustum update: ONLY re-bake 2048x2048 shadow map when focus/span actually shifts!
     const focusPt = controller.focus;
@@ -750,7 +775,14 @@ export async function mountWorldDemo(container, options = {}) {
       if (!region) return;
       hooks.onLodChange?.(lod);
       await region.setLod(lod);
+      natural.setLod(region.lod ?? lod);
       markShadowDirty();
+    },
+    setLook(look) {
+      const next = look === 'natural';
+      if (next === naturalEnabled) return;
+      naturalEnabled = next;
+      applyAtmosphere(currentTheme, true);
     },
     setTheme(theme) {
       applyAtmosphere(theme);
@@ -856,8 +888,10 @@ export async function mountWorldDemo(container, options = {}) {
       for (const rt of envCache.values()) rt.dispose();
       envCache.clear();
       effects?.dispose();
+      atmosphere.dispose();
       pmremGenerator.dispose();
       region?.dispose();
+      natural.dispose();
       renderer.dispose();
       client.materialAtlas?.dispose();
     },
