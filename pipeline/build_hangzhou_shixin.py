@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Rebuild independently photographed buildings along Shixin Road in Hangzhou.
+
+Run from the repository root with the same Hangzhou source grids as build_region.
+Only registered building files and building-only context are written. Follow
+with provenance:sync and build_hangzhou_metro_context.py --rebuild-overlays.
+"""
+import argparse
+from collections import Counter
+from datetime import date
+from hashlib import sha256
+import json
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+import zipfile
+
+import numpy as np
+
+from build_region import (RasterGrid, LocalENU, _ground_at_lonlat, build_buildings_lods,
+                          compute_bare_ground, compute_water_elevation_field)
+from build_hangzhou_metro_context import layer
+from hangzhou_shixin.profiles import SOURCES, mapped
+from hangzhou_shixin.reviews import definitions, photo_list
+from photo_quality import reviewed_photo_set
+from sync_building_provenance import inspect_glb_provenance, write_json
+
+DISTRICT = Path('asia/china/zhejiang/hangzhou/xiaoshan')
+SOURCE = Path('raw-sources/hangzhou/xiaoshan')
+GENERATOR = 'pipeline/build_hangzhou_shixin.py'
+REVIEW = '2027-01-01'
+MODES = ['daily', 'asian_games', 'golden_gala', 'cyber_pulse']
+
+
+def read(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def typed(key):
+    return SOURCES[key]['kind']+'/'+key
+
+
+def geometry_stats(path):
+    data = path.read_bytes()
+    n = struct.unpack_from('<I', data, 12)[0]
+    gltf = json.loads(data[20:20+n])
+    pos = [gltf['accessors'][p['attributes']['POSITION']]
+           for mesh in gltf['meshes'] for p in mesh['primitives']]
+    lo = np.min([a['min'] for a in pos], axis=0)
+    hi = np.max([a['max'] for a in pos], axis=0)
+    if not -3 <= lo[1] <= -2:
+        raise ValueError(f'{path}: invalid foundation {lo[1]}')
+    radial = np.maximum(-lo, hi)
+    return round(float(hi[1]), 3), float(np.ceil(np.hypot(*radial[[0, 2]])))
+
+
+def positions(spec, old, dem, ground):
+    if old:
+        if str(spec.oid) not in map(str, old['replacesOsmIds']):
+            raise ValueError(f'{spec.id}: source changed')
+        return old['lon'], old['lat'], old['baseAltM']
+    ring = SOURCES[str(spec.oid)]['ringE7']
+    lon, lat = np.mean(ring, axis=0)*1e-7
+    base = _ground_at_lonlat(dem, ground, lon, lat)
+    return round(float(lon), 9), round(float(lat), 9), round(float(base), 2)
+
+
+def register(spec, row, location, folder, license_text):
+    lon, lat, base = location
+    output = folder/'landmarks'/f'{spec.id}.glb'
+    source = mapped(spec.oid, lon, lat)
+    model = spec.make(source)
+    model.export(output, rotation=np.eye(3))
+    stats = inspect_glb_provenance(output)
+    top, radius = geometry_stats(output)
+    reviewed = bool(spec.photos)
+    if (stats['primitives'] > 16 or stats['bytes'] > 8*1024*1024 or
+            stats['triangles'] > 160_000 or
+            reviewed and stats['triangles'] < (25_000 if spec.height >= 100 else 5_000)
+            or abs(top-spec.height) > .5):
+        raise ValueError(f'{spec.id}: budget or height {top} / {stats}')
+    yaw, pitch, distance = spec.focus
+    record = dict(row or {})
+    record.pop('audit', None)
+    record.update(id=spec.id, name=spec.name, nameEn=spec.en, category=spec.category,
+                  file=f'landmarks/{spec.id}.glb', lon=lon, lat=lat, baseAltM=base,
+                  yawDeg=0, scale=1, cutoutRadiusM=0, replacesOsmIds=list(spec.keys),
+                  heightM=spec.height, floors=spec.floors, description=spec.description,
+                  descriptionEn=spec.description_en, author='TheWorld Contributors',
+                  license=license_text, generator=GENERATOR, stats=stats,
+                  extentRadiusM=radius, triangles=stats['triangles'], bytes=stats['bytes'],
+                  qualityTier='photo-reviewed' if reviewed else 'procedural-footprint',
+                  photoVerified=reviewed, focusDistanceM=distance, focusPitchDeg=pitch,
+                  focusYawDeg=yaw, sourceFootprintCount=len(spec.keys), heightSource=spec.urls[0],
+                  countsTowardBuildingCoverage=spec.independent,
+                  constructionStatus=spec.status)
+    if spec.rank is not None:
+        if not reviewed or spec.height < 100 or not spec.independent:
+            raise ValueError(f'Not an independently verified tower: {spec.id}')
+        record.update(tallBuildingRank=spec.rank, independentBuildingId='hz-xs-'+str(spec.oid))
+    audit = dict(
+        officialName=spec.name, officialNameEn=spec.en, architect=spec.architect,
+        architecturalHeightM=spec.height, modelMaximumY=top, floors=spec.floors,
+        structuralSystem=spec.structure, keyFeaturesVerified=spec.facts,
+        referenceSources=[*spec.urls, *('https://www.openstreetmap.org/'+typed(k) for k in spec.keys)],
+        modelAssumptions=spec.assumptions, recentPhotoVerified=reviewed,
+        photoReviewDate=REVIEW, photoReferences=photo_list(spec.photos),
+        supplementaryReferences=photo_list(spec.additional),
+        coordinateAudit=dict(sourceDistrict='xiaoshan', sourceOsmIds=list(spec.keys),
+                             pivotWGS84=[lon, lat], baseAltM=base, yawDeg=0,
+                             method='保留原 OSM 平面与城市轴向，按地区 DEM 定位。仅按已核对的源轮廓编号替换，不用半径挖去邻楼。'),
+        constructionStatus=spec.status, nightLighting=dict(signature=spec.night, supportedModes=MODES),
+        materialIds=sorted(set(stats['materialSlots'])))
+    if reviewed:
+        if not reviewed_photo_set(audit, date.fromisoformat(REVIEW)):
+            raise ValueError(f'Invalid photographed exterior evidence for {spec.id}')
+        audit['photoReviewedSha256'] = stats['sha256']
+    return record, audit
+
+
+def tall_inventory(items, manifest):
+    path = DISTRICT/'building/tall-building-inventory.json'
+    inventory = read(path) if path.exists() else {
+        'schemaVersion': 'theworld.tall-building-inventory/v1', 'regionId': manifest['id'],
+        'status': 'in-progress', 'screeningComplete': False, 'thresholdM': 100,
+        'scope': '市心路沿线分批核验的独立高楼。序号为稳定索引，未列项目仍须核对。裙房和物理相连的同一栋建筑不重复计算。',
+        'buildings': [],
+    }
+    existing = {r['landmarkId']: r for r in inventory['buildings']}
+    for s in items:
+        if s.rank is None:
+            continue
+        existing[s.id] = dict(rank=s.rank, district='xiaoshan', name=s.name,
+                              heightM=s.height, heightUrl=s.urls[0], sourceIds=[typed(k) for k in s.keys],
+                              landmarkId=s.id, reviewStatus='verified-recent',
+                              constructionStatus=s.status, notes=s.assumptions[0])
+    if len({r['rank'] for r in existing.values()}) != len(existing):
+        raise ValueError('Duplicate tall-building rank')
+    inventory.update(buildings=sorted(existing.values(), key=lambda r: r['rank']), count=len(existing))
+    write_json(path, inventory)
+
+
+def check_shapes(features, items):
+    lookup = {str(f['properties']['osm_id']): f for f in features}
+    for spec in items:
+        for key in spec.keys:
+            f = lookup[key]
+            pts = np.asarray(f['geometry']['coordinates'][0][:-1])*1e7
+            if (SOURCES[key]['kind'] != f['properties']['osm_type']
+                    or not np.array_equal(SOURCES[key]['ringE7'], np.rint(pts))):
+                raise ValueError(f'Outline {key} changed. Inspect the source before rebuilding.')
+
+
+def stage_heights(folder, items):
+    """Use the same documented heights for a tower before its GLB is streamed."""
+    path = Path('building/references/style-overrides.json')
+    data = read(DISTRICT/path)
+    overrides = data['overrides']
+    for spec in items:
+        if not spec.photos:
+            continue
+        key = str(spec.oid)
+        profile = 'modern_curtain_tower' if spec.height >= 100 else 'commercial_mall'
+        record = overrides.setdefault(key, dict(osmId=key, archetype=profile))
+        record.update(name=spec.name, heightM=spec.height, heightSource=spec.urls[0],
+                      reviewedLandmark=spec.id)
+    data['summary'].update(totalOverrides=len(overrides),
+                           byArchetype=dict(Counter(s['archetype'] for s in overrides.values())))
+    (folder/path).parent.mkdir(parents=True, exist_ok=True)
+    write_json(folder/path, data)
+
+
+def recompile(folder, registry, manifest, features, dem, ground, lc):
+    """Use the standard district compiler and exact replacement IDs. No radius cut."""
+    origin = manifest['origin']
+    low, mid = (folder/'buildings'/s for s in ('low.glb', 'mid.glb'))
+    b_low, b_mid, summary = build_buildings_lods(
+        low, mid, features, dem, ground, lc, LocalENU(origin['lon'], origin['lat']),
+        list(dem.bounds), folder/'landmarks/registry.json',
+        folder/'building/references/style-overrides.json', region_cfg=read(SOURCE/'region-config.json'))
+    stats = manifest['stats']
+    if (summary['buildingsLow'] != stats['buildingsCount'] or
+            summary['buildingsMid']+summary['landmarkCutouts'] != stats['buildingsCount']):
+        raise ValueError('Unbalanced source coverage')
+    count = sum(lm.get('countsTowardBuildingCoverage') is not False and
+                lm.get('category', '').lower() not in {'bridge', 'ship', 'vessel', 'sculpture'}
+                for lm in registry['landmarks'])
+    stats.update(buildingsMidCount=summary['buildingsMid'], landmarkCutouts=summary['landmarkCutouts'],
+                 landmarkBuildingsCount=count,
+                 landmarksCount=len(registry['landmarks']), heightSources=summary['heightSources'],
+                 buildingArchetypes=summary['archetypes'],
+                 unmodeledOver100mCount=summary['unmodeledOver100mCount'])
+    for key in ('bytes', 'triangles'):
+        stats[key]['buildingsMid'] = b_mid[key]
+    if b_low['triangles'] != stats['triangles']['buildingsLow']:
+        raise ValueError('Inconsistent LoD1 count')
+    stats['bytes']['buildingsLow'] = b_low['bytes']
+    h = sha256(mid.read_bytes())
+    h.update(low.read_bytes())
+    h.update((folder/'landmarks/registry.json').read_bytes())
+    manifest['buildId'] = 'shixin-'+h.hexdigest()[:12]
+    print('Building counts', summary['buildingsLow'], summary['buildingsMid'], summary['landmarkCutouts'])
+
+
+def build(only=()):
+    items = [s for s in definitions() if not only or s.id in only]
+    if not items or set(only).difference(s.id for s in items):
+        raise ValueError('Unrecognised landmark id')
+    manifest = read(DISTRICT/'manifest.json')
+    registry = read(DISTRICT/'landmarks/registry.json')
+    rows = {r['id']: r for r in registry['landmarks']}
+    license_text = rows['hz-tall-xiaoshan-009-581811453']['license']
+    lc = RasterGrid(read(SOURCE/'landcover.json'))
+    dem = RasterGrid(read(SOURCE/'dem.json'))
+    ground = compute_bare_ground(dem, lc, compute_water_elevation_field(dem, lc))
+    with zipfile.ZipFile(SOURCE/'osm.zip') as zf:
+        features = layer(zf, 'building')['features']
+    check_shapes(features, items)
+    owners = {str(key).split('/')[-1]: r['id'] for r in rows.values()
+              for key in r.get('replacesOsmIds', [])}
+    for item in items:
+        for key in item.keys:
+            if owners.setdefault(key, item.id) != item.id:
+                raise ValueError(f'Source {key} already belongs to {owners[key]}')
+    audits = {}
+    # Keep GLB URI depth identical to the real district when staging.
+    # BuildingIndex also keys envelope aliases by the city and district
+    # directory names (including Bodi C's nested source). Keep both names.
+    with TemporaryDirectory(dir=SOURCE.parent) as tmp:
+        folder = Path(tmp)/'hangzhou'/'xiaoshan'
+        # build_region reads cross-boundary replacement IDs from its sibling
+        # registries. Preserve this context in the staging directory.
+        for sibling in DISTRICT.parent.glob('*/landmarks/registry.json'):
+            if sibling.parent.parent != DISTRICT:
+                copy = folder.parent/sibling.relative_to(DISTRICT.parent)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_bytes(sibling.read_bytes())
+        for layer_name in ('landmarks', 'buildings'):
+            (folder/layer_name).mkdir(parents=True)
+        for item in items:
+            old = rows.get(item.id)
+            location = positions(item, old, dem, ground)
+            rows[item.id], audits[item.id] = register(item, old, location, folder, license_text)
+        registry['landmarks'] = list(rows.values())
+        write_json(folder/'landmarks/registry.json', registry)
+        stage_heights(folder, items)
+        recompile(folder, registry, manifest, features, dem, ground, lc)
+        tall_inventory(items, manifest)
+        for item in items:
+            name = rows[item.id]['file']
+            (folder/name).replace(DISTRICT/name)
+            path = DISTRICT/'building'/(item.id+'.json')
+            dossier = read(path) if path.exists() else {}
+            dossier['architecturalAudit'] = audits[item.id]
+            write_json(path, dossier)
+        for rel in ('buildings/low.glb', 'buildings/mid.glb', 'building/references/style-overrides.json'):
+            (folder/rel).replace(DISTRICT/rel)
+        write_json(DISTRICT/'landmarks/registry.json', registry)
+        write_json(DISTRICT/'manifest.json', manifest)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('ids', nargs='*', help='Optional registered ids. Default is the entire reviewed set.')
+    build(parser.parse_args().ids)

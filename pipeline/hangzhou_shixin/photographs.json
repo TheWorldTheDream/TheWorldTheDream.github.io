@@ -1,0 +1,206 @@
+{
+  "regent-river": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Regent_International_Center_02.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-19 16:43:04",
+    "captureDate": "2025-01-19",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从公共步道仰拍，机位高度未标定。",
+    "sha256": "8c0a243aef38232601bc3f04d4799cf003d5e77582bdd5b10777f92570403a5a",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "regent-evening": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Regent_International_Center_01.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-14 20:32:06",
+    "captureDate": "2025-01-14",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从公共步道仰拍，机位高度未标定。",
+    "sha256": "32b66bbc028385ee1301c03adc1e6bd4d99830bdf1d1f94094fb326aff5e25e2",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "times-park": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Regent_International_Center_03.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-01-19 16:43:08",
+    "captureDate": "2025-01-19",
+    "author": "Huandy618 / Wikimedia Commons (CC0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从公共步道仰拍，机位高度未标定。",
+    "sha256": "bef7fd60f3703148078be8d3b6286b9a9840c1db603842ead0141343ab455c46",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "farm-west": {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Xiaoshan_Farm_CBD.jpg",
+    "dateEvidence": "Wikimedia Commons imageinfo.extmetadata.DateTimeOriginal: 2025-08-13 18:49:24",
+    "captureDate": "2025-08-13",
+    "author": "Takashishin / Wikimedia Commons (CC BY-SA 4.0)",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "萧山农场田埂地面视角，可见近处稻田及楼群相互遮挡。相机 AGL 未知。",
+    "sha256": "148bfe4473f98a8b82f3fbf603769cd81849e31f69f9693e98a95fefeb248ad3",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "regent-lobby": {
+    "descriptionUrl": "https://static.nfnews.com/content/202512/30/c12038675.html?enterColumnId=653",
+    "dateEvidence": "2025-12-30 记者明确为近期实地探访。门前带落叶树的当次实景图和图源目录均为当月，未标明具体日。",
+    "captureDate": "2025-12",
+    "author": "南方+ 长三角观察",
+    "imageId": "b91fb1fb2e7443b4a5896876ce4c020d_batchwm.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从门厅前仰拍，未公布机位高度。",
+    "sha256": "2c061e18d2767d9d96e00232e930240721113fa20249d9d40f87dfab23ce8416",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "regent-stairs": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3056791",
+    "dateEvidence": "2025-02-27 的现场走访记录，报道明确近期探访，取现场章节的门厅照片，未以首页实景资料图判定当期外观。",
+    "captureDate": "2025-02",
+    "author": "潮新闻 徐叔竞、詹慧雯",
+    "imageId": "1895009965215420420_1280px.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从台阶下方仰拍，画面包含道路、入口和裙房。",
+    "sha256": "b918e09931f29f21c20fc93b82fee2cc7c23cfc30e62fd575a6810cfed5bb889",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "paddy": {
+    "descriptionUrl": "https://tidenews.com.cn/news.html?id=3595507",
+    "dateEvidence": "当季现场图片有收割机作业，报道明示本轮收割自 10 月 22 日开始，10 月 24 日发稿。",
+    "captureDate": "2026-10",
+    "author": "盈丰街道供图，潮新闻 章然",
+    "captureInterval": [
+      "2026-10-22",
+      "2026-10-24"
+    ],
+    "imageId": "2113934443918774272_1280px.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "可见收割机和稻田地面，近地向西拍摄。机位高度未公布。",
+    "sha256": "e62ba256e951eb5eeb5b3ddec419f35bd91740f7637a97e0682c4652deb2b3b3",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "guili-street": {
+    "descriptionUrl": "https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html",
+    "dateEvidence": "2025-07-08 的现场探营明确系近期取景，6 月底已完成竣工审批，镜头为当期探访双塔及铝翼的组照。未给出拍摄日，另有 8 月带元数据的独立远景。",
+    "captureDate": "2025-07",
+    "author": "潮新闻 印梦怡 / 杭州网",
+    "imageId": "a6476cc5-47c0-43be-9236-b6264aab7ee9.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "街角人行道仰拍，距地高度未标定。",
+    "sha256": "39116d692c588611ed84498f314b7415e15d44647ea887d4ce58eda8a0b99f92",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "guili-side": {
+    "descriptionUrl": "https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html",
+    "dateEvidence": "2025-07-08 的现场探营明确系近期取景，6 月底已完成竣工审批，镜头为当期探访双塔及铝翼的组照。未给出拍摄日，另有 8 月带元数据的独立远景。",
+    "captureDate": "2025-07",
+    "author": "潮新闻 印梦怡 / 杭州网",
+    "imageId": "b7dbb4a2-9799-4ba6-a20a-c8ffadd9bb37.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿水渠岸边向上拍摄，地面视角，机位高度未测。",
+    "sha256": "39bb3c9581c26e9881f9b9a0ff494011bf13f9d5841e75fb7a490c387135bb0e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "guili-blades": {
+    "descriptionUrl": "https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html",
+    "dateEvidence": "2025-07-08 的现场探营明确系近期取景，6 月底已完成竣工审批，镜头为当期探访双塔及铝翼的组照。未给出拍摄日，另有 8 月带元数据的独立远景。",
+    "captureDate": "2025-07",
+    "author": "潮新闻 印梦怡 / 杭州网",
+    "imageId": "8b572ab7-fd64-4f92-9d7f-7dd3880bf993.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "external-camera",
+    "viewHeightEvidence": "长焦外立面细节，无法从画面判断具体机位高度。",
+    "sha256": "62218919dc714670c71c7b04338c166bb604495aaa812cc853a5b0091543ff16",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-hongning": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5368166645498213.html",
+    "dateEvidence": "拍摄者于 2026-11-22 说明本周双休日到访，实拍四座塔楼封顶后玻璃、楼板和临时爬架的安装状态。单帧不区分周六或周日。",
+    "captureDate": "2026-11",
+    "author": "九里Song / 新浪",
+    "captureInterval": [
+      "2026-11-21",
+      "2026-11-22"
+    ],
+    "imageId": "0067EK1Agy1ijbailigt2j32ny3zxqv7.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "由绿化带向上拍摄，画面包括街道和路口，机位未标高。",
+    "sha256": "0fd0b55ecfa9738ebf66702967c9e0a964c15b184520f5daf6bb97230952d400",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-intersection": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5368166645498213.html",
+    "dateEvidence": "拍摄者于 2026-11-22 说明本周双休日到访，实拍四座塔楼封顶后玻璃、楼板和临时爬架的安装状态。单帧不区分周六或周日。",
+    "captureDate": "2026-11",
+    "author": "九里Song / 新浪",
+    "captureInterval": [
+      "2026-11-21",
+      "2026-11-22"
+    ],
+    "imageId": "0067EK1Agy1ijbaimtr46j33k52qg1l0.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "街角人行道仰拍，距地高度未标定。",
+    "sha256": "8c567e6e875c6e6fb5eb3a4fd76be364a3d39d8f77a5d31d6c08f7516e67282c",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-service": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5368166645498213.html",
+    "dateEvidence": "拍摄者于 2026-11-22 说明本周双休日到访，实拍四座塔楼封顶后玻璃、楼板和临时爬架的安装状态。单帧不区分周六或周日。",
+    "captureDate": "2026-11",
+    "author": "九里Song / 新浪",
+    "captureInterval": [
+      "2026-11-21",
+      "2026-11-22"
+    ],
+    "imageId": "0067EK1Agy1ijbaiohkmoj32zk3xm1l0.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "街角人行道仰拍，距地高度未标定。",
+    "sha256": "42f2a040afd32b37ff0cbddeeed5e228290e68c226483a8d8bbdeb220bba94af",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-install": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5378530946845270.html",
+    "dateEvidence": "12 月 21 日现场记录明确描述 2026 年 12 月首次局部试挂，连续图片显示保温板、试挂样板及同场施工中的塔楼。拍摄日未逐张披露。",
+    "captureDate": "2026-12",
+    "author": "九里Song / 新浪",
+    "imageId": "0067EK1Agy1ik8rugnx6qj32by3qa4qr.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "external-camera",
+    "viewHeightEvidence": "外墙局部实拍，拍摄楼层和离地高度均未公布。",
+    "sha256": "cb48a0d7186da8093af19615d50507a4161e966279162bbe410fe367b5fc4680",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-crown": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5378530946845270.html",
+    "dateEvidence": "12 月 21 日现场记录明确描述 2026 年 12 月首次局部试挂，连续图片显示保温板、试挂样板及同场施工中的塔楼。拍摄日未逐张披露。",
+    "captureDate": "2026-12",
+    "author": "九里Song / 新浪",
+    "imageId": "0067EK1Agy1ik8ruoyzo4j32km3wkqv7.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "由路旁景观带仰拍，机位未标高。",
+    "sha256": "bc86c9c36f304b7f00344e455a2b8d4a86347fe8b17a800164f3b5d6a3c317f6",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "skp-test": {
+    "descriptionUrl": "https://www.sina.cn/news/detail/5378530946845270.html",
+    "dateEvidence": "12 月 21 日现场记录明确描述 2026 年 12 月首次局部试挂，连续图片显示保温板、试挂样板及同场施工中的塔楼。拍摄日未逐张披露。",
+    "captureDate": "2026-12",
+    "author": "九里Song / 新浪",
+    "imageId": "0067EK1Agy1ik8cut0zkqj31vh2n9b2a.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "街角人行道仰拍，距地高度未标定。",
+    "sha256": "761d021ee0794bb7a9bb27d56926e31ab3821f8b1d643deb49b99c8201d6b782",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  }
+}

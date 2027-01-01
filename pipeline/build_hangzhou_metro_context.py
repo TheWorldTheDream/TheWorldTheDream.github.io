@@ -351,12 +351,21 @@ def refresh_tile_context(city, grids, buildings, owners, styles):
     # Rebuild the complement from its actual membership, even if one part
     # moved in and one moved out and the count happens to be unchanged.
     existing = {t['id']: t for t in city['contextTiles']}
+    # Reviewed heights must also reach the full tile drawn before its high
+    # district loads. Rebuild only tiles touched by those registrations.
+    measured = {key for key, style in read(styles)['overrides'].items()
+                if style.get('reviewedLandmark') and style.get('heightSource')}
     for part in partition(city['bounds'], buildings, owners, [], [], cols=COLS, rows=ROWS):
         tile = existing[part['id']]
         stats = tile['stats']
         layers = tile['layers']['buildings']
         if len(part['buildings']) != stats['buildingsCount'] or part['bounds'] != tile['bounds']:
             raise ValueError(f"{part['id']}: source inventory or grid changed, run full build")
+        if any(str(f['properties']['osm_id']).split('/')[-1] in measured for f in part['buildings']):
+            full, glb, low = compile_tile_buildings(part, grids, styles, 'low.glb', part['buildings'])
+            layers['low'] = low
+            stats['triangles']['low'] = glb['triangles']
+            stats.update(heightSources=full['heightSources'], maxBuildingHeightM=full['maxHeightM'])
         if len(part['outside']) == len(part['buildings']):
             mid, triangles = layers['low'], stats['triangles']['low']
         else:
