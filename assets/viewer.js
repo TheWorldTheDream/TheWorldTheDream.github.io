@@ -28,6 +28,7 @@ const words = {
     load_worker:'启动工作线程', load_compile:'编译 WASM', load_initialize:'初始化插件', load_decode:'解析模型',
     load_water:'等待水面数据', waitingResponse:'等待响应',
     fileLimit:'超过大小上限', manifestFile:'插件清单', modelFile:'模型',
+    noResponse:'未收到响应', interrupted:'下载中断，已收到',
     developerLink:'插件开发规范与提示词 ↗', run:'启用', stop:'停用', remove:'移除', cancel:'取消', loading:'加载中',
     readyToRun:'已读取，请确认类型和来源后启用。', pluginError:'插件加载失败', notSupported:'当前城市没有可用路线',
     detail:'模型精度', low:'远景', mid:'街区', high:'精模', time:'时段', day:'白天', dusk:'暮色', night:'夜晚',
@@ -61,6 +62,7 @@ const words = {
     load_worker:'Starting worker', load_compile:'Compiling WASM', load_initialize:'Starting plugin', load_decode:'Decoding models',
     load_water:'Waiting for water data', waitingResponse:'Waiting for response',
     fileLimit:'exceeds the size limit of', manifestFile:'Manifest', modelFile:'Model',
+    noResponse:'No response received', interrupted:'Download interrupted after',
     developerLink:'Plugin guide & prompts ↗', run:'Enable', stop:'Disable', remove:'Remove', cancel:'Cancel', loading:'Loading',
     readyToRun:'Review the type and sources before enabling.', pluginError:'Plugin failed', notSupported:'No route in this city',
     detail:'Model detail', low:'Overview', mid:'Streets', high:'Detailed', time:'Time of day', day:'Day', dusk:'Dusk', night:'Night',
@@ -260,9 +262,14 @@ $('region-select').onchange = e => {
 };
 
 function pluginError(error) {
-  if (error.code !== 'plugin-size') return error.message;
   const type = error.limit === 65536 ? t('manifestFile') : error.limit === 4194304 ? 'WASM' : t('modelFile');
-  return type+' '+t('fileLimit')+' '+fileSize(error.limit);
+  if (error.code === 'plugin-size') return type+' '+t('fileLimit')+' '+fileSize(error.limit);
+  if (error.code === 'plugin-transfer') {
+    const detail = error.status ? 'HTTP '+error.status : error.loaded
+      ? t('interrupted')+' '+fileSize(error.loaded) : t('noResponse');
+    return [type,detail,error.host].join(' · ');
+  }
+  return error.message;
 }
 function showMessage(message, error = true) {
   const inPanel = !$('plugin-panel').hidden;

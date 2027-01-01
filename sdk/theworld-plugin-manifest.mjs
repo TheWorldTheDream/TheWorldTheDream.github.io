@@ -17,15 +17,25 @@ export function pluginUrl(value, base = globalThis.location?.href) {
 
 export async function fetchBytes(url, limit, signal, onProgress) {
   onProgress?.({loaded:0, total:null});
-  const res = await fetch(url, {mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
-    redirect: 'error', priority:'high', signal});
-  if (!res.ok || !res.body) throw Error('HTTP ' + res.status + ' · ' + new URL(url).host);
+  let size = 0;
+  const transferError = (cause,status) => {
+    signal?.throwIfAborted();
+    if (cause?.name === 'AbortError') throw cause;
+    const host = new URL(url).host;
+    return Object.assign(Error((status ? 'HTTP '+status : 'Download failed')+' · '+host,{cause}),
+      {code:'plugin-transfer',host,limit,status,loaded:size});
+  };
+  let res;
+  try {
+    res = await fetch(url, {mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer',
+      redirect: 'error', priority:'high', signal});
+  } catch (err) { throw transferError(err); }
+  if (!res.ok || !res.body) throw transferError(null,res.status);
   const reader = res.body.getReader();
   const chunks = [];
   const checkSize = size => {
     if (size > limit) throw Object.assign(Error('File too large'), {code:'plugin-size',limit});
   };
-  let size = 0;
   try {
     const length = Number(res.headers.get('content-length'));
     checkSize(length);
@@ -35,7 +45,7 @@ export async function fetchBytes(url, limit, signal, onProgress) {
     let total = Number.isSafeInteger(length) && length > 0 && (!encoding || encoding === 'identity') ? length : null;
     if (total) onProgress?.({loaded:0,total});
     for (;;) {
-      const {value, done} = await reader.read();
+      const {value, done} = await reader.read().catch(err=>{throw transferError(err);});
       if (done) break;
       size += value.byteLength;
       checkSize(size);

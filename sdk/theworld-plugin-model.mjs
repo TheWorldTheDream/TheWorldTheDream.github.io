@@ -69,11 +69,17 @@ export function validateModel(bytes) {
   if (doc.buffers?.length !== 1 || doc.buffers[0].uri != null || doc.buffers[0].byteLength > LIMIT ||
       doc.images?.some(img => img.uri != null || !['image/png','image/jpeg','image/webp'].includes(img.mimeType)) ||
       doc.images?.length > 16 || doc.animations?.length || doc.skins?.length ||
-      doc.extensionsUsed?.some(ext => !['KHR_materials_unlit','KHR_texture_transform'].includes(ext)) ||
+      doc.extensionsUsed?.some(ext => !['KHR_materials_unlit','KHR_texture_transform','EXT_texture_webp'].includes(ext)) ||
       doc.nodes?.length > 512 || doc.meshes?.length > 128 || doc.materials?.length > 128 ||
       !doc.accessors?.length || doc.accessors.some(a => !Number.isInteger(a.count) || a.count < 0 || a.sparse) ||
       doc.accessors.reduce((sum, a) => sum + a.count, 0) > 3_000_000) throw Error('Use a small, static, self-contained GLB');
   validateBuffers(doc,header);
+  for (const texture of doc.textures || []) {
+    const webp = texture.extensions?.EXT_texture_webp;
+    if (webp !== undefined && (!Number.isInteger(webp?.source) || doc.images?.[webp.source]?.mimeType !== 'image/webp')) {
+      throw Error('Missing embedded WebP texture');
+    }
+  }
   const seen = new Set();
   let primitives = 0, vertices = 0;
   function inspect(i, depth) {

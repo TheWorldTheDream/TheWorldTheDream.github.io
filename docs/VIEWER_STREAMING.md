@@ -54,7 +54,7 @@ npm run build:geometry -- .cache/geometry
 
 - Rust/WASM 负责地标筛选、网格顶点与法线变换、建筑轮廓墙边匹配。加载或初始化失败时使用 JavaScript。用 `npm run build:viewer-wasm` 重建，`npm run test:viewer` 检查结果一致性，`npm run benchmark:viewer` 比较本机耗时。离线建城继续使用 Python 流水线。
 - 增强光影按需加载，包含大气、接触阴影、抗锯齿、辉光与近景灯光。WebGPU 还会在屏幕空间追踪反射。屏外物体不能完全还原，缺失信息由环境贴图补充。WebGL2 保留环境反射。首次启用效果可能需要等待着色器编译。
-- 城市驾驶按需加载 [CC0 混动车](../plugins/models/README.md)。背景车流使用独立的 6,812 字节简模并复用几何。加载车流不会提前下载驾驶舱、车身贴图和轮组。
+- 城市驾驶按需加载 [CC0 混动车](../plugins/models/README.md)。三张内嵌贴图改用无损 WebP 后，整车从 1,273,816 字节减至 751,020 字节。背景车流使用独立的 6,812 字节简模并复用几何。加载车流不会提前下载驾驶舱、车身贴图和轮组。
 
 ### 本地对照
 

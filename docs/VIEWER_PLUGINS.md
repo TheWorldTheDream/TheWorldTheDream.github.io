@@ -144,6 +144,7 @@ tw.pose(slot, x, y, z, yaw, pitch, roll, scale)
 - 下载量来自实际读取到的字节。总大小可靠时显示已下载量、总量和百分比。长度未知、浏览器可见的响应使用压缩编码，或已收到的字节数超过声明长度时，只显示已收到的量。跨站压缩响应可通过 `Access-Control-Expose-Headers: Content-Encoding` 让浏览器识别压缩方式。
 - WASM 和模型分别计量。模型按来源 URL 去重，两个伴飞机共用同一份模型。多个插件同时使用时，最后一个使用者释放模型才会中止尚未完成的下载。下载完成后单独显示编译、模型解析或初始化状态。
 - 成功启用后，插件列表保留本次实际读取的 WASM 大小，停用后仍可查看。这个数字不包含模型，也不代表压缩后的网络流量。首次启用前不会额外请求外站探测文件大小。
+- 失败提示会指出清单、WASM 或模型及其来源站点。如果已经接收了部分文件，提示会列出中断前读到的大小。浏览器没有提供可用响应时，可在网络面板中查看连接状态和跨域错误。宿主不会自动重试。
 - 主站发布包内置宿主的工作线程脚本，每个插件仍在独立 Worker 中运行。自建站点如果使用该发布包，需要允许 `worker-src blob:`。直接使用源码版 SDK 时，从同源加载 `sdk/theworld-plugin-worker.mjs`。
 - 进度由宿主读取，外部插件无需改清单或导出新函数。Worker 脚本就绪且 WASM 收齐后才开始计算执行预算。检查体积上限时，既检查声明的长度，也检查浏览器实际读取的字节数。
 
@@ -157,7 +158,7 @@ tw.pose(slot, x, y, z, yaw, pitch, roll, scale)
 | 单个模型 | JSON 块 ≤ 1 MiB，512 个节点，树深 ≤ 48，128 个网格，128 个材质，16 张贴图 |
 | 贴图尺寸 | 每条边最多 4096 像素。每个 GLB 的解码图像总计最多 16,777,216 像素 |
 | 绘制 | 至多 256 个图元，绘制索引或顶点总数 ≤ 150 万，访问器元素总数 ≤ 300 万 |
-| 特性 | 不支持外部 URI、蒙皮、动画、稀疏访问器。可用扩展为 `KHR_materials_unlit` 和 `KHR_texture_transform` |
+| 特性 | 不支持外部 URI、蒙皮、动画、稀疏访问器。可用扩展为 `KHR_materials_unlit`、`KHR_texture_transform` 和 `EXT_texture_webp`。WebP 扩展必须指向 GLB 内嵌的 WebP 图片 |
 
 1. 把运行用清单、WASM、GLB 放到 GitHub Pages 或其他 HTTPS 静态站点。使用最终文件 URL，保留项目子路径。建议分别返回 `application/json`、`application/wasm`、`model/gltf-binary`。
 2. 每个跨站响应都要允许 Viewer 所在来源读取。公共资源可使用 `Access-Control-Allow-Origin: *`，或只允许具体 Viewer 来源。参见 [MDN CORS 指南](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)。插件请求不带凭据、Referer，也不自动跟随重定向。

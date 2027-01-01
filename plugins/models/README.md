@@ -9,11 +9,24 @@ TheWorld uses a Blender conversion of the Open Robotics asset from the AXIO
 public vehicle samples. The source GLB has SHA-256
 `a314494080eed12f45b040e27ed836a49f1e258a6a5ec943fa43882c62e04f76`.
 The conversion rotates positions, normals and wheel pivots from X-forward,
-Z-up to −Z-forward, Y-up in metres, preserving the three embedded PNGs,
-cabin, window glass, steering wheel and four tyre assemblies. No fetch to
-Gazebo is needed at runtime. The self-contained result is
-[`prius-hybrid.glb`](prius-hybrid.glb), SHA-256
+Z-up to −Z-forward, Y-up in metres. It retains the cabin, window glass,
+steering wheel and four tyre assemblies. No fetch to Gazebo is needed at runtime.
+
+[`prius-hybrid.glb`](prius-hybrid.glb) uses `EXT_texture_webp` for three
+embedded lossless textures. Its 751,020 bytes have SHA-256
+`9d1542cda308fd00bad2e56c5f270c7956f30b7c31c5297eeaac7455c3574532`.
+For importers without WebP support, the [original PNG conversion](https://github.com/TheWorldTheDream/TheWorldTheDream.github.io/blob/b8b324a7fcebbbd0108821735125c1872c090a5b/plugins/models/prius-hybrid.glb)
+has 1,273,816 bytes and SHA-256
 `6669413ffa694e4406d9fc3edb07a9259f9bb5d4bc463b46e90a87a98783d5f6`.
+
+To reproduce the browser model from a checkout with that commit, install
+`cwebp` (libwebp 1.6.0) and FFmpeg and run the following at the repository
+root. The packer verifies the input digest and every decoded RGBA pixel.
+It copies all geometry buffers unchanged.
+
+```sh
+git show b8b324a7fcebbbd0108821735125c1872c090a5b:plugins/models/prius-hybrid.glb | node pipeline/pack_drive_car.mjs
+```
 
 The ambient traffic proxy [prius-traffic.glb](prius-traffic.glb) is a
 CC0 derivative of the same mesh, with 227 triangles, one primitive and

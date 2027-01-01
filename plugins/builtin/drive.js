@@ -8,7 +8,7 @@ import { LIMIT } from '../../sdk/theworld-plugin-model.mjs';
 
 // Open Robotics Prius Hybrid, CC0. Attribution and hashes in ../models/README.md.
 // This model is requested only by Drive or a plugin using builtin:drive.
-const url = new URL('../models/prius-hybrid.glb',import.meta.url);
+const url = new URL('../models/prius-hybrid.glb?v=9d1542cd',import.meta.url);
 const wheelRadius = 0.304692;
 export async function createModel(signal,report) {
   const bytes = await fetchBytes(url.href,LIMIT,signal,report);

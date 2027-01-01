@@ -56,7 +56,18 @@ test('bundled GLBs are self-contained and the CC0 car has four correctly placed 
   validateModel(await bytes('examples/flight/trainer.glb'));
   const json=JSON.parse(new TextDecoder().decode(new Uint8Array(car,20,new DataView(car).getUint32(12,true))));
   assert.match(json.asset.copyright,/Open Robotics.*CC0/);
+  assert.ok(car.byteLength<768*1024);
   assert.equal(json.images.length,3);
+  assert.deepEqual(json.extensionsRequired,['EXT_texture_webp']);
+  for (const [i,texture] of json.textures.entries()) {
+    assert.equal(texture.extensions.EXT_texture_webp.source,i);
+    assert.equal(json.images[i].mimeType,'image/webp');
+  }
+  const missing=Buffer.from(car.slice(0));
+  const ref=missing.indexOf('"EXT_texture_webp":{"source":0');
+  assert.ok(ref>0);
+  missing.write('"EXT_texture_webp":{"source":9',ref);
+  assert.throws(()=>validateModel(missing.buffer),/Missing embedded WebP/);
   for (const id of ['fl','fr','rl','rr']) {
     const [x,y,z]=json.nodes.find(n=>n.name==='wheel_'+id).translation;
     assert.equal(Math.sign(x),id.endsWith('l')?-1:1);
@@ -97,6 +108,27 @@ test('streamed file limit applies when the server omits Content-Length',async t=
   });
   await assert.rejects(fetchBytes(root,3),/too large/);
   assert.equal((await fetchBytes(root,4)).byteLength,4);
+});
+
+test('failed transfers identify the host and received bytes without disclosing query strings or retrying',async t=>{
+  const url=root+'?private=value';
+  const request=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('Failed to fetch');});
+  const first={code:'plugin-transfer',host:'viewer.example.com',limit:64,loaded:0};
+  await assert.rejects(fetchBytes(url,64),first);
+  request.mock.mockImplementation(async()=>new Response('Missing',{status:404}));
+  await assert.rejects(fetchBytes(url,64),{...first,status:404});
+  request.mock.mockImplementation(async()=>new Response(new ReadableStream({
+    start(c){c.enqueue(new Uint8Array(7));},
+    pull(c){c.error(new TypeError('Connection closed'));},
+  })));
+  await assert.rejects(fetchBytes(url,64),error=>{
+    assert.equal(error.code,'plugin-transfer');
+    assert.equal(error.loaded,7);
+    assert.equal(error.host,first.host);
+    assert.ok(!error.message.includes('private'));
+    return true;
+  });
+  assert.equal(request.mock.callCount(),3);
 });
 
 test('download progress measures the actual stream and does not guess a compressed or missing length',async t=>{
