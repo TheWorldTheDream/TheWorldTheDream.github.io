@@ -172,6 +172,41 @@ def district_inventory(slug):
     return features
 
 
+def attach_landmark_parts(buildings, districts, owners, kept):
+    """Complete a registered footprint across an old district's clipping bounds.
+
+    A landmark and its constituent parts may have centroids on opposite sides
+    of the crop. Require an explicit ID, the original source district, and
+    containment in an already owned outline of that very same landmark.
+    """
+    by_id = {}
+    for key in buildings:
+        kind, oid = key[:2]
+        by_id.setdefault(str(oid), []).append(key)
+        by_id.setdefault(f'{kind}/{oid}', []).append(key)
+    for slug, manifest in districts.items():
+        west, south, east, north = manifest['bounds']
+        for lm in read(CITY / slug / 'landmarks/registry.json')['landmarks']:
+            claims = []
+            for oid in lm.get('replacesOsmIds', []):
+                matches = by_id.get(str(oid), [])
+                # A bare ID is insufficient if it names both a way and a relation.
+                if len({key[0] for key in matches}) == 1:
+                    claims.extend(matches)
+            missing = [k for k in claims if k not in owners and
+                       not (west <= k[2] <= east and south <= k[3] <= north) and
+                       slug in buildings[k]['properties'].get('sourceDistricts', [])]
+            if not missing:
+                continue
+            envelope = sh.union_all([sh.make_valid(shape(buildings[k]['geometry']))
+                                     for k in claims if owners.get(k) == slug])
+            for key in missing:
+                part = sh.make_valid(shape(buildings[key]['geometry']))
+                if key not in owners and part.area > 0 and envelope.covers(part):
+                    owners[key] = slug
+                    kept[slug].append(buildings[key])
+
+
 def ownership(buildings, districts):
     owners, kept, removed, overlaps, styles = {}, {}, Counter(), [], {}
     by_outline = {}
@@ -201,6 +236,7 @@ def ownership(buildings, districts):
             else:
                 owners[key] = slug
                 kept[slug].append(buildings[key])
+    attach_landmark_parts(buildings, districts, owners, kept)
     # A draft overlay owns its complete source context while its individual
     # landmarks are refined. This does not publish a new ready district or
     # change the complete administrative denominator of its refinement target.
@@ -292,6 +328,45 @@ def prepare_site_controls(raw, grids, buildings):
     return city_grids(raw)
 
 
+def compile_tile_buildings(tile, grids, styles, name, features):
+    from hangzhou_west.silhouettes import fallback
+    if not features:
+        return {'buildingsLow': 0, 'heightSources': {}, 'maxHeightM': 0}, {'triangles': 0}, None
+    dem, ground, cover = grids
+    origin = midpoint(tile['bounds'])
+    enu = MeshENU(origin['lon'], origin['lat'])
+    out = CITY / 'metro' / tile['id']
+    path = out / 'buildings' / name
+    glb, _, summary = build_buildings_lods(
+        path, None, features, dem, ground.arr, cover, enu, tile['bounds'],
+        out / 'landmarks/registry.json', styles, region_cfg=BUILDING_CONFIG, low_only=True,
+        landmark_silhouettes=fallback(enu, features) if name == 'low.glb' else None,
+        compact_indices=True)
+    if summary['buildingsLow'] != len(features):
+        raise ValueError(f"{tile['id']}: unexpected missing source footprints {summary['buildingsLow']} / {len(features)}")
+    return summary, glb, path.relative_to(CITY).as_posix()
+
+
+def refresh_tile_context(city, grids, buildings, owners, styles):
+    # Rebuild the complement from its actual membership, even if one part
+    # moved in and one moved out and the count happens to be unchanged.
+    existing = {t['id']: t for t in city['contextTiles']}
+    for part in partition(city['bounds'], buildings, owners, [], [], cols=COLS, rows=ROWS):
+        tile = existing[part['id']]
+        stats = tile['stats']
+        layers = tile['layers']['buildings']
+        if len(part['buildings']) != stats['buildingsCount'] or part['bounds'] != tile['bounds']:
+            raise ValueError(f"{part['id']}: source inventory or grid changed, run full build")
+        if len(part['outside']) == len(part['buildings']):
+            mid, triangles = layers['low'], stats['triangles']['low']
+        else:
+            _, glb, mid = compile_tile_buildings(part, grids, styles, 'mid.glb', part['outside'])
+            triangles = glb['triangles']
+        layers['mid'] = mid
+        stats['contextBuildingsCount'] = len(part['outside'])
+        stats['triangles']['mid'] = triangles
+
+
 def compile_tile(tile, grids, styles, surface, controls, surface_only=False, site_exclusions=(), site_sampler=None):
     dem, ground, cover = grids
     origin=midpoint(tile['bounds'])
@@ -321,28 +396,15 @@ def compile_tile(tile, grids, styles, surface, controls, surface_only=False, sit
     if surface_only:
         return {'id':tile['id'],'waterTriangles':water['triangles']}
     from hangzhou_west.apron import road_settings
-    from hangzhou_west.silhouettes import fallback
     road=None
     if tile['roads']:
         road=build_roads_glb(out/'roads/roads.glb',tile['roads'],dem,ground.arr,enu,tile['bounds'],
                              region_cfg=road_settings(tile['roads']), compact_indices=True)
-    mesh_enu=MeshENU(enu.lon0,enu.lat0)
-    def massing(name, features):
-        if not features:
-            return {'buildingsLow':0,'heightSources':{},'maxHeightM':0}, {'triangles':0}, None
-        path=out/'buildings'/name
-        glb,_,summary=build_buildings_lods(path,None,features,dem,ground.arr,cover,mesh_enu,tile['bounds'],
-                 out/'landmarks/registry.json',styles,region_cfg=BUILDING_CONFIG,low_only=True,
-                 landmark_silhouettes=fallback(mesh_enu, features) if name == 'low.glb' else None,
-                 compact_indices=True)
-        if summary['buildingsLow'] != len(features):
-            raise ValueError(f"{tile['id']}: unexpected missing source footprints {summary['buildingsLow']} / {len(features)}")
-        return summary,glb,path.relative_to(CITY).as_posix()
-    full,fg,low=massing('low.glb',tile['buildings'])
-    if len(tile['outside'])==len(tile['buildings']):
-        context,cg,mid=full,fg,low
+    full, fg, low = compile_tile_buildings(tile, grids, styles, 'low.glb', tile['buildings'])
+    if len(tile['outside']) == len(tile['buildings']):
+        context, cg, mid = full, fg, low
     else:
-        context,cg,mid=massing('mid.glb',tile['outside'])
+        context, cg, mid = compile_tile_buildings(tile, grids, styles, 'mid.glb', tile['outside'])
     prefix=out.relative_to(CITY).as_posix()
     layers={'terrain':{lod:f'{prefix}/terrain/terrain-{lod}.glb' for lod in ('low','mid')},
             'buildings':{'low':low,'mid':mid}}
@@ -405,16 +467,22 @@ def compile_variants(raw, grids, districts, kept):
         out = CITY / 'metro/districts'
         out.mkdir(parents=True, exist_ok=True)
         config = read(raw.parent / slug / 'region-config.json')
-        # All city layers sample the same ground; per-building height sources
-        # and audited style overrides remain the original region's metadata.
+        # kept is already filtered by the ownership pass. Do not clip it a
+        # second time to the legacy crop and lose cross-boundary parts again.
+        west, south, east, north = manifest['bounds']
+        parts = [footprint(f) for f in kept[slug]
+                 if not (west <= f['properties']['centroidLon'] <= east and
+                         south <= f['properties']['centroidLat'] <= north)]
         low, mid, stats = build_buildings_lods(out / f'{slug}-low.glb', out / f'{slug}-mid.glb', kept[slug],
-             dem, ground.arr, cover, MeshENU(origin['lon'], origin['lat']), manifest['bounds'],
+             dem, ground.arr, cover, MeshENU(origin['lon'], origin['lat']), dem.bounds,
              CITY / slug / 'landmarks/registry.json', CITY / slug / 'building/references/style-overrides.json',
              config, compact_indices=True)
         if stats['buildingsLow'] != len(kept[slug]):
             raise ValueError(f'{slug}: city overlay lost source footprints')
         variants[slug] = {'buildings': {lod: f'../metro/districts/{slug}-{lod}.glb' for lod in ('low', 'mid')},
                           'stats': {'buildingsCount': stats['buildingsLow'], 'buildingsMidCount': stats['buildingsMid'], 'landmarkCutouts': stats['landmarkCutouts']}}
+        if parts:
+            variants[slug]['crossBoundaryParts'] = [f'{k[0]}/{k[1]}' for k in parts]
         for lod in ('low', 'mid'):
             path = out / f'{slug}-{lod}.glb'
             corrections = fix_serialized_sliver_winding(path)
@@ -681,10 +749,13 @@ def main():
             with zipfile.ZipFile(raw / 'osm.zip') as archive:
                 features = layer(archive, 'building')['features']
             buildings = {footprint(f): f for f in features}
-            actual, kept, removed, overlaps, _ = ownership(buildings, districts)
-            old['districtLayers'] = compile_variants(raw, city_grids(raw), districts, kept)
-            compile_city_overlays(raw, city_grids(raw), kept)
-            owners = actual
+            owners, kept, removed, overlaps, styles = ownership(buildings, districts)
+            ledger['excludedFootprints'], ledger['excludedCopies'] = overlaps, removed
+            grids = city_grids(raw)
+            save(raw / 'district-styles.json', {'overrides': styles})
+            refresh_tile_context(old, grids, buildings, owners, raw / 'district-styles.json')
+            old['districtLayers'] = compile_variants(raw, grids, districts, kept)
+            compile_city_overlays(raw, grids, kept)
         if args.rebuild_surfaces:
             bodies = read(raw / 'hydrology.json')['features']
             current_grids = city_grids(raw)

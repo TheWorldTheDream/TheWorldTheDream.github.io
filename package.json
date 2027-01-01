@@ -26,7 +26,7 @@
     "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_hero_2027.py && python3 pipeline/build_xiaoshan_hubs_2027.py --exclude-airport && python3 pipeline/build_xiaoshan_reviewed_commercial.py && python3 pipeline/refine_xiaoshan_civic_landmarks.py && python3 pipeline/build_xiaoshan_remaining_commercial.py && python3 pipeline/build_xiaoshan_airport_2027.py",
     "prepare:hangzhou": "python3 pipeline/prepare_hangzhou_metro_sources.py",
     "build:hangzhou:landmarks": "python3 pipeline/refine_yuhang_corridor_2027.py --install",
-    "verify:hangzhou:landmarks": "python3 pipeline/refine_yuhang_corridor_2027.py --verify && python3 pipeline/test_hangzhou_west.py",
+    "verify:hangzhou:landmarks": "python3 pipeline/refine_yuhang_corridor_2027.py --verify && python3 pipeline/test_hangzhou_west.py && python3 pipeline/test_hangzhou_lotus.py",
     "build:hangzhou:context": "python3 pipeline/build_hangzhou_metro_context.py",
     "verify:hangzhou:context": "python3 pipeline/build_hangzhou_metro_context.py --verify",
     "audit:hangzhou:coverage": "python3 pipeline/audit_hangzhou_osm_coverage.py",

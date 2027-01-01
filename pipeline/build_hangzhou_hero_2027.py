@@ -13,7 +13,7 @@ from shapely.affinity import scale, translate, rotate
 from shapely.ops import unary_union
 from build_region import RasterGrid
 from gltf_util import MeshBuilder, REPO_ROOT, write_glb
-from build_hangzhou_landmarks import make_soccer_pitch_png, make_running_track_png
+from hangzhou_lotus import Stadium
 
 ROOT=REPO_ROOT/'asia/china/zhejiang/hangzhou'
 RAW=REPO_ROOT/'raw-sources/hangzhou'
@@ -73,7 +73,9 @@ class Plan:
                 idx=np.concatenate(m.indices);key=np.concatenate((p,n,uv),axis=1)
                 _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True)
                 m.positions=[p[first]];m.normals=[n[first]];m.uvs=[uv[first]];m.indices=[inv[idx].astype(np.uint32)];m._vertex_count=len(first)
-        return write_glb(path,[m for m in meshes if m.vertex_count],scene_name=name)
+        compact = name == 'olympic-big-lotus'
+        return write_glb(path,[m for m in meshes if m.vertex_count],scene_name=name,
+                         compact_vertex_colors=compact, compact_indices=compact)
 
 class Geometry:
     def __init__(self):
@@ -130,7 +132,7 @@ class Geometry:
 
 def ellipse(rx,rz,n=100):return Polygon([(rx*math.cos(a),rz*math.sin(a)) for a in np.linspace(0,math.tau,n,endpoint=False)])
 
-def stadium(plan,big):
+def tennis_stadium(plan):
     geo=Geometry();fp=plan.polys[plan.anchor]
     # The source exterior includes the measured ring of the canopy; the field
     # is kept open in the source relation. Long axis is the surveyed north axis.
@@ -138,40 +140,27 @@ def stadium(plan,big):
     geo.slab(geo.conc,fp,-3.0,2.2)
     deck=translate(ellipse(rx*.91,rz*.91),cx,cz)
     hole=translate(ellipse(rx*.50,rz*.48),cx,cz)
-    geo.slab(geo.plaza,deck.difference(hole),2.0,6.2 if big else 5.1)
-    deck_y=6.2 if big else 5.1
+    geo.slab(geo.plaza,deck.difference(hole),2.0,5.1)
+    deck_y=5.1
     wall=translate(ellipse(rx*.80,rz*.80),cx,cz)
-    geo.facade(wall,deck_y,26.0 if big else 22.0,4,bay=3.2,spandrel=.16,stone=geo.conc,glass=geo.glassdark)
+    geo.facade(wall,deck_y,22.0,4,bay=3.2,spandrel=.16,stone=geo.conc,glass=geo.glassdark)
     seats=MeshBuilder('olympic_seating_rows',base_color=(1,1,1,1),use_vertex_color=True,metallic=.04,roughness=.85)
-    track=MeshBuilder('olympic_running_track',base_color=(1,1,1,1),base_color_png=make_running_track_png(),roughness=.78)
-    turf=MeshBuilder('fifa_soccer_pitch',base_color=(1,1,1,1),base_color_png=make_soccer_pitch_png(),roughness=.84)
     tennis=material('mat_concrete_architectural',(.18,.39,.60),roughness=.8)
     white=material('mat_concrete_architectural',(.94,.96,.95),roughness=.7)
-    if big:
-        for k,(x0,x1,h0,h1,N) in enumerate(((.38,.58,5,18,19),(.60,.70,19,28,12),(.72,.83,29,40,17))):
-            colors=[(.74,.20,.23),(.56,.28,.50),(.58,.59,.63),(.35,.62,.80),(.16,.35,.64)]
-            for i in range(N):
-                a=x0+(x1-x0)*i/N;b=x0+(x1-x0)*(i+1)/N;y=h0+(h1-h0)*i/N
-                seats.add_lathe(cx,cz,[(a,y),(b,y),(b,y+.42)],segments=96,ellip_x=rx,ellip_z=rz,color=colors[(i+k*2)%5])
-        # Regulation 400 m track and 105 x 68 m football pitch under open roof.
-        track.add_quad((cx-48,4.7,cz-90),(cx-48,4.7,cz+90),(cx+48,4.7,cz+90),(cx+48,4.7,cz-90),(0,1),(1,1),(1,0),(0,0))
-        turf.add_quad((cx-34,4.76,cz-52.5),(cx-34,4.76,cz+52.5),(cx+34,4.76,cz+52.5),(cx+34,4.76,cz-52.5),(0,1),(1,1),(1,0),(0,0))
-        geo.meshes += [seats,track,turf]
-    else:
-        for k,(x0,x1,h0,h1,N) in enumerate(((.25,.60,5.25,15,16),(.62,.83,16,25,14))):
-            for i in range(N):
-                a=x0+(x1-x0)*i/N;b=x0+(x1-x0)*(i+1)/N;y=h0+(h1-h0)*i/N
-                seats.add_lathe(cx,cz,[(a,y),(b,y),(b,y+.36)],segments=76,ellip_x=rx,ellip_z=rz,color=((.31,.52,.78) if k==0 else (.75,.18,.22)))
-        tennis.add_box(cx,5.0,cz,34,0.4,45);lines=[(-5.485,-11.885,5.485,-11.885),(-5.485,11.885,5.485,11.885),(-5.485,-11.885,-5.485,11.885),(5.485,-11.885,5.485,11.885),(-4.115,-11.885,-4.115,11.885),(4.115,-11.885,4.115,11.885),(-4.115,-6.4,4.115,-6.4),(-4.115,6.4,4.115,6.4),(0,-6.4,0,6.4)]
-        for x0,z0,x1,z1 in lines:white.add_tube((cx+x0,5.24,cz+z0),(cx+x1,5.24,cz+z1),.036,segments=4)
-        geo.dark.add_box(cx,5.72,cz,12.8,.98,.07);geo.meshes += [seats,tennis,white]
+    for k,(x0,x1,h0,h1,N) in enumerate(((.25,.60,5.25,15,16),(.62,.83,16,25,14))):
+        for i in range(N):
+            a=x0+(x1-x0)*i/N;b=x0+(x1-x0)*(i+1)/N;y=h0+(h1-h0)*i/N
+            seats.add_lathe(cx,cz,[(a,y),(b,y),(b,y+.36)],segments=76,ellip_x=rx,ellip_z=rz,color=((.31,.52,.78) if k==0 else (.75,.18,.22)))
+    tennis.add_box(cx,5.0,cz,34,0.4,45);lines=[(-5.485,-11.885,5.485,-11.885),(-5.485,11.885,5.485,11.885),(-5.485,-11.885,-5.485,11.885),(5.485,-11.885,5.485,11.885),(-4.115,-11.885,-4.115,11.885),(4.115,-11.885,4.115,11.885),(-4.115,-6.4,4.115,-6.4),(-4.115,6.4,4.115,6.4),(0,-6.4,0,6.4)]
+    for x0,z0,x1,z1 in lines:white.add_tube((cx+x0,5.24,cz+z0),(cx+x1,5.24,cz+z1),.036,segments=4)
+    geo.dark.add_box(cx,5.72,cz,12.8,.98,.07);geo.meshes += [seats,tennis,white]
     def petal(count,phase,low,high,rb,rm,rt,span_scale,twist,ru,cv):
         for i in range(count):
             a0=i*math.tau/count+phase;g=np.zeros((ru,cv,3))
             for j,u in enumerate(np.linspace(0,1,ru)):
                 y=low+(high-low)*math.sin(u*math.pi*.5)
                 r=(1-u)**2*rb+2*(1-u)*u*rm+u*u*rt
-                span_profile=(.53+.46*math.sin(math.pi*.55*u)) if not big else (.42+.64*math.sin(math.pi*u))
+                span_profile=(.53+.46*math.sin(math.pi*.55*u))
                 span=math.pi/count*span_scale*span_profile
                 for k,v in enumerate(np.linspace(-1,1,cv)):
                     angle=a0+twist*u+span*v
@@ -180,37 +169,30 @@ def stadium(plan,big):
             geo.shell.add_grid_surface(g,u_scale=4.0,v_scale=3.0)
             # Thin metal edge seams reflect light; larger structural ribs sit
             # just inside the membrane, as verified by the steel system.
-            for k in (0,cv-1):geo.silver.add_polyline_tube([tuple(x) for x in g[:,k]],radius=.085 if big else .055,segments=4)
+            for k in (0,cv-1):geo.silver.add_polyline_tube([tuple(x) for x in g[:,k]],radius=.055,segments=4)
             for k in (0,cv//2,cv-1):
                 pts=[(cx+(x-cx)*.993,y-.38,cz+(z-cz)*.993) for x,y,z in g[::2,k]]
-                geo.dark.add_polyline_tube(pts,radius=.23 if big else .14,segments=5)
+                geo.dark.add_polyline_tube(pts,radius=.14,segments=5)
             for j in range(3,ru-2,4):
                 pts=[(cx+(x-cx)*.992,y-.43,cz+(z-cz)*.992) for x,y,z in g[j,::2]]
-                geo.dark.add_polyline_tube(pts,radius=.13 if big else .09,segments=4)
+                geo.dark.add_polyline_tube(pts,radius=.09,segments=4)
             if i%2==0:
-                pts=[(x,y-.12,z) for x,y,z in g[::2,0]];geo.lights.add_polyline_tube(pts,radius=.047 if big else .035,segments=4)
-    if big:
-        # Published steel roof 333m N-S x 285m E-W; the OSM facade envelope
-        # sets the exact orientation, while the white shell has 55 alternating petals.
-        petal(28,0,deck_y,59.4,.78,1.17,.62,1.05,.025,19,11)
-        petal(27,math.pi/27,deck_y+5.5,50.6,.75,1.06,.56,.93,.027,17,9)
-        geo.rim(geo.silver,translate(ellipse(rx*.59,rz*.59),cx,cz),50.7,.50)
-    else:
-        petal(24,0,deck_y,34.9,.69,1.15,.63,.98,.16,19,11)
-        # The 26 July 2026 contemporary elevated view shows the eight moving
-        # upper panels closed in their rotating spiral configuration.
-        for i in range(8):
-            a0=i*math.tau/8;g=np.zeros((22,13,3))
-            for j,u in enumerate(np.linspace(0,1,22)):
-                r=.64*(.014+.986*u);y=35.3+5.8*(1-u)**.68
-                for k,v in enumerate(np.linspace(-1,1,13)):
-                    a=a0+.81*(1-u)+v*(math.pi/8*.998)
-                    g[j,k]=(cx+rx*r*math.cos(a),y+2.30*(1-v*v)*math.sin(math.pi*u),cz+rz*r*math.sin(a))
-            geo.shell.add_grid_surface(g,u_scale=3.0,v_scale=3.0)
-            for k in (0,6,12):geo.silver.add_polyline_tube([tuple(x) for x in g[:,k]],radius=.071,segments=4)
-            for k in (0,6):geo.lights.add_polyline_tube([tuple(x) for x in g[::2,k]],radius=.048,segments=4)
-            for j in range(3,20,4):geo.dark.add_polyline_tube([(x,y-.34,z) for x,y,z in g[j,::2]],radius=.105,segments=4)
-        geo.rim(geo.silver,translate(ellipse(rx*.635,rz*.635),cx,cz),35.2,.32)
+                pts=[(x,y-.12,z) for x,y,z in g[::2,0]];geo.lights.add_polyline_tube(pts,radius=.035,segments=4)
+    petal(24,0,deck_y,34.9,.69,1.15,.63,.98,.16,19,11)
+    # The 26 July 2026 contemporary elevated view shows the eight moving
+    # upper panels closed in their rotating spiral configuration.
+    for i in range(8):
+        a0=i*math.tau/8;g=np.zeros((22,13,3))
+        for j,u in enumerate(np.linspace(0,1,22)):
+            r=.64*(.014+.986*u);y=35.3+5.8*(1-u)**.68
+            for k,v in enumerate(np.linspace(-1,1,13)):
+                a=a0+.81*(1-u)+v*(math.pi/8*.998)
+                g[j,k]=(cx+rx*r*math.cos(a),y+2.30*(1-v*v)*math.sin(math.pi*u),cz+rz*r*math.sin(a))
+        geo.shell.add_grid_surface(g,u_scale=3.0,v_scale=3.0)
+        for k in (0,6,12):geo.silver.add_polyline_tube([tuple(x) for x in g[:,k]],radius=.071,segments=4)
+        for k in (0,6):geo.lights.add_polyline_tube([tuple(x) for x in g[::2,k]],radius=.048,segments=4)
+        for j in range(3,20,4):geo.dark.add_polyline_tube([(x,y-.34,z) for x,y,z in g[j,::2]],radius=.105,segments=4)
+    geo.rim(geo.silver,translate(ellipse(rx*.635,rz*.635),cx,cz),35.2,.32)
     return geo.meshes
 
 
@@ -451,7 +433,7 @@ def main():
       'olympic-butterfly-arena':Plan('xiaoshan',['385665186'],'385665186',31.58),
       'hangzhou-intl-expo':Plan('xiaoshan',['582242842','582090764','582090760','582090761','582090762','582090763','582090766','582090776','582090789','581734185','13341418'],'582242842',35.57),
     }
-    funcs={'hangzhou-gate':gate,'olympic-big-lotus':lambda p:stadium(p,True),'olympic-small-lotus':lambda p:stadium(p,False),'olympic-butterfly-arena':butterfly,'hangzhou-intl-expo':expo}
+    funcs={'hangzhou-gate':gate,'olympic-big-lotus':lambda p:Stadium(Geometry(),p.polys[p.anchor]).build(),'olympic-small-lotus':tennis_stadium,'olympic-butterfly-arena':butterfly,'hangzhou-intl-expo':expo}
     old={r['id']:r for region in ('xiaoshan','binjiang') for r in load(ROOT/region/'landmarks/registry.json')['landmarks']}
     entries={};pout=WORK/'registry-additions.json'
     if pout.exists():entries=load(pout)

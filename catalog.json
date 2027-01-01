@@ -2,7 +2,7 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2027-01-01T14:29:21.966Z",
+  "updatedAt": "2027-01-01T16:39:25.803Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "submodules": {
     "asia/china/zhejiang/hangzhou": {
@@ -11410,14 +11410,14 @@
       "manifest": "metro.json",
       "stats": {
         "buildingsCount": 51337,
-        "contextBuildingsCount": 22458,
+        "contextBuildingsCount": 22442,
         "inputFootprints": 51337,
-        "districtFootprints": 28879,
+        "districtFootprints": 28895,
         "districtDuplicatesRemoved": 0,
         "districtBuildingsMidCount": 27043,
         "landmarksCount": 1593,
         "landmarkBuildingsCount": 1582,
-        "landmarkCutouts": 1836,
+        "landmarkCutouts": 1852,
         "recentPhotoVerifiedBuildingCount": 31,
         "recentPhotoVerifiedLandmarksCount": 37,
         "legacyPhotoAuditPendingCount": 115,
@@ -11430,9 +11430,9 @@
           "reference": 48
         },
         "cityBuildingLandmarkRatio": 0.0006038529715409938,
-        "detailedBuildingLandmarkRatio": 0.001073444371342498,
+        "detailedBuildingLandmarkRatio": 0.0010728499740439523,
         "maxBuildingHeightM": 320,
-        "contextBytes": 532149864
+        "contextBytes": 532152408
       },
       "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/81be503ef04de852fab594bfe6b1681fa4a10c02",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou"

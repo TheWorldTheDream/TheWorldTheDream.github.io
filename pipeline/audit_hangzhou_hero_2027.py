@@ -8,6 +8,9 @@ from build_hangzhou_hero_2027 import ROOT,RAW,WORK,load,save
 
 REVIEW='2027-01-01'
 LOTUS='https://photo.zjol.com.cn/rd/202607/t20260726_31809476.shtml'
+LOTUS_ENTRY='https://hznews.hangzhou.com.cn/chengshi/content/2025-03/26/content_8959879_0.htm'
+LOTUS_CYCLE='https://www.dskb.cn/articles/2025-06-15/mkrGJAY7sV6'
+LOTUS_TRACK='https://tidenews.com.cn/news.html?id=3596132'
 FLOWER='https://pic.hangzhou.com.cn/hzyx/content/content_9072256.html'
 GATE='https://zzhz.zjol.com.cn/ycpd/zhwgrym/202605/t20260529_31691544.shtml'
 EXPO='https://hznews.hangzhou.com.cn/jingji/content/2026-06/30/content_9247182.htm'
@@ -16,7 +19,7 @@ TENNIS='https://apiv4.cst123.cn/cst/news/shareDetail?id=1290000488929951744'
 QUAL='https://www.dskb.cn/articles/2025-09-16/k_l2ZezfLaJ'
 
 
-def photo(file,page,author,date,proof,obs,view,interval=None):
+def photo(file,page,author,date,proof,obs,view,interval=None,*,camera='external-camera'):
     # Direct inspection of individually cached actual images. No image bytes
     # or derived texture enters a model or distributable region directory.
     f=WORK/'photos'/file
@@ -27,6 +30,12 @@ def photo(file,page,author,date,proof,obs,view,interval=None):
             k,i,u=item;urls[f'{k}-actual-{i}.jpg']=u
     for path in WORK.glob('*-imgs.json'):
         for r in load(path):urls[r['file']]=r['url']
+    if file.startswith('lotus-review-'):
+        directory=RAW/'binjiang/lotus-review'
+        page_index,image_index=file.removeprefix('lotus-review-').split('.')[0].split('-')
+        f=directory/f'ref{page_index}-{image_index}.jpg'
+        if f.exists():
+            urls[file]=load(directory/f'page{page_index}.json')[int(image_index)]
     image_url=urls.get(file);digest=hashlib.sha256(f.read_bytes()).hexdigest() if f.exists() else None
     # Fresh clones intentionally omit external research images. Existing
     # region dossiers preserve their independently verified source and digest.
@@ -40,6 +49,7 @@ def photo(file,page,author,date,proof,obs,view,interval=None):
                         image_url=image_url or ref.get('imageUrl');digest=digest or ref.get('imageSha256')
     if not image_url or not digest:raise ValueError(f'Research photo {file} is missing. Restore the source metadata or cached research image.')
     d={'title':file,'descriptionUrl':page,'imageUrl':image_url, 'artistHtml':author,
+       'sourceType':'camera-photo','viewType':camera,
        'license':'原版权方保留；公开照片仅供建筑事实核对，不随资产分发。',
        'usage':'独立实图核查，无图像像素进入模型、贴图或分发资产。',
        'captureDate':date,'dateEvidence':proof,'observation':obs,
@@ -48,6 +58,22 @@ def photo(file,page,author,date,proof,obs,view,interval=None):
     if interval:d['captureDateRange']=interval
     return d
 
+lotus_entry=photo('lotus-review-4-3.jpg',LOTUS_ENTRY,'都市快报 记者 夏阳','2025-03-25',
+  '次日赛事报道记录中国对澳大利亚的世预赛当日。图中身穿中国队球衣的球迷在主体育场入口外集结，与正文赛事及到场场景相符。',
+  '广场浅灰铺装按板块分缝，球迷后方可见金属瓣尖向下收拢，入口玻璃退入两瓣之间，瓣顶嵌灰色次瓣。',
+  '广场人群中平视，未提供机位高度。',camera='ground')
+lotus_cycle=photo('lotus-review-0-8.jpg',LOTUS_CYCLE,'橙柿互动·都市快报 记者殷佩琴，未列单图摄影者','2025-06-15',
+  '文中注明6月15日桥上·小布嘉年华和下午绕圈赛路线。照片前景为当届围挡、湿地面及经过的骑行队员。',
+  '从场馆群外侧看主体育场，宽白瓣上缘起伏较缓，邻瓣之间上部为深灰色收尖嵌片，下部为通透开口。',
+  '地面赛道旁拍摄，离地高度未公布。',camera='ground')
+lotus_race=photo('lotus-review-10-3.jpg',LOTUS_TRACK,'潮新闻，图源赛事组委会','2026-10',
+  '照片中的莲奥杯赛事围挡和正在弯道比赛的运动员与报道所列10月24日至25日公开赛一致。组委会未区分两天的单张照片。',
+  '红色环形跑道，蓝色分区座椅中混有玫红色，层间分设走道。向江一端的上两层看台留有开口，露出背后钢桁架。',
+  '内场跑道边，具体高度未公布。',['2026-10-24','2026-10-25'],camera='interior')
+lotus_start=photo('lotus-review-10-1.jpg',LOTUS_TRACK,'潮新闻，图源赛事组委会','2026-10',
+  '报道所列10月24日至25日公开赛起跑现场，图中可辨别莲奥杯赛事标志、起跑器、道次牌和参赛选手。',
+  '三层看台向内收阶，浅灰色交通梯分隔座席区，悬挂屏位于端部上层看台以上，屋面下方可见钢腹杆。',
+  '内场起跑线旁，具体高度未公布。',['2026-10-24','2026-10-25'],camera='interior')
 lotus=photo('lotus2026-actual-0.jpg',LOTUS,'记者 董旭明 摄','2026-07',
   '浙江在线摄影报道刊发于2026-07-26，配图由记者董旭明摄、与本月新获评4A级景区的新闻场景同期，照片上传路径为202607。照片不含EXIF，未公布具体拍摄日。',
   '高位黄昏同帧清楚看到大莲花外圈宽大白色花瓣、开敞椭圆内场和白色泛光；小莲花近景封闭旋转屋面形成八瓣中心螺旋；化蝶双馆位于画面右后景。',
@@ -102,12 +128,22 @@ INFO={
   'structure':'双塔连续曲面幕墙；开放弧形连桥和悬链线钢索玻璃垂幕。','night':'垂直白青色嵌入灯线、桥下柔和暖色轮廓。','focus':(52,13,650)},
  'olympic-big-lotus':{
   'district':'binjiang','height':59.4,'architect':'NBBJ / CCDI 悉地国际','floors':6,'capacity':80800,
-  'desc':'真实滨江体育场轮廓和方向，28+27片相间空间花瓣、开放椭圆田径场、立体管桁架、紫蓝看台和白色泛光。',
-  'en':'Surveyed Binjiang stadium, 28 large and 27 small shell petals, tubular ribs, open athletics bowl and white perimeter light.',
-  'facts':['2026年同期高位图可见白色夜景大花瓣及中央开敞椭圆内场。','正式建筑高度59.4m、80800座、六层地上，钢罩棚公开设计尺寸南北333m、东西285m；源边界约330m×276m。','28片大花瓣和27片小花瓣的真实数量，管桁架及金属边缝独立网格。'],
-  'photos':[lotus], 'refs':[BIG,BIGDIM,'https://www.archina.com/index.php?a=show&g=works&id=3484&m=index',SMALL,'https://www.openstreetmap.org/relation/8718531',LOTUS],
-  'assumptions':['原萧山旧模型坐标错约146m；真实主体归滨江，原始体育场源关系及39个内部瓣形部件统一替换，避免重复。','外围PTFE花瓣上缘和管架位置据结构说明和高位照片拟合，实际网格节点未逐条测量。看台排数和分色的具体位置近似。','夜景泛光与节目为根据近期白色灯光照片模拟。'],
-  'structure':'空间管桁架罩棚、28+27交错膜面花瓣，六层环形看台。','night':'白色泛光流线与窄边轮廓。','focus':(135,27,560)},
+  'desc':'杭州奥体中心体育场，28片主瓣与27片次瓣围合开放式屋盖。架空环廊下设玻璃入口，宽阶梯通往石铺平台。三层看台环绕田径场，北侧上两层向钱塘江打开。',
+  'en':'Hangzhou Olympic Stadium with a 55-panel canopy, stepped stone concourse, recessed entrance arcade, oval track and three seating tiers opening north towards the river.',
+  'facts':['近期现场照片可辨认白色下收主瓣、灰色夹瓣、浅色石铺广场和深色架空入口。',
+           '建筑高度59.4米，80800座，地上六层。钢罩棚公开设计尺寸南北333米、东西285米，OSM主体轮廓约330米×276米。',
+           '28片大花瓣和27片小花瓣，管桁架及金属边缝独立建模。北侧二、三层看台朝钱塘江方向留出约40至60米的开口。',
+           '2026年莲奥杯现场可见红色跑道、蓝色与玫红色分区座位、层间走道和端部悬屏。'],
+  'photos':[lotus_entry,lotus_cycle,lotus_race,lotus_start],
+  'refs':[BIG,BIGDIM,'https://www.archina.com/index.php?a=show&g=works&id=3484&m=index',
+          'https://www.nbbj.cn/work/hangzhou-olympic-sports-center/','https://dfty.cc/news_page-511.html',
+          'https://www.openstreetmap.org/relation/8718531',LOTUS_ENTRY,LOTUS_CYCLE,LOTUS_TRACK,LOTUS],
+  'assumptions':['保留体育场原始坐标和朝向，一并替换主关系和39个部件。北侧16个部件超出旧区块裁剪范围，按同一来源、编号和轮廓包含关系归入城市版滨江分块。',
+                 '照片和设计资料限定屋盖轮廓、开口和相对层次。金属板缝、桁架节点、石材分缝、平台高度、楼梯方位和数量按比例近似，未逐项测绘。',
+                 '跑道和球场取标准平面尺寸。座席用分区台阶表达，颜色和排数近似，屏幕未还原赛事画面。外围步行连桥、商业街和滨水绿化未纳入体育场模型。',
+                 '高位暮景报道仅辅助核对平台和白色泛光关系，未据其推断摄制日期。灯具位置和控制程序为近似。'],
+  'structure':'空间管桁架罩棚，28片大花瓣与27片小花瓣。三层看台与六层建筑空间分开建模。',
+  'night':'白色泛光、内环轮廓及暖色平台沿口照明。','focus':(135,30,530)},
  'olympic-small-lotus':{
   'district':'binjiang','height':37.96,'architect':'CCDI 悉地国际 / NBBJ','floors':3,'capacity':10000,
   'desc':'真实滨江网球总决赛大厅138m轮廓，24固定花瓣与近期实拍闭合八瓣螺旋屋面、蓝硬场及红蓝看台。',
@@ -136,13 +172,20 @@ INFO={
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--apply-registry',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--apply-registry',action='store_true')
+    parser.add_argument('--id',choices=INFO,help='Re-audit a single existing landmark without the historical migration')
+    a=parser.parse_args()
     entries=load(WORK/'registry-additions.json');patch={'remove':{'xiaoshan':['olympic-big-lotus','olympic-small-lotus'],'binjiang':['hz-mega-binjiang-017-9874418']},'upsert':{'xiaoshan':[],'binjiang':[]},'obsoleteFiles':{'xiaoshan':['landmarks/olympic-big-lotus.glb','landmarks/olympic-small-lotus.glb','building/olympic-big-lotus.json','building/olympic-small-lotus.json'],'binjiang':['landmarks/hz-mega-binjiang-017-9874418.glb','building/hz-mega-binjiang-017-9874418.json']}}
+    if a.id:
+        entries={a.id:entries[a.id]}
+        patch={key:{region:[] for region in rows} for key,rows in patch.items()}
     for id,row in entries.items():
         cfg=INFO[id];region=cfg['district'];p=ROOT/region;manifest=load(p/'manifest.json');adcode=str(manifest['adcode']);region_id=manifest['id'];out=p/row['file'];stats=inspect_glb_provenance(out)
         actual=row['heightM'];row['heightM']=cfg['height'];row.update(description=cfg['desc'],descriptionEn=cfg['en'],focusYawDeg=cfg['focus'][0],focusPitchDeg=cfg['focus'][1],focusDistanceM=cfg['focus'][2]);row.pop('audit',None);row['stats']=stats
         audit={'officialName':row['name'],'officialNameEn':row['nameEn'],'architect':cfg['architect'],'architecturalHeightM':cfg['height'],'modelMaximumY':actual,'floors':cfg['floors'],'structuralSystem':cfg['structure'],'keyFeaturesVerified':cfg['facts'],'referenceSources':cfg['refs'],'photoReviewDate':REVIEW,'recentPhotoVerified':True,'photoReferences':cfg['photos'],'modelAssumptions':cfg['assumptions'],
                 'coordinateAudit':{'sourceDistrict':region,'sourceOsmIds':row['replacesOsmIds'],'pivotWGS84':[row['lon'],row['lat']],'baseAltM':row['baseAltM'],'yawDeg':0,'method':'真实OSM平面按本地ENU米制直接转换，各模型世界轴向烘焙于网格；地面来自当前区DEM，基础向下覆盖。'},'nightLighting':{'signature':cfg['night'],'supportedModes':['daily','asian_games','golden_gala','cyber_pulse']},'materialIds':sorted(set(stats['materialSlots']))}
+        audit['photoReviewedSha256']=stats['sha256']
         if 'capacity' in cfg:audit['capacitySeats']=cfg['capacity']
         record={'schemaVersion':'theworld.building-provenance/v1','buildingId':f'cn-{adcode}-{id}','slug':id,'tier':'LoD3-Hero','qualityStatus':'verified-recent','regionId':region_id,'adcode':adcode,'name':row['name'],'nameEn':row['nameEn'],'category':row['category'],'location':{'crs':'EPSG:4326','lon':row['lon'],'lat':row['lat'],'baseAltM':row['baseAltM'],'yawDeg':0,'cutoutRadiusM':0,'replacesOsmIds':row['replacesOsmIds']},'architecturalAudit':audit,'modelArtifact':{'file':row['file'],'regionPath':f"{region_id}/{row['file']}",**stats},'provenance':{'author':row['author'],'generator':row['generator'],'skill':'.agent/skills/craft-landmark-lod3/SKILL.md','license':row['license'],'verifiedAt':'2027-01-01T00:00:00Z'}}
         save(p/'building'/f'{id}.json',record);patch['upsert'][region].append(row);print(id,stats['triangles'],stats['bytes'],stats['sha256'][:16],len(audit['photoReferences']),flush=True)
@@ -151,6 +194,17 @@ def main():
         # Integration uses an explicit option after all concurrent registry
         # contributors have stopped. Other district rows and metadata persist.
         for region in patch['upsert']:
+            if a.id:
+                if not patch['upsert'][region]:
+                    continue
+                p=ROOT/region/'landmarks/registry.json'
+                r=load(p)
+                matches=[i for i,lm in enumerate(r['landmarks']) if lm['id']==a.id]
+                if len(matches)!=1:
+                    raise ValueError(f'Expected a single registered {a.id}')
+                r['landmarks'][matches[0]]=patch['upsert'][region][0]
+                save(p,r)
+                continue
             p=ROOT/region/'landmarks/registry.json';r=load(p);ids={v['id'] for v in patch['upsert'][region]}|set(patch['remove'][region]);r['landmarks']=[v for v in r['landmarks'] if v['id'] not in ids]+patch['upsert'][region];save(p,r)
-        print('Registry merge done. Move obsolete files into a recoverable source archive after integration.')
+        print('Registry merge done.')
 if __name__=='__main__':main()
