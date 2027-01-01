@@ -7,6 +7,7 @@ import numpy as np
 
 from build_hangzhou_shixin import DISTRICT, read, geometry_stats, definitions
 from build_region import LocalENU
+from hangzhou_shixin.profiles import mapped, unit
 from hangzhou_reviewed_towers import reviewed_towers
 from test_hangzhou_west import primitives, ray
 
@@ -58,6 +59,8 @@ class Shixin(unittest.TestCase):
         for slug, ids in [
             ('hz-mega-xiaoshan-184-581811454', [920617152, 920617153]),
             ('hz-mega-xiaoshan-027-1444652623', [1444652622]),
+            ('hz-tall-xiaoshan-085-581869894', [604681800]),
+            ('hz-tall-xiaoshan-166-604681806', [604681804,605314795]),
         ]:
             lm = self.rows[slug]
             triangles = mesh(DISTRICT/lm['file'])
@@ -88,6 +91,43 @@ class Shixin(unittest.TestCase):
                 self.assertTrue(len(y), (low, oid))
                 self.assertAlmostEqual(y[-1]-lm['baseAltM'], lm['heightM'], delta=1.8,
                                        msg=f'{low} {oid}')
+
+    def test_pierced_slab_and_tapered_crown(self):
+        # Cast rays through the baked mesh in the surveyed basis. A dark
+        # rectangle on an otherwise solid tower must fail this check.
+        def local(oid):
+            lm = self.rows[self.owners[str(oid)][0]]
+            p = mapped(oid,lm['lon'],lm['lat'])
+            x,z = unit(p[1]-p[0])
+            return mesh(DISTRICT/lm['file']) @ np.array([[x,0,-z],[0,1,0],[z,0,x]])
+
+        slab = local(604681800)
+        for y in (51., 93., 131.):
+            self.assertFalse(len(ray(slab,.1,y,2)), y)
+            self.assertGreaterEqual(len(ray(slab,24.,y,2)), 2)
+        for y in (32., 70., 112.):
+            self.assertGreaterEqual(len(ray(slab,.1,y,2)), 2)
+        crown = local(1011581689)
+        for axis in (0,2):
+            upper = crown[:,:,axis][crown[:,:,1] > 220.]
+            mid = crown[:,:,axis][(crown[:,:,1]>99.) & (crown[:,:,1]<121.)]
+            self.assertLess(np.ptp(upper), np.ptp(mid)-7.)
+
+    def test_subordinate_heights_in_low_lod(self):
+        origin = read(DISTRICT/'manifest.json')['origin']
+        # The parent pivot can fall within the tower. Probe a point on the
+        # annex itself and check the highest visible layer at each position.
+        tests = [(581869894, [0,1,2,5], 21.4), (1020171732,[1,2,3,4],32.7),
+                 (604681800,None,150.), (604681804,None,156.), (605314795,None,92.)]
+        for path in (DISTRICT/'buildings/low.glb', DISTRICT.parent/'metro/districts/xiaoshan-low.glb'):
+            low = mesh(path)
+            for oid,idx,h in tests:
+                lm = self.rows[self.owners[str(oid)][0]]
+                p = mapped(oid,origin['lon'],origin['lat'])
+                x,z = (p[idx] if idx else p).mean(0)
+                tops = ray(low,x,z,1)
+                self.assertTrue(len(tops),(oid,path))
+                self.assertAlmostEqual(tops[-1]-lm['baseAltM'],h,delta=2.,msg=f'{oid}: {path}')
 
     def test_skylines_clear_of_speculative_roof_boxes(self):
         for s in self.spec:

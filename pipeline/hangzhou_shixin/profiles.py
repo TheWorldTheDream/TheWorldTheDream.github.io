@@ -97,3 +97,13 @@ def finish(a, key, tint):
 
 def model():
     return Assembly()
+
+
+def place(a, along, centre):
+    """Place a facade study on its surveyed long axis, preserving handedness."""
+    x, z = unit(np.asarray(along))
+    frame = np.array([[x, 0, z], [0, 1, 0], [-z, 0, x]])
+    for skin in a.layers.values():
+        skin.positions = [(p @ frame + lift(centre, 0)).astype('f') for p in skin.positions]
+        skin.normals = [(n @ frame).astype('f') for n in skin.normals]
+    return a

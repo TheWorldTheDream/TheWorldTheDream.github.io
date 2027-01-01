@@ -1,0 +1,42 @@
+"""Shared specification for a single audited landmark or supporting wing."""
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+
+PHOTOS = json.loads(Path(__file__).with_name('photographs.json').read_text(encoding='utf-8'))
+
+
+@dataclass(frozen=True)
+class Entry:
+    oid: int
+    id: str
+    name: str
+    en: str
+    height: float
+    floors: object
+    rank: int | None
+    make: object
+    description: str
+    description_en: str
+    facts: list
+    assumptions: list
+    photos: dict
+    urls: list
+    night: str
+    focus: tuple
+    architect: str | None = None
+    structure: str | None = None
+    additional: dict = field(default_factory=dict)
+    parts: tuple = ()
+    independent: bool = True
+    category: str = 'skyscraper'
+    status: str = 'existing'
+    part_heights: dict = field(default_factory=dict)
+
+    @property
+    def keys(self):
+        return tuple(map(str, (self.oid, *self.parts)))
+
+
+def photo_list(data):
+    return [dict(PHOTOS[key], observation=observation) for key, observation in data.items()]

@@ -157,13 +157,22 @@ def stage_heights(folder, items):
     data = read(DISTRICT/path)
     overrides = data['overrides']
     for spec in items:
-        if not spec.photos:
+        if not spec.photos and spec.independent:
             continue
-        key = str(spec.oid)
-        profile = 'modern_curtain_tower' if spec.height >= 100 else 'commercial_mall'
-        record = overrides.setdefault(key, dict(osmId=key, archetype=profile))
-        record.update(name=spec.name, heightM=spec.height, heightSource=spec.urls[0],
-                      reviewedLandmark=spec.id)
+        # Nested outlines can describe a lower annex. The taller parent
+        # height must not reappear in the far view or during LOD changes.
+        for oid, height in {spec.oid: spec.height, **spec.part_heights}.items():
+            key = str(oid)
+            if key not in spec.keys:
+                raise ValueError(f'{key} does not belong to {spec.id}')
+            profile = 'modern_curtain_tower' if height >= 100 else 'commercial_mall'
+            record = overrides.setdefault(key, dict(osmId=key, archetype=profile))
+            record.update(name=spec.name, heightM=height, heightSource=spec.urls[0])
+            if spec.photos:
+                record['reviewedLandmark'] = spec.id
+            else:
+                record.pop('reviewedLandmark', None)
+                record['supportingPart'] = spec.id
     data['summary'].update(totalOverrides=len(overrides),
                            byArchetype=dict(Counter(s['archetype'] for s in overrides.values())))
     (folder/path).parent.mkdir(parents=True, exist_ok=True)

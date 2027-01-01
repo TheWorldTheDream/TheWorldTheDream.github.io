@@ -4,55 +4,18 @@ References are links to original sources, not bitmaps, traces or textures.
 The same panorama can verify different facades only with separate, specific
 observations. The dated photos are distinct from technical and design sources.
 """
-from dataclasses import dataclass, field
-import json
-from pathlib import Path
-
+from .evidence import Entry, photo_list
 from . import guili, regent, shanshui, skp
 from .profiles import mapped, SOURCES
 
-PHOTOS = json.loads(Path(__file__).with_name('photographs.json').read_text(encoding='utf-8'))
+from .minhe import minhe_entries
+
 REGENT = 'https://hznews.hangzhou.com.cn/chengshi/content/2023-02/21/content_8475262_0.htm'
 TIMES = 'https://www.sohu.com/a/1039948151_121484367'
 GUILI = 'https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html'
 SKP = 'https://www.sohu.com/a/791049630_99964967'
 SITE = 'https://www.sina.cn/news/detail/5288609915079385.html'
 PROGRESS = 'https://www.guandian.hk/article/20261206/10090647.html'
-
-
-@dataclass(frozen=True)
-class Entry:
-    oid: int
-    id: str
-    name: str
-    en: str
-    height: float
-    floors: object
-    rank: int | None
-    make: object
-    description: str
-    description_en: str
-    facts: list
-    assumptions: list
-    photos: dict
-    urls: list
-    night: str
-    focus: tuple
-    architect: str | None = None
-    structure: str | None = None
-    additional: dict = field(default_factory=dict)
-    parts: tuple = ()
-    independent: bool = True
-    category: str = 'skyscraper'
-    status: str = 'existing'
-
-    @property
-    def keys(self):
-        return tuple(map(str, (self.oid, *self.parts)))
-
-
-def photo_list(data):
-    return [dict(PHOTOS[key], observation=observation) for key, observation in data.items()]
 
 
 def times(wing):
@@ -194,5 +157,6 @@ def definitions():
               {'skp-test': '场地一角外保温板覆盖大部分设备用房外墙，带状深色分缝明显。',
                'skp-service': '路口图中最外侧商场转角高度超过蓝色围护段，幕墙尚未完成。'},
               [PROGRESS, SKP, SITE], '施工状态，不添加商业灯带。', (208, 26, 337),
-              independent=False, category='commercial', status='under-construction')
+              independent=False, category='commercial', status='under-construction'),
+        *minhe_entries(),
     ]

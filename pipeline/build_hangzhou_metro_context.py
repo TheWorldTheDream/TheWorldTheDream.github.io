@@ -354,7 +354,7 @@ def refresh_tile_context(city, grids, buildings, owners, styles):
     # Reviewed heights must also reach the full tile drawn before its high
     # district loads. Rebuild only tiles touched by those registrations.
     measured = {key for key, style in read(styles)['overrides'].items()
-                if style.get('reviewedLandmark') and style.get('heightSource')}
+                if (style.get('reviewedLandmark') or style.get('supportingPart')) and style.get('heightSource')}
     for part in partition(city['bounds'], buildings, owners, [], [], cols=COLS, rows=ROWS):
         tile = existing[part['id']]
         stats = tile['stats']
