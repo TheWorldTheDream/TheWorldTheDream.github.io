@@ -77,6 +77,10 @@ h3,.panel label {display:block;color:var(--muted);font-size:13px;font-weight:550
 .panel select {cursor:pointer}
 .panel label select {margin-top:7px;color:var(--ink)}
 #city-panel label {margin-top:14px;margin-bottom:0}
+#airfield-views {display:grid;gap:6px}
+#airfield-views button {background:#203139;justify-content:flex-start}
+#airfield-views button:hover {background:#345446}
+#airfield-views svg {color:var(--accent)}
 #plugin-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #plugin-list button {padding-inline:4px;font-size:13px}
 #plugin-list button:not([aria-pressed=true]),.examples button {background:#203139}
@@ -151,7 +155,6 @@ h3,.panel label {display:block;color:var(--muted);font-size:13px;font-weight:550
 #airfield-summary>span>span:last-child {color:var(--muted);font-size:11px}
 #airfield-summary button {flex:none}
 #airfield-summary button span {display:none}
-.airfield-chip {color:var(--accent);white-space:nowrap;flex:none;font-size:13px}
 .landmark-chip {min-height:40px;font-size:13px;font-weight:500;gap:8px;flex:none}
 .landmark-chip[aria-current=true] {color:var(--accent)}
 .landmark-chip:last-child {margin-right:22px}

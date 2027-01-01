@@ -11,7 +11,7 @@ const all = selector => document.querySelectorAll(selector);
 const params = new URLSearchParams(location.search);
 const words = {
   zh: {
-    sortLandmarks:'地标排序',hideLandmarks:'收起地标',showLandmarks:'展开地标',
+    sortLandmarks:'地标排序',hideLandmarks:'收起地标',showLandmarks:'展开地标',cityViews:'城市视角',
     category:'插件分类', simulation:'模拟', game:'游戏', environment:'环境', snow:'下雪', rain:'下雨',
     reelIn:'收绳',reelOut:'放绳',boost:'加速',slow:'减速',
     hold:'按住挂索', connected:'松手飞出', pause:'暂停', resume:'继续', retry:'重来', left:'向左', right:'向右',
@@ -49,7 +49,7 @@ const words = {
     exitFullscreen:'退出全屏', importHint:'已添加', speed:'速度', loadingDetail:'正在补充当前视野的细节。',
   },
   en: {
-    sortLandmarks:'Sort landmarks',hideLandmarks:'Collapse landmarks',showLandmarks:'Show landmarks',
+    sortLandmarks:'Sort landmarks',hideLandmarks:'Collapse landmarks',showLandmarks:'Show landmarks',cityViews:'City views',
     category:'Plugin category', simulation:'Simulation', game:'Games', environment:'Weather', snow:'Snow', rain:'Rain',
     reelIn:'Reel in',reelOut:'Let out',boost:'Boost',slow:'Slow',
     hold:'Hold to hook', connected:'Release to glide', pause:'Pause', resume:'Resume', retry:'Retry', left:'Left', right:'Right',
@@ -269,6 +269,7 @@ function cityOptions(reset) {
     reset ? '' : city.value || currentCity.id);
   $('current-city').textContent = cityName(currentCity);
   $('city-trigger').setAttribute('aria-label',t('cityPicker') + ' · ' + cityName(currentCity));
+  updateCityViews();
 }
 $('continent-select').onchange = () => cityOptions('continent');
 $('country-select').onchange = () => cityOptions('country');
@@ -531,8 +532,13 @@ landmarkToggle.onclick = () => {
     recommendations(true);
   }
 };
-// Airport views are independent of the landmark ledger and never force high LOD.
-const airfieldsIn = region => (region?.subRegions || (region ? [region] : [])).filter(r => r.airfieldViewId);
+// A panorama is a city-wide camera preset, not a ranked landmark. Keep it
+// available even when the landmark strip is collapsed or the index is empty.
+function updateCityViews() {
+  const airports = (region?.subRegions ?? [region]).filter(r => r?.airfieldViewId);
+  $('city-views').hidden = !airports.length || $('region-select').value !== currentCity?.id;
+  $('airfield-views').replaceChildren(...airports.map(runwayButton));
+}
 let selectedAirfield = null;
 function closeAirfieldSummary() {
   selectedAirfield = null;
@@ -592,11 +598,10 @@ function runwayButton(airport) {
   const label = labels[airport.airfieldViewId];
   const name = lang==='zh' ? (label?.[0] || '机场')+'跑道全景' : (label?.[1] || 'Airport')+' runways';
   const chip = button(name, () => {
+    closePanel(true);
     openAirfield(airport);
-    if (document.activeElement === chip) $('landmark-sort').focus({preventScroll:true});
-  });
+  }, 'plane');
   chip.dataset.airfield = airport.airfieldViewId;
-  chip.className = 'airfield-chip';
   return chip;
 }
 
@@ -605,12 +610,11 @@ function recommendations(force = false) {
   if (streetPanel.current && matchMedia('(max-width:875px)').matches) return;
   const bar = $('landmark-bar'), sort = $('landmark-sort').value;
   const list = region?.landmarks;
-  const airports = airfieldsIn(region);
   if (!list?.length) {
     if (force || !bar.childElementCount) {
       const message = document.createElement('span');
       message.textContent = t(indexReady ? 'landmarkNone' : 'index');
-      bar.replaceChildren(...airports.map(runwayButton),message);
+      bar.replaceChildren(message);
     }
     return;
   }
@@ -626,10 +630,10 @@ function recommendations(force = false) {
   const visible = index.select(position,sort,lang).map(lm=>({
     lm, text:sort==='height' ? Math.round(lm.heightM || 0)+' m' : distance(distanceMeters(lm,position)),
   }));
-  const key = airports.map(a=>a.id).join('|')+';'+visible.map(({lm,text})=>lm.regionId+'/'+lm.id+'/'+text).join('|');
+  const key = visible.map(({lm,text})=>lm.regionId+'/'+lm.id+'/'+text).join('|');
   if (!force && signature===key) return;
   signature = key;
-  bar.replaceChildren(...airports.map(runwayButton),...visible.map(({lm,text})=>{
+  bar.replaceChildren(...visible.map(({lm,text})=>{
     const b = button(lang==='zh' ? lm.name : lm.nameEn || lm.name, ()=>{
       if (!demo) return;
       pendingId = null;
@@ -797,7 +801,8 @@ const load = async () => {
           showMessage(t('unknownLandmark'));
           pendingId = null;
         }
-        if (indexReady || !index || sr?.airfieldViewId) recommendations(true);
+        if (sr?.airfieldViewId || indexReady) updateCityViews();
+        if (indexReady || !index) recommendations(true);
       },
       onGame:gameHud,
       onStreetChange:streetPanel.update,
