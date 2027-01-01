@@ -386,5 +386,37 @@
     "viewHeightEvidence": "自入口水景前沿步道看两翼底部，近处水池台阶可见。未记录离地高度。",
     "sha256": "29fb881c0743447fd7f29d87f425b9ff95caa8bffb7e678a6ad4b170aac8a580",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "zhaolong-close": {
+    "descriptionUrl": "https://cj.sina.com.cn/articles/view/2334162530/8b207e6201901ww1a",
+    "dateEvidence": "10 月 19 日事发，10 月 23 日刊发。取现场采访中从楼下指认两栋楼和楼号的连续相机画面，有当事人与记者在物业的同期影像。未标出准确拍摄日。",
+    "captureDate": "2026-10",
+    "author": "浙江电视台《1818黄金眼》现场采访，新浪转载",
+    "captureInterval": [
+      "2026-10-19",
+      "2026-10-23"
+    ],
+    "imageId": "1818黄金眼 · 图12 · 95da630478f1f5d5e3.png",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从基座外侧仰看两座塔楼，画面右下可见弧形转角。具体机位高度未知。",
+    "sha256": "6dd3a206dcfcef475be74ebcab08bb5ad177ed5e2ec05dda6bf59d1b0b3976ad",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "zhaolong-twins": {
+    "descriptionUrl": "https://cj.sina.com.cn/articles/view/2334162530/8b207e6201901ww1a",
+    "dateEvidence": "10 月 19 日事发，10 月 23 日刊发。取现场采访中从楼下指认两栋楼和楼号的连续相机画面，有当事人与记者在物业的同期影像。未标出准确拍摄日。",
+    "captureDate": "2026-10",
+    "author": "浙江电视台《1818黄金眼》现场采访，新浪转载",
+    "captureInterval": [
+      "2026-10-19",
+      "2026-10-23"
+    ],
+    "imageId": "1818黄金眼 · 图10 · 设备层与商业檐口",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "路边仰看设备层和竖肋，画面下部可见树冠及商业檐口，机位高度未公布。",
+    "sha256": "6da0379737490632add3cd23c4ba9443a629cf95eabf374b256fecb771ee874a",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

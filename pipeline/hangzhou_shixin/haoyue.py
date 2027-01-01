@@ -1,6 +1,6 @@
 """Independent assessments of the buildings on both sides of Haoyue Road."""
 from .evidence import Entry
-from . import huahong, nuode
+from . import huahong, nuode, wanhe
 
 NORD = 'https://www.nd-cf.cn/index.html'
 ZHINK = 'https://www.zhink.cc/index/industry_brand/project/cat_id/18.html'
@@ -41,9 +41,37 @@ def metropolitan(east):
         structure='保留原有双塔结构主框架和设备挑台，外包弧形玻璃与金属幕墙，商业裙房局部调整。')
 
 
+def wanhe_office(number):
+    east = number==7
+    return Entry(
+        581869885 if east else 581869886,
+        'hz-xs-refined-232-581869885' if east else 'hz-tall-xiaoshan-340-581869886',
+        f'万和国际 {number} 幢', f'Wanhe International Office {number}',
+        wanhe.H, 28, 124 if east else 123, lambda q: wanhe.build(q,number),
+        ('东面偏北的办公楼。窄面窗洞每两层一组，宽面有通长石柱，顶端深色格栅退入浅石色竖框。' if east else
+         '皓月路 188 号的办公楼。西侧主楼向路口接出低层沿街商业，两座办公楼之间有一列退进的深色横窗。'),
+        'Buff stone piers, double-height end bays, recessed crown grilles and staggered office blocks.',
+        ['楼宇资料载办公部分地上 28 层，标准层层高 3.8 米。框架结构，住宅与办公分开。',
+         '短面为六列深窗，横向浅石材每两层一道。长面密排竖向通长窗，角部留有实墙。两楼顶部均收成内凹通风屏。',
+         ('高处对角看两幢屋顶很接近，东塔原 29.1 米的低层估计与远景不符。' if east else
+          '楼宇近照可见 188 号门牌和 6 幢标识。沿街商业顶上可见四个独立楼名字和一排低矮绿化。')],
+        ['两楼取相同 106.8 米的近似高度。按 28 层与标准层高交叉估算，对照稻田相机中相邻已知高度楼宇的视高，估算约 105 米、有数米误差。未取得竣工标高。',
+         '两座矩形塔按各自 OSM 轮廓定位，楼号参考西塔门牌与园区楼栋关系。塔间退进处和低层商业的进深、后立面和开窗位置为近似，附属体只随 6 幢建一次。',
+         '近期稻田实拍仅能确认上段立面与屋顶轮廓。近景分格和低区参照楼宇页面中未标日期的外观照，不计入近期摄影证据。'],
+        {'farm-west':('由东向西，近处白色横框楼后方可辨一排亮字、赭色浅墙和顶端深窗，靠近另一座同高的竖框塔。' if east else
+                      '由东向西，画面中段偏左的亮字后侧、近处横条楼右边可见另一座直边屋顶，顶部竖向分格和浅色实墙转角清晰。')},
+        ['https://www.wh-gj.cn/','https://www.wanhe-guoji.cn/index.html',
+         'https://www.sohu.com/a/1039914775_121484367'],
+        '近景未取得夜间布灯图，采用入口与部分窗格模拟照明。商业楼名按路口近照设置。',
+        (19,16,152) if east else (-6,18,145),
+        structure='楼宇资料载框架结构。外墙为浅暖色石材分格和深窗，石种与连接构造未核验。',
+        additional={'paddy':'正凯圆顶前方有两段偏暖色的竖框和深色顶格，楼身较低，近处建筑遮住了基座。'})
+
+
 def haoyue_entries():
     return [
         metropolitan(True), metropolitan(False),
+        wanhe_office(6), wanhe_office(7),
         Entry(
             581869889, 'nuode-wealth-center', '诺德财富中心 A 座',
             'Nuode Wealth Center A', 155., 37, 120, nuode.tower,

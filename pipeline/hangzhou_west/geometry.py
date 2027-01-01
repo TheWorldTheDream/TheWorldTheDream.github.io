@@ -210,6 +210,7 @@ PALETTE = {
     'rose': (SILVER, (.92, .76, .81), .33, .91, .44),
     'sand': ('mat_metal_champagne_bronze', (.84, .75, .57), .36, .9, 0),
     'foliage': ('mat_foliage_canopy_lush', (.86, .94, .74), .02, 1., 0),
+    'travertine': ('mat_stone_travertine_warm', (.94, .90, .84), .04, 1., 0),
 }
 
 

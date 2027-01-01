@@ -63,6 +63,7 @@ class Shixin(unittest.TestCase):
             ('hz-tall-xiaoshan-166-604681806', [604681804,605314795]),
             ('hz-xs-refined-016-605026704', [581869908,581869909]),
             ('dongfang-zhizun-base', [581869906,581869907]),
+            ('zhaolonghui-d-park', [920617150,920617151]),
         ]:
             lm = self.rows[slug]
             triangles = mesh(DISTRICT/lm['file'])
@@ -76,7 +77,8 @@ class Shixin(unittest.TestCase):
         # includes paired towers formerly covered by a single roof box.
         ids = [1089987749, 1089987750, 1444652619, 1444652620, 1444652621, 1444652622,
                581869906, 581869907, 581869908, 581869909, 581869903, 581869904,
-               581869887, 581869888, 581869889, 581869890, 1020171745]
+               581869887, 581869888, 581869889, 581869890, 1020171745,
+               581869885, 581869886, 920617150, 920617151, 1085498447]
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
         tile = next(t for t in metro['contextTiles'] if t['id'] == 'r2c4')
@@ -114,6 +116,38 @@ class Shixin(unittest.TestCase):
         tower = self.rows[expected[0]]
         core = sample(tower, tower, mesh(DISTRICT/tower['file']))
         self.assertLess(max(core),tower['heightM']-5)
+
+    def test_crown_and_vent_clearances(self):
+        for oid in (581869885,581869886,920617150,920617151):
+            lm = self.rows[self.owners[str(oid)][0]]
+            shape = mesh(DISTRICT/lm['file'])
+            # No box or duplicated low roof in the centre of a screened well.
+            self.assertAlmostEqual(max(sample(lm,lm,shape)),lm['heightM']-7.5,delta=.3)
+            self.assertGreater(shape[...,1].max(),lm['heightM']-.15)
+        west,east = (self.rows[self.owners[str(k)][0]] for k in (581869886,581869885))
+        self.assertEqual(west['floors'],28)
+        self.assertEqual(east['floors'],28)
+        self.assertFalse(len(sample(east,west,mesh(DISTRICT/west['file']))))
+        self.assertFalse(len(sample(west,east,mesh(DISTRICT/east['file']))))
+
+    def test_corridor_snapshot(self):
+        report = read(DISTRICT.parent/'shixin-corridor.json')
+        self.assertEqual(set(report['segments']),{'市心北路','市心中路','市心桥','市心南路'})
+        self.assertTrue(all(road['segments'] for road in report['segments'].values()))
+        rows = report['footprints']
+        self.assertEqual(len({(r['sourceId'],r['part']) for r in rows}), len(rows))
+        self.assertEqual(sum(r['candidate'] for r in rows),report['summary']['candidates'])
+        seen = set()
+        for row in rows:
+            self.assertLessEqual(row['distanceM'],report['radiusM'])
+            slug = row['landmarkId']
+            if row['status']=='current' and row['candidate']:
+                self.assertTrue(self.rows[slug].get('countsTowardBuildingCoverage',True))
+                self.assertEqual(self.rows[slug]['heightM'],row['modelHeightM'])
+                seen.add(slug)
+        self.assertEqual(len(seen),report['summary']['currentModels'])
+        self.assertIn('hz-xs-refined-232-581869885',seen)
+        self.assertNotIn('zhaolonghui-d-park',seen)
 
     def test_huahong_shared_podium_does_not_fill_either_shaft(self):
         rows = [self.rows[self.owners[k][0]] for k in ('581869887','581869888')]

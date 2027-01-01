@@ -10,6 +10,7 @@ from .profiles import mapped, SOURCES
 
 from .haoyue import haoyue_entries
 from .minhe import minhe_entries
+from .pinglan import pinglan_entries
 from .yuelang import yuelang_entries
 
 REGENT = 'https://hznews.hangzhou.com.cn/chengshi/content/2023-02/21/content_8475262_0.htm'
@@ -163,4 +164,5 @@ def definitions():
         *minhe_entries(),
         *yuelang_entries(),
         *haoyue_entries(),
+        *pinglan_entries(),
     ]
