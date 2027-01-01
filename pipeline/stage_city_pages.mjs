@@ -69,7 +69,7 @@ export function planCityPages(cityRoot, sourceCommit) {
     for (const kind of ['terrain', 'buildings']) {
       for (const ref of Object.values(layers[kind] || {})) include(base, ref);
     }
-    for (const kind of ['water', 'roads', 'ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork']) include(base, layers[kind]);
+    for (const kind of ['water', 'roads', 'ambientPaths', 'roadNetwork', 'airfield', 'airfieldNetwork', 'siteSurface']) include(base, layers[kind]);
   }
 
   function landmarks(base, registryPath) {
@@ -108,6 +108,23 @@ export function planCityPages(cityRoot, sourceCommit) {
       // Standalone district terrain and ordinary roads are supplied by the metro tiles.
       // Explicit transport overlays (e.g. an airport) retain their owned layers.
       include(base, 'manifest.json', jsonText({ ...manifest, layers }));
+    }
+    for (const overlay of metro.landmarkOverlays || []) {
+      const base = districtDirectory(overlay.id);
+      surfaceLayers(base, { buildings: overlay.layers.buildings, siteSurface: overlay.layers.siteSurface });
+      landmarks(base, overlay.layers.landmarks);
+      include(base, 'overlay.json');
+      if (overlay.layers.buildingProvenance) {
+        include(base, overlay.layers.buildingProvenance);
+        const provenance = readJson(path.join(base, overlay.layers.buildingProvenance));
+        for (const entry of provenance.landmarks || []) include(base, entry.recordFile);
+      }
+      if (overlay.layers.siteSurfaceProvenance) include(base, overlay.layers.siteSurfaceProvenance);
+      if (overlay.refinement?.tallBuildingInventory) include(base, overlay.refinement.tallBuildingInventory);
+      for (const site of overlay.siteSurfaces || []) {
+        if (site.sourceModelFile) include(base, site.sourceModelFile);
+        if (site.sourceDossier) include(base, site.sourceDossier);
+      }
     }
   } else {
     const districts = districtManifests;
