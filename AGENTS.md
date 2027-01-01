@@ -20,6 +20,7 @@ Always read the matching `SKILL.md` before executing a task:
 - **Export for Unreal Engine 5, Unity & OGC 3D Tiles 1.1**: `.agent/skills/export-unreal-unity/SKILL.md`
 - **Validate assets, sync `/building` provenance & submit a clean PR**: `.agent/skills/validate-and-submit-pr/SKILL.md`
 - **Build a Three.js game/map/VR app on TheWorld**: `.agent/skills/build-threejs-experience/SKILL.md`
+- **Build a Viewer controller, overlay or shared model library**: `.agent/skills/build-viewer-plugin/SKILL.md`
 
 ## Non-Negotiable Engineering Rules
 1. **Zero LLM Tokens for Bulk Massing**: Never hand-code hundreds of background buildings in prompts. Always use `pipeline/build_region.py` (deterministic Python/NumPy) for terrain, water, roads, `low.glb`, and `mid.glb`.

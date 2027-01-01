@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "theworld.plugin/v1",
+  "id": "sky-tour",
+  "name": "云端飞行 · Sky Tour",
+  "kind": "controller",
+  "category": "simulation",
+  "cameraControls": "follow",
+  "wasm": "./flight.wasm",
+  "assets": { "plane": "./trainer.glb" },
+  "models": ["plane"]
+}

@@ -18,5 +18,8 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Test viewer, streaming and plugin contracts
+        run: npm run test:viewer
+
       - name: Run TheWorld Region QA Gate
         run: node pipeline/validate_region.mjs

@@ -36,9 +36,10 @@
 
 ```text
 theworld/
-├── index.html                        # GitHub Pages 首页（项目介绍 + 实时 Three.js 杭州 3D 体验台 + 贡献入口）
+├── index.html                        # GitHub Pages 首页（交互地球、城市、Agent Skills 与插件指南）
 ├── viewer.html                       # 全屏 3D 地图/游戏沙盒（支持 ?region=...&lod=...&mode=...）
 ├── catalog.json                      # 全球区块总目录（支持内联目录、Git Submodule 与外部联邦 baseUrl）
+├── plugins/                          # 本地控制器、WASM 示例和可复用的模型清单
 ├── sdk/
 │   └── theworld-three.mjs            # 零依赖 Three.js 区块按需加载 SDK
 ├── schemas/                          # JSON Schema 规范（catalog / region-manifest / landmark-registry）
@@ -109,3 +110,12 @@ flowchart TD
 | **无人机穿越（FPV Drone）** | `terrain:mid` + `buildings:mid` + `landmarks:high` + `roads` | 真实建筑净空/楼间距、跨江大桥桥洞与塔架穿行空间、真实楼高遮挡 |
 | **虚拟现实（WebXR / VR）** | `terrain:mid` + `buildings:mid` + `landmarks:high`（按视距裁剪） | 1:1 真实米制单位（1 Three.js unit = 1 meter）、稳定 72/90 FPS 预算控制 |
 | **水上漂流 / 航运模拟** | `terrain:mid` + `water` + 沿岸 `buildings:mid` + 桥梁 `landmarks:high` | `water.glb` 独立水域表面（钱塘江、湘湖、内河运河）与沿岸地形高程衔接 |
+
+## 5. Viewer 的运行与扩展
+
+- **入口**。首页和独立 Viewer 共享 `assets/city-catalog.js`。界面、URL 与跳转按城市组织。旧的区级链接会定位到所属城市，地标 ID 继续有效。行政区仍用于静态文件存储和加载调度。
+- **渲染与加载**。`assets/world-demo.js` 持有相机、渲染循环、光照和输入。`sdk/theworld-stream.mjs` 先提交出生点附近的低精度地形、水面和建筑，再读城市清单、道路、街区和地标。地图镜头目标变化时优先装配新视点。切换精度取消不再需要的地标请求。右下角区分可操作、当前视野已就绪和部分资源不可用。
+- **精模范围**。有建筑占位轮廓的密集城区按距离、高度与选中目标排序，每个详细区域默认选取最多 96 个模型。普通建筑保持街区级精度，远处地标保留基础轮廓。临时轮廓由街区网格中缺少的有向墙边识别，再按登记坐标关联，复杂建筑群的过渡形态可能有偏差。没有占位轮廓的区域在详细视野中加载完整清单。城市瓦片与对应覆盖层一起切换，避免同时绘制两套建筑。
+- **计算**。Rust 空间模块执行附近地标筛选、网格合并时的顶点与法线变换，以及楼体墙边匹配。模块加载不阻塞基础场景，不可用时走 JavaScript。增强光影按需导入。离线城市数据生产仍由原有流水线负责。
+- **插件**。`plugins/builtin/catalog.js` 注册随站点发布的本地模式。外站使用单独的 WASM Worker，由宿主验证清单、加载模型并应用有限的相机与姿态命令。一个控制器和多个叠加层可以组合，同一模型可通过 URL 在不同插件间复用。详见[插件开发规范](./VIEWER_PLUGINS.md)。
+- **远景模型**。主站发布阶段可用 ThreeRT 的离线构建器生成独立的远景 GLB。靠近或点击时换回城市原件。详见[渐进加载、构建步骤与性能测量](./VIEWER_STREAMING.md)。

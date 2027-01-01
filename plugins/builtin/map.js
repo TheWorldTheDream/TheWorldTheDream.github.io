@@ -1,0 +1,59 @@
+export function create({ camera, orbit, overview, reducedMotion }) {
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  let dragging = false;
+  function flyTo({ target, distance, yaw, pitch }) {
+    orbit.goalTarget = target;
+    orbit.goalDist = distance;
+    const delta = yaw - orbit.yaw;
+    orbit.goalYaw = orbit.yaw + Math.atan2(Math.sin(delta), Math.cos(delta));
+    orbit.goalPitch = pitch;
+  }
+  return {
+    focus: orbit.target,
+    get destination() { return orbit.goalTarget; },
+    get shadowSpan() { return orbit.distance * 0.82; },
+    fov: 46,
+    flyTo,
+    activate(goal) { if (goal) flyTo(goal); },
+    reset() { flyTo(overview); },
+    pointer(active) {
+      dragging = active;
+      if (active) orbit.goalTarget = null;
+    },
+    drag(dx, dy, pan) {
+      if (pan) {
+        const scale = orbit.distance * 0.0014;
+        const cos = Math.cos(orbit.yaw), sin = Math.sin(orbit.yaw);
+        orbit.target.x += scale * (-cos * dx - sin * dy);
+        orbit.target.z += scale * (sin * dx - cos * dy);
+      } else {
+        orbit.yaw -= dx * 0.0055;
+        orbit.pitch = clamp(orbit.pitch + dy * 0.0045, 0.07, 1.46);
+      }
+    },
+    wheel(delta) {
+      orbit.goalTarget = null;
+      orbit.distance = clamp(orbit.distance * (delta > 0 ? 1.12 : 0.89), 85, 13500);
+    },
+    step(dt) {
+      if (orbit.goalTarget) {
+        const t = reducedMotion() ? 1 : Math.min(1, dt * 4.5);
+        orbit.target.lerp(orbit.goalTarget, t);
+        orbit.distance += (orbit.goalDist - orbit.distance) * t;
+        orbit.yaw += (orbit.goalYaw - orbit.yaw) * t;
+        orbit.pitch += (orbit.goalPitch - orbit.pitch) * t;
+        if (orbit.target.distanceTo(orbit.goalTarget) < 1.8 && Math.abs(orbit.distance - orbit.goalDist) < 1 &&
+            Math.abs(orbit.yaw - orbit.goalYaw) < 0.002 && Math.abs(orbit.pitch - orbit.goalPitch) < 0.002) {
+          orbit.goalTarget = null;
+        }
+      } else if (!dragging && !reducedMotion()) orbit.yaw += dt * 0.018;
+      const cp = Math.cos(orbit.pitch);
+      camera.position.set(
+        orbit.target.x + orbit.distance * cp * Math.sin(orbit.yaw),
+        orbit.target.y + orbit.distance * Math.sin(orbit.pitch),
+        orbit.target.z + orbit.distance * cp * Math.cos(orbit.yaw),
+      );
+      camera.lookAt(orbit.target);
+    },
+  };
+}

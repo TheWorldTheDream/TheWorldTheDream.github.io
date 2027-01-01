@@ -1,5 +1,7 @@
 // Display-only treatment for generated Chinese district and city buildings.
 // No source geometry, landmark identity, dimensions or survey status is changed.
+import { createInfillMask } from './theworld-infill.mjs';
+import { matchWallEdges } from './theworld-spatial.mjs';
 const legacyDistrict = /^asia\/china\/[^/]+\/(hangzhou|shenzhen|guangzhou|zhuhai|suzhou|xian|hong-kong|macau)\/[^/]+$/;
 const urbanDistrict = /^asia\/china\/(?:shanghai\/shanghai|chongqing\/chongqing)\/[^/]+$/;
 const wallSheet = /^mat_(?:glass_curtain_|facade_(?:residential_|office_|retail_))/;
@@ -76,35 +78,15 @@ function splitPearl(g) {
   return { original: ids.slice(start, end), rest };
 }
 
-// A directed base edge includes altitude: two stacked structures can have
-// the same plan. Compare compiler coordinates exactly; never use a radius.
-function edge(p, a, b) {
-  return p.getY(a) + ':' + p.getX(a) + ':' + p.getZ(a) + ':' + p.getX(b) + ':' + p.getZ(b);
-}
-
-function wallEdges(scene) {
-  const seen = new Set();
-  scene.traverse(({ geometry: g }) => {
-    if (!g?.index) return;
-    const { position: p, normal: n } = g.attributes;
-    const ids = g.index.array;
-    for (let i = 0; i < ids.length; i += 3) {
-      const a = ids[i], b = ids[i + 1];
-      if (Math.abs(n.getY(a)) < 0.001 && p.getY(a) === p.getY(b)) seen.add(edge(p, a, b));
-    }
-  });
-  return seen;
-}
-
-function partition(low, seen) {
+function partition(low, seen, pieces) {
   const { geometry: g, ids, families } = low;
   const { position: p, normal: n } = g.attributes;
   const sets = presets.map(() => []);
   let start = 0, matched = false, count = 0, shelter = false, shelterMatched = false;
   for (let i = 0; i < ids.length; i += 3) {
-    const a = ids[i], b = ids[i + 1];
+    const a = ids[i];
     if (Math.abs(n.getY(a)) < 0.001) {
-      if (!matched && seen && p.getY(a) === p.getY(b)) matched = seen.has(edge(p, a, b));
+      if (seen?.[i / 3]) matched = true;
       continue;
     }
     if (i + 3 < ids.length && Math.abs(n.getY(ids[i + 3])) >= 0.001) continue;
@@ -123,7 +105,13 @@ function partition(low, seen) {
     }
     if (!matched) {
       if (!post) count++;
+      if (pieces && !post) pieces.push({start, from: sets.map(set => set.length)});
       for (let j = start; j <= i; j += 3) sets[families[j / 3]].push(ids[j], ids[j + 1], ids[j + 2]);
+      if (pieces?.length) {
+        const piece = pieces[pieces.length - 1];
+        piece.end = i + 3;
+        piece.to = sets.map(set => set.length);
+      }
     }
     start = i + 3;
     matched = false;
@@ -150,7 +138,7 @@ export function createBuildingDetail(client, manifest, root, options) {
   const T = client.THREE;
   const stats = options.districtLayers?.stats || manifest.stats;
   const cutouts = stats?.landmarkCutouts || 0;
-  let low = null, infill = null;
+  let low = null, infill = null, mask = null;
   const relief = createRelief(T, root, options);
   const rooms = legacy ? createRoomLights(T, root, options, stats?.landmarksCount) : null;
 
@@ -225,7 +213,8 @@ export function createBuildingDetail(client, manifest, root, options) {
 
   function fillMid(scene, reference = scene) {
     if (!low || !scene || infill || !cutouts) return;
-    const { sets, complete, count } = partition(low, wallEdges(reference));
+    const pieces = options.progressive && legacy ? [] : null;
+    const { sets, complete, count } = partition(low, matchWallEdges(client.spatial, low, reference), pieces);
     // Identical source footprints occasionally collapse to the same edge.
     // Never restore more footprints than the district manifest removed.
     if (!complete || !count || count > cutouts) return;
@@ -233,11 +222,14 @@ export function createBuildingDetail(client, manifest, root, options) {
     infill.name = 'mid-landmark-silhouettes';
     infill.userData.footprints = count;
     infill.visible = false;
+    const buffers = [];
     for (let family = 0; family < sets.length; family++) {
       if (!sets[family].length) continue;
       const mat = low.meshes[family].material;
-      infill.add(subset(T, low.source, sets[family], mat));
+      buffers[family] = subset(T, low.source, sets[family], mat);
+      infill.add(buffers[family]);
     }
+    if (pieces?.length) mask = createInfillMask(infill, pieces, low, buffers);
     scene.add(infill);
   }
 
@@ -279,7 +271,7 @@ export function createBuildingDetail(client, manifest, root, options) {
         g.setIndex(walls);
         mesh.add(cap);
       }
-      if (wallSheet.test(name) && !/cylindrical|arena|stadium|heritage/.test(lm.generator)) relief.collect(mesh, true);
+      if (wallSheet.test(name) && !/cylindrical|arena|stadium|heritage/.test(lm.generator)) relief.collect(mesh, lm.id);
     }
     return true;
   }
@@ -294,9 +286,18 @@ export function createBuildingDetail(client, manifest, root, options) {
       });
     },
     light(lod, factor) { rooms?.light(lod, factor); },
-    show(lod) { if (infill) infill.visible = lod === 'mid'; },
+    planSilhouettes(landmarks, enu) {
+      mask?.match(landmarks, enu);
+      return !!mask;
+    },
+    show(lod, completed) {
+      if (mask && lod === 'mid') mask.show(false);
+      else if (mask && lod === 'high' && completed) mask.show(true, completed);
+      else if (infill) infill.visible = lod === 'mid';
+    },
     bind: relief.bind, update: relief.update,
-    reset() { low = infill = null; relief.reset(); rooms?.reset(); },
+    forget(ids) { relief.forget(ids); rooms?.forget(ids); },
+    reset() { low = infill = mask = null; relief.reset(); rooms?.reset(); },
   };
 }
 
@@ -416,6 +417,15 @@ function createRelief(T, root, options) {
   }
   return {
     collect, update, bind(main) { camera = main; },
+    forget(ids) {
+      for (const [key, faces] of cells) {
+        if (!faces.some(face => ids.has(face.landmark))) continue;
+        const keep = faces.filter(face => !ids.has(face.landmark));
+        if (keep.length) cells.set(key, keep);
+        else cells.delete(key);
+        changed = true;
+      }
+    },
     reset() {
       cells.clear();
       lastLod = null;
@@ -437,6 +447,7 @@ function createRelief(T, root, options) {
 function createRoomLights(T, root, options, buildings = 1) {
   const limit = options.worldAnchor ? 8500 : 22000;
   const perBuilding = Math.max(1, Math.floor(limit / Math.max(1, buildings)));
+  const owners = [];
   let batch;
   const model = new T.Object3D(), paint = new T.Color();
   function collect(meshes, lm) {
@@ -514,18 +525,37 @@ function createRoomLights(T, root, options, buildings = 1) {
       model.updateMatrix();
       batch.setMatrixAt(batch.count, model.matrix.premultiply(glass.matrixWorld));
       paint.setHex(random() < 0.7 ? 0xffd49d : 0xe5f2ff).multiplyScalar(0.16 + random() * 0.45);
+      owners[batch.count] = lm.id;
       batch.setColorAt(batch.count++, paint);
     }
     batch.instanceMatrix.needsUpdate = batch.instanceColor.needsUpdate = true;
   }
   return {
     collect,
+    forget(ids) {
+      if (!batch) return;
+      let n = 0;
+      for (let i = 0; i < batch.count; i++) {
+        if (ids.has(owners[i])) continue;
+        if (n !== i) {
+          batch.instanceMatrix.array.copyWithin(n*16, i*16, i*16+16);
+          batch.instanceColor.array.copyWithin(n*3, i*3, i*3+3);
+          owners[n] = owners[i];
+        }
+        n++;
+      }
+      if (n !== batch.count) {
+        batch.count = owners.length = n;
+        batch.instanceMatrix.needsUpdate = batch.instanceColor.needsUpdate = true;
+      }
+    },
     light(lod, factor) {
       if (!batch) return;
       batch.visible = lod === 'high' && factor > 0;
       batch.material.color.setScalar(factor);
     },
     reset() {
+      owners.length = 0;
       if (!batch) return;
       batch.removeFromParent();
       batch.geometry.dispose();

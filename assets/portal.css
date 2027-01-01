@@ -115,3 +115,43 @@ html[lang=en] .portal-page .holo-hero-content h1 { font-size:clamp(2.4rem,5vw,4.
 .portal-page .globe-cities { justify-content:center; }
 .portal-page .globe-caption { padding-inline:.35rem; }
 @media(min-width:901px){.portal-page .city-globe{inline-size:min(100%,34.5rem);justify-self:center}.portal-city-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));}}
+
+/* Viewer plugins. Previews are captured in the Viewer in dusk and night lighting. */
+#plugins {scroll-margin-top: 4.5rem}
+#plugins .section-head {flex-wrap:wrap;gap:.7rem}
+#plugins .section-head > div {flex:1 1 28rem}
+.plugin-guide,.plugin-prompt-actions a {color:var(--green);font-size:.9rem;font-weight:600}
+.plugin-studio {display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);background:var(--panel);border:1px solid var(--line);border-radius:1rem;overflow:hidden}
+.plugin-preview {display:flex;align-items:end;position:relative;isolation:isolate;background:#0f2232;overflow:hidden}
+.plugin-preview img {position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;transition:transform .45s}
+.plugin-preview:hover img {transform:scale(1.025)}
+.plugin-preview:hover {text-decoration:none}
+.plugin-preview-caption {display:grid;gap:.35rem;width:100%;padding:3.2rem 1.6rem 1.5rem;background:linear-gradient(transparent,#071824e0);color:white;line-height:1.45}
+.plugin-preview-caption span {font-size:.85rem;letter-spacing:.04em}
+.plugin-preview-caption strong {font-size:clamp(1rem,1.8vw,1.4rem)}
+.plugin-prompts {min-width:0;display:flex;flex-direction:column;gap:1.1rem;padding:clamp(1.2rem,2.4vw,2.3rem)}
+.plugin-prompts h3 {font-size:1.23rem;margin:0}
+.plugin-types {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.plugin-prompt-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+.plugin-types button {overflow-wrap:anywhere;white-space:normal;border:1px solid var(--line);background:transparent;border-radius:2em;cursor:pointer;font:inherit;font-weight:550;font-size:.84rem;color:var(--subtle);padding:.5rem .85rem;line-height:1.45}
+.plugin-types button:hover,.plugin-types [aria-pressed=true] {color:var(--green);border-color:var(--green)}
+.plugin-types [aria-pressed=true] {background:color-mix(in srgb,var(--green) 10%,transparent)}
+#plugin-prompt {overflow-wrap:anywhere;font:inherit;font-size:.95rem;line-height:1.85;color:var(--subtle);user-select:text;background:none;padding:0}
+.plugin-prompt-actions {gap:.95rem;margin-top:auto}
+.plugin-prompt-actions .copy {order:0}
+.plugin-prompt-actions .copy-button {font-size:.9rem;min-height:2.6rem}
+.plugin-prompt-actions .tip {left:0;right:auto}
+@media(max-width:900px){
+  .plugin-studio {grid-template-columns:minmax(0,1fr)}
+  .plugin-preview {aspect-ratio:2.1}
+  .plugin-preview img {object-position:center 61%}
+}
+@media(max-width:520px){
+  .plugin-preview {aspect-ratio:1.42}
+  .plugin-preview-caption {padding:1.8rem 1.05rem .85rem}
+  .plugin-types {grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+  .plugin-types button {padding:.45rem .55rem;font-size:.78rem}
+  .plugin-prompt-actions {gap:.7rem}
+  .plugin-prompt-actions .copy-button {padding-inline:.8rem}
+  .plugin-prompt-actions a {font-size:.8rem}
+}

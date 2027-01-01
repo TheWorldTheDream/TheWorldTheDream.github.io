@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "theworld.plugin/v1",
+  "id": "wingman",
+  "name": "编队伴飞 · Wingman",
+  "kind": "overlay",
+  "frame": "leader",
+  "category": "simulation",
+  "wasm": "./wingman.wasm",
+  "imports": { "hangar": "../flight/plugin.json" },
+  "models": ["hangar/plane", "hangar/plane"]
+}

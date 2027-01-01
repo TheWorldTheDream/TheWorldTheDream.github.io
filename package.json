@@ -13,8 +13,15 @@
     "scout:references": "python3 pipeline/scout_building_references.py --region-dir asia/china/zhejiang/hangzhou/xiaoshan --online",
     "export:engines": "python3 pipeline/export_engine_package.py",
     "dev": "python3 -m http.server 8090",
+    "build:viewer-wasm": "node pipeline/build_viewer_wasm.mjs",
+    "benchmark:viewer": "node pipeline/benchmark_viewer.mjs",
+    "build:traffic": "node pipeline/build_traffic_car.mjs",
+    "test:viewer": "node --test tests/viewer*.test.mjs",
     "build:materials": "python3 pipeline/build_material_library.py",
     "build:pudong:landmarks": "python3 pipeline/build_shanghai_tower.py && python3 pipeline/build_swfc.py && python3 pipeline/build_jin_mao_tower.py",
-    "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_hero_2027.py && python3 pipeline/build_xiaoshan_hubs_2027.py --exclude-airport && python3 pipeline/build_xiaoshan_reviewed_commercial.py && python3 pipeline/refine_xiaoshan_civic_landmarks.py && python3 pipeline/build_xiaoshan_remaining_commercial.py && python3 pipeline/build_xiaoshan_airport_2027.py"
+    "build:xiaoshan:landmarks": "python3 pipeline/build_hangzhou_hero_2027.py && python3 pipeline/build_xiaoshan_hubs_2027.py --exclude-airport && python3 pipeline/build_xiaoshan_reviewed_commercial.py && python3 pipeline/refine_xiaoshan_civic_landmarks.py && python3 pipeline/build_xiaoshan_remaining_commercial.py && python3 pipeline/build_xiaoshan_airport_2027.py",
+    "prepare:geometry": "node pipeline/virtual-geometry/prepare.mjs",
+    "benchmark:geometry": "node --experimental-strip-types pipeline/benchmark_virtual_geometry.mjs pipeline/virtual-geometry/.cache",
+    "build:geometry": "node --experimental-strip-types pipeline/virtual-geometry/build.mjs"
   }
 }

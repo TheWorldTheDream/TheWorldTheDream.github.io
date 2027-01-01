@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Test viewer, streaming and plugin contracts
+        run: npm run test:viewer
+
       - name: Sync catalog, commercial reciprocity ledger, and validate all mounted regions
         run: |
           node pipeline/sync_catalog.mjs
@@ -44,8 +47,29 @@ jobs:
         run: |
           node --input-type=module -e 'import fs from "node:fs"; const c = JSON.parse(fs.readFileSync("catalog.json")); for (const subPath of Object.keys(c.submodules || {})) console.log("/" + subPath + "/"); for (const m of c.metros || []) if (m.baseUrl || m.rawBaseUrl) console.log("/" + m.path + "/"); for (const r of c.regions || []) if ((r.mount === "federated" || r.mount === "submodule") && (r.baseUrl || r.rawBaseUrl)) console.log("/" + r.path + "/");' > "$RUNNER_TEMP/theworld-pages-exclude.txt"
           mkdir -p "$RUNNER_TEMP/theworld-pages"
-          rsync -a --exclude='.git' --exclude='raw-sources/' --exclude='/pipeline/' --exclude='/.github/' --exclude='/node_modules/' --exclude-from="$RUNNER_TEMP/theworld-pages-exclude.txt" ./ "$RUNNER_TEMP/theworld-pages/"
+          rsync -a --exclude='.git' --exclude='.cache/' --exclude='raw-sources/' --exclude='/pipeline/' --exclude='/.github/' --exclude='/node_modules/' --exclude='/tests/' --exclude='/progress.md' --exclude-from="$RUNNER_TEMP/theworld-pages-exclude.txt" ./ "$RUNNER_TEMP/theworld-pages/"
           du -sh "$RUNNER_TEMP/theworld-pages"
+
+      # Only the staged main site gets optional far views. Missing build
+      # tools leave the empty index and the existing city GLBs fully usable.
+      - name: Get the pinned ThreeRT offline builder
+        uses: actions/checkout@v4
+        id: geometry-source
+        continue-on-error: true
+        with:
+          repository: meshy-dev/ThreeRT
+          ref: 71e8ef7f751287d87e21aea7bfa46349435034be
+          path: pipeline/virtual-geometry/.cache/upstream
+          persist-credentials: false
+          sparse-checkout: |
+            packages/three/src/virtual
+
+      - name: Build optional landmark previews
+        if: steps.geometry-source.outcome == 'success'
+        continue-on-error: true
+        run: |
+          npm run prepare:geometry -- pipeline/virtual-geometry/.cache/upstream
+          npm run build:geometry -- "$RUNNER_TEMP/theworld-pages/assets/geometry"
 
       - name: Upload static site artifact
         uses: actions/upload-pages-artifact@v3

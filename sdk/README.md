@@ -33,3 +33,30 @@ function animate(dt) {
 - `region.applyTheme('day' | 'night')` — 切换日间实景与暗夜城市灯窗/流光道路风格。
 - `region.wgs84ToLocal(lon, lat, altM)` / `region.localToWgs84(x, y, z)` — 精准 WGS84 ↔ ENU 米制互转。
 - 多区块拼接：加载相邻行政区时传入 `worldAnchor: xiaoshan.manifest.origin`，SDK 自动对齐至同一局部米制坐标系。
+
+## 城市渐进加载
+
+`loadMetroCluster` 可以先返回基础场景。调用端在第一帧渲染后启动后续加载，并将视点的位置传给调度器。下面的例子适用于有 `metro.json` 的城市。
+
+```js
+const city = await client.loadMetroCluster([], {
+  clusterId: 'asia/china/chongqing/chongqing',
+  contextManifest: 'metro.json',
+  progressive: true,
+  lod: 'high',
+  onStream({stage, done, total, failed, lod, target}) {
+    // stage 为 buildings、landmarks、ready 或 partial。失败计数另见 failed。
+    console.log(stage, done, total, failed, lod, target);
+  },
+  onLandmarkIndex(district) {
+    if (!district) console.log('City index complete');
+  },
+});
+scene.add(city.group);
+renderer.render(scene, camera);
+requestAnimationFrame(() => city.beginStreaming());
+```
+
+无 `metro.json` 的城市传入该城市已发布的区域 ID 数组，并设置 `clusterId` 和首个区域的 `worldAnchor`。宿主在动画循环中调用 `city.setViewCenter({x,z})`、`city.update(dt)` 和渲染器。`city.lod` 表示当前精度，`city.pendingLod` 表示正在准备的目标精度。切换时调用 `city.setLod('low' | 'mid' | 'high')`，卸载时调用 `city.dispose()`。仅在需要浏览器内建体验时使用 [Viewer 插件接口](../docs/VIEWER_PLUGINS.md)。
+
+传入 `city.setViewCenter(focus, camera, performance.now(), canvas.height)` 后，实体的屏幕大小、视野方向和速度预测也会参与排序。客户端可用 `previewIndex` 指定主站远景 GLB 的索引地址。详见[预览文件生成与回退](../docs/VIEWER_STREAMING.md)。

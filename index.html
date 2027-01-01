@@ -21,7 +21,7 @@
       content="Explore real 3D cities around the world, visit iconic landmarks, and contribute with your AI agent. An open 3D Earth built together."
     />
     <link rel="stylesheet" href="./assets/styles.css?v=8" />
-    <link rel="stylesheet" href="./assets/portal.css?v=2" />
+    <link rel="stylesheet" href="./assets/portal.css?v=3" />
   </head>
   <body class="portal-page">
     <header class="site-header">
@@ -36,6 +36,7 @@
             <ul id="site-menu" class="site-menu" popover="auto">
               <li><a href="#regions" data-i18n="portalCities">城市</a></li>
               <li><a href="#contribute" data-i18n="portalSkills">Agent Skills</a></li>
+              <li><a href="#plugins" data-i18n="pluginNav">插件</a></li>
               <li><a href="#landmarks" data-i18n="portalLandmarks">地标</a></li>
               <li><a href="#engines" data-i18n="portalDevelopers">开发者</a></li>
             </ul>
@@ -90,8 +91,44 @@
           <a class="portal-skill" href="./.agent/skills/export-unreal-unity/SKILL.md"><span class="skill-symbol" aria-hidden="true">↗</span><strong data-i18n="portalSkill5">跨引擎导出</strong><span class="skill-filename">export-unreal-unity</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
           <a class="portal-skill" href="./.agent/skills/validate-and-submit-pr/SKILL.md"><span class="skill-symbol" aria-hidden="true">✓</span><strong data-i18n="portalSkill6">质量验证</strong><span class="skill-filename">validate-and-submit-pr</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
           <a class="portal-skill" href="./.agent/skills/build-threejs-experience/SKILL.md"><span class="skill-symbol" aria-hidden="true">◎</span><strong data-i18n="portalSkill7">交互体验</strong><span class="skill-filename">build-threejs-experience</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
+          <a class="portal-skill" href="./.agent/skills/build-viewer-plugin/SKILL.md"><span class="skill-symbol" aria-hidden="true">✧</span><strong data-i18n="portalSkill8">插件开发</strong><span class="skill-filename">build-viewer-plugin</span><span class="skill-arrow" aria-hidden="true">↗</span></a>
         </div>
         <details class="portal-quickstart" id="co-create"><summary data-i18n="portalQuickstart">复制城市共建指令</summary><div class="copyable mission-copyable"><pre tabindex="0"><code id="code-hero-mission">Read AGENTS.md and .agent/skills/create-region-block/SKILL.md. Claim a city, research real-world architecture, compile continuous terrain and buildings, refine all high-rises above 100m and photo-verified landmarks, and pass npm run validate.</code></pre><span class="copy"><button type="button" class="copy-button" command="--copy" commandfor="code-hero-mission" data-i18n="copyBtn">复制</button><span class="tip" role="status"></span></span></div></details>
+      </section>
+      <section id="plugins" class="section container" aria-labelledby="plugin-title">
+        <div class="section-head">
+          <div>
+            <h2 id="plugin-title" data-i18n="pluginTitle">为城市开发插件</h2>
+            <p class="lead" data-i18n="pluginIntro">让一个插件掌控镜头，其他插件添加场景细节。模型可以跨站共享。</p>
+          </div>
+          <a class="plugin-guide" href="./docs/VIEWER_PLUGINS.md" data-i18n="pluginGuide">开发规范 ↗</a>
+        </div>
+        <div class="plugin-studio">
+          <a class="plugin-preview" id="plugin-try" href="./viewer.html?region=asia/china/zhejiang/hangzhou&amp;panel=plugins&amp;theme=dusk">
+            <img src="./assets/media/flight-over-hangzhou.jpg" alt="" width="1120" height="740" loading="lazy" decoding="async" />
+            <span class="plugin-preview-caption">
+              <span data-i18n="pluginCaption">杭州 · 钱塘江上空</span>
+              <strong data-i18n="pluginTry">试飞与编队伴飞 ↗</strong>
+            </span>
+          </a>
+          <div class="plugin-prompts">
+            <h3 data-i18n="pluginPrompts">复制给 AI 的开发提示词</h3>
+            <div class="plugin-types" role="group" data-i18n-aria="pluginTypes" aria-label="选择插件类型">
+              <button type="button" aria-pressed="true" data-prompt="promptFlight" data-i18n="pluginController">飞行控制器</button>
+              <button type="button" aria-pressed="false" data-prompt="promptWing" data-i18n="pluginOverlay">伴飞叠加层</button>
+              <button type="button" aria-pressed="false" data-prompt="promptDrive" data-i18n="pluginDrive">城市驾驶</button>
+              <button type="button" aria-pressed="false" data-prompt="promptGame" data-i18n="pluginGame">高空摆荡</button>
+              <button type="button" aria-pressed="false" data-prompt="promptWeather" data-i18n="pluginWeather">雨雪天气</button>
+              <button type="button" aria-pressed="false" data-prompt="promptLibrary" data-i18n="pluginLibrary">共享素材库</button>
+            </div>
+            <code id="plugin-prompt" aria-live="polite" data-i18n="promptFlight"></code>
+            <div class="plugin-prompt-actions">
+              <span class="copy"><button type="button" class="btn btn-primary copy-button" command="--copy" commandfor="plugin-prompt" data-i18n="pluginCopy">复制提示词</button><span class="tip" role="status"></span></span>
+              <a id="plugin-sample" href="./plugins/examples/flight/plugin.json" data-i18n="pluginSample">示例清单 ↗</a>
+              <a href="./schemas/plugin.schema.json">JSON Schema ↗</a>
+            </div>
+          </div>
+        </div>
       </section>
       <section id="landmarks" class="section container">
         <div class="section-head"><div><h2 data-i18n="portalLandmarks">精选地标</h2><p class="lead" data-i18n="portalLandmarksIntro">从实景考证到三维世界，点击即刻抵近探索。</p></div></div>
@@ -122,6 +159,7 @@
           <a href="./LICENSE-COMMERCIAL-RECIPROCITY.md">Reciprocal Commercial License (≥50% City)</a>
           <a href="./CLA.md">Contributor CLA</a>
           <a href="./COMMERCIAL_CONTRIBUTORS.json">Commercial Ledger JSON</a>
+          <a href="./docs/VIEWER_PLUGINS.md">Viewer Plugins</a>
           <a href="./docs/ARCHITECTURE.md">Architecture</a>
           <a href="./docs/MATERIAL_SPEC.md">22-Set PBR Spec</a>
           <a href="./docs/BUILDING_PROVENANCE.md">Building Provenance (&lt;region&gt;/building)</a>
@@ -132,6 +170,6 @@
       </div>
     </footer>
 
-    <script type="module" src="./assets/app.js?v=13"></script>
+    <script type="module" src="./assets/app.js?v=14"></script>
   </body>
 </html>

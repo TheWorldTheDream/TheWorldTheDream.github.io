@@ -16,7 +16,13 @@ import * as TSL from '../vendor/three/three.tsl.js';
 import { GLTFLoader as DefaultGLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createDetailedTerrainMaterial, createReflectiveWaterRig } from './theworld-tsl-shaders.mjs?v=13';
 import { clipWaterCoverage, createWaterSurfaceSampler, waterCoverageOrder } from './theworld-water.mjs';
-import { createBuildingDetail } from './theworld-building-detail.mjs';
+import { createTerrainCoverage } from './theworld-ground.mjs';
+import { createBuildingDetail } from './theworld-building-detail.mjs?v=14';
+
+import { loadPreviewIndex } from './theworld-view.mjs';
+import { transformMesh } from './theworld-spatial.mjs';
+import { createLandmarkQueue } from './theworld-landmark-queue.mjs';
+import { createCityStream, mapLimited } from './theworld-stream.mjs';
 
 const RAD = Math.PI / 180;
 
@@ -130,7 +136,7 @@ function serializeLodChanges(apply) {
   };
 }
 
-function districtClusterWindow(enu, districts, maxHighDistricts = 4, maxMidDistricts = 4) {
+function districtClusterWindow(enu, districts, maxHighDistricts = 4, maxMidDistricts = 4, maxLowDistricts = Infinity) {
   const districtBounds = districts.map((region) => {
     const [w, s, e, n] = region.manifest.bounds;
     const a = enu.wgs84ToLocal(w, n), b = enu.wgs84ToLocal(e, s);
@@ -151,9 +157,9 @@ function districtClusterWindow(enu, districts, maxHighDistricts = 4, maxMidDistr
       const originDist = Math.hypot(d.ox - x, d.oz - z);
       return boxDist * 0.65 + originDist * 0.35;
     };
-    const plan = new Map(districtBounds.map(({ region }) => [region, 'low']));
+    const ranked = [...districtBounds].sort((u, v) => score(u) - score(v));
+    const plan = new Map(ranked.map(({region}, i) => [region, i < maxLowDistricts ? 'low' : 'surface']));
     if (lod !== 'low') {
-      const ranked = [...districtBounds].sort((u, v) => score(u) - score(v));
       for (const { region } of ranked.slice(0, maxHighDistricts)) {
         plan.set(region, lod);
       }
@@ -337,9 +343,13 @@ export class TheWorldClient {
     this.maxAnisotropy = options.maxAnisotropy || 8;
     this.useNodeShaders = options.useNodeShaders !== false && Boolean(this.THREE.MeshPhysicalNodeMaterial);
     this.cacheTag = options.cacheTag || 'v5';
-    this.catalogCache = null;
+    this.catalogCache = options.catalog || null;
+    this.spatial = options.spatial || null;
+    this.previewIndex = options.previewIndex && new URL(options.previewIndex, baseHref);
+    this.previews = null;
+    this.trafficUrl = options.trafficModel && new URL(options.trafficModel,baseHref).href;
     this.waterNormal = null;
-    this.glbLimit = Infinity;
+    this.glbLimit = options.maxConcurrentLoads || Infinity;
     this.glbActive = 0;
     this.glbQueue = [];
   }
@@ -381,16 +391,31 @@ export class TheWorldClient {
     return joinUrl(this.baseUrl, regionIdOrPath);
   }
 
-  async _loadGlb(url) {
+  async _loadGlb(url, signal) {
     return new Promise((resolve, reject) => {
       const start = () => {
         this.glbActive++;
         const finish = (callback, value) => {
+          // Keep the parsed scene and shared textures, not a second unbounded
+          // copy of every fetched GLB in Three's global FileLoader cache.
+          this.THREE.Cache?.remove?.('file:' + url);
           this.glbActive--;
           callback(value);
           if (this.glbQueue.length && this.glbActive < this.glbLimit) this.glbQueue.shift()();
         };
         try {
+          signal?.throwIfAborted();
+          // Abort only the superseded model request. Aborting a shared
+          // LoadingManager would also interrupt terrain and material images.
+          if (signal && this.loader.parseAsync) {
+            fetch(url, {signal}).then(async response => {
+              if (!response.ok) throw Error('GLB HTTP ' + response.status);
+              const data = await response.arrayBuffer();
+              signal.throwIfAborted();
+              return this.loader.parseAsync(data, new URL('.', response.url).href);
+            }).then(gltf => finish(resolve, gltf.scene), error => finish(reject, error));
+            return;
+          }
           this.loader.load(url, (gltf) => finish(resolve, gltf.scene), undefined, (err) => finish(reject, err));
         } catch (err) {
           finish(reject, err);
@@ -461,9 +486,7 @@ export class TheWorldClient {
       rootGroup.position.set(offset.x, offset.y, offset.z);
       // ENU metres per degree vary with the origin latitude. Reproject each
       // tile as well as translating it so adjacent borders meet exactly.
-      if (options.contextManifest) {
-        rootGroup.scale.set(anchorProj.mPerLon / enu.mPerLon, 1, anchorProj.mPerLat / enu.mPerLat);
-      }
+      rootGroup.scale.set(anchorProj.mPerLon / enu.mPerLon, 1, anchorProj.mPerLat / enu.mPerLat);
     }
 
     const layerGroups = {
@@ -483,7 +506,7 @@ export class TheWorldClient {
     let landmarkRegistry = null;
     let landmarksLoaded = false;
     let ambientData = null;
-    let ambientAnimator = null;
+    let ambientAnimator = null, trafficCamera;
     let currentLod = options.streamed ? null : initialLod;
     let currentTheme = initialTheme;
     let currentLightMode = initialLightMode;
@@ -597,12 +620,14 @@ export class TheWorldClient {
         emissive: srcMat.emissive,
         emissiveMap: srcMat.emissiveMap,
         emissiveIntensity: srcMat.emissiveIntensity,
-        roughness: isPureGlass ? 0.07 : srcMat.roughness,
-        metalness: isPureGlass ? 0.88 : srcMat.metalness,
-        clearcoat: isPureGlass ? 1.0 : 0.72,
-        clearcoatRoughness: isPureGlass ? 0.05 : 0.11,
+        roughness: isPureGlass ? 0.14 : Math.max(0.24,srcMat.roughness),
+        // The glazing is a dielectric. Preserve the ORM masks for painted
+        // mullions and trim rather than making the whole sheet a mirror.
+        metalness: isPureGlass ? 0.02 : Math.min(0.38,srcMat.metalness),
+        clearcoat: isPureGlass ? 0.42 : 0.23,
+        clearcoatRoughness: isPureGlass ? 0.095 : 0.18,
         ior: 1.52,
-        reflectivity: 0.96,
+        specularIntensity: 1.0,
         side: srcMat.side,
         transparent: srcMat.transparent,
         opacity: srcMat.opacity,
@@ -725,7 +750,7 @@ export class TheWorldClient {
               : name.startsWith('mat_led_accent_') ? 0.37 : 0.66;
             if (procedural && name === 'mat_glass_clear_structural') {
               mat.envMapIntensity = 1.18;
-              mat.metalness = 0.64;
+              mat.metalness = 0.08;
               mat.roughness = 0.19;
             }
           } else if (detail && kind === 'buildings' && name === 'mat_shell_ptfe_perforated') {
@@ -757,13 +782,32 @@ export class TheWorldClient {
       });
     };
 
+    let pendingSheet, deferSheets = options.deferSheets;
+    const finishBaseMaterials = async () => {
+      deferSheets = false;
+      if (!pendingSheet || regionDisposed) return;
+      const scene = pendingSheet;
+      pendingSheet = null;
+      await detail?.prepareLow(scene);
+      if (regionDisposed) return;
+      scene.traverse(({ geometry }) => {
+        if (geometry?.attributes.color) geometry.attributes.color.needsUpdate = true;
+        if (geometry?.attributes.uv) geometry.attributes.uv.needsUpdate = true;
+      });
+      enhanceMaterial(scene, 'buildings');
+      applyLightingState();
+    };
+
     const loadLayer = async (key, relPath, kind) => {
       const version = Object.values(options.districtLayers?.buildings || {}).includes(relPath) ? options.contextVersion : null;
       const scene = await this._loadGlb(withCacheTag(joinUrl(regionBase, relPath), version || assetVersion));
       scene.name = key;
       scene.visible = false;
       if (kind === 'reference') return scene;
-      if (key === 'buildingsLow' || (key === 'buildingsMid' && detail?.context)) await detail?.prepareLow(scene);
+      if (key === 'buildingsLow' || (key === 'buildingsMid' && detail?.context)) {
+        if (deferSheets && key === 'buildingsLow') pendingSheet = scene;
+        else await detail?.prepareLow(scene);
+      }
       if (key === 'buildingsMid') detail?.prepareMid(scene);
       enhanceMaterial(scene, kind);
       // Water owns the planar reflector render pass so it lives directly under rootGroup; static meshes go in staticBundle!
@@ -791,16 +835,82 @@ export class TheWorldClient {
       return layerGroups[key];
     };
 
-    const ensureLandmarkRegistry = async () => {
-      if (landmarkRegistry || !layers.landmarks) return;
-      const regRes = await fetch(withCacheTag(joinUrl(regionBase, layers.landmarks), assetVersion));
-      if (!regRes.ok) return;
-      landmarkRegistry = await regRes.json();
+    let indexPromise;
+    const ensureLandmarkRegistry = () => {
+      if (landmarkRegistry || !layers.landmarks || regionDisposed) return;
+      return indexPromise ??= (async () => {
+        const res = await fetch(withCacheTag(joinUrl(regionBase, layers.landmarks), assetVersion));
+        if (!res.ok) {
+          if (options.progressive) throw new Error('Landmark registry HTTP ' + res.status);
+          return;
+        }
+        landmarkRegistry = await res.json();
+      })();
     };
 
-    const mountSingleLandmark = async (lm) => {
+    const failedLandmarks = new Set();
+    let landmarkQueue;
+    const dropGroup = (object, ids, replacing) => {
+      object.removeFromParent();
+      if (!replacing) detail?.forget?.(new Set(ids));
+      const shared = new Set(canonicalMatPool.values());
+      object.traverse(child => {
+        if (!child.isMesh) return;
+        child.geometry.dispose();
+        for (const material of [child.material].flat()) {
+          if (!material || shared.has(material) || options.pinnedMaterials?.has(material)) continue;
+          for (const set of Object.values(matGroups)) set.delete(material);
+          material.dispose();
+        }
+      });
+    };
+    const planLandmarks = (focus, priority, view) => {
+      if (regionDisposed || !landmarkRegistry) return;
+      if (!landmarkQueue) {
+        const list = landmarkRegistry.landmarks;
+        const silhouettes = detail?.planSilhouettes(list, enu);
+        // Never leave a cutout empty in a dataset without fallback massing.
+        const budget = silhouettes ? options.landmarksPerDistrict ?? 96 : Infinity;
+        landmarkQueue = createLandmarkQueue(list, budget);
+      }
+      landmarkQueue.plan(focus, priority, view, this.previews);
+      landmarkQueue.trim(dropGroup);
+      if (currentLod === 'high') showBuildings();
+    };
+    const showBuildings = () => {
+      const loaded = landmarkQueue?.loaded;
+      const incomplete = loaded && loaded.size < landmarkRegistry.landmarks.length;
+      detail?.show(currentLod, incomplete ? loaded : null);
+    };
+    const loadLandmarkBatch = async (signal) => {
+      if (regionDisposed || !landmarkQueue) return;
+      const {batch, first} = landmarkQueue.take();
+      if (!batch.length) return;
+      const cancelled = new Set();
+      if (first || batch.length === 1) await Promise.all(batch.map(lm => mountSingleLandmark(lm, signal, cancelled)));
+      else await mountMergedLandmarkChunk(batch, signal, cancelled);
+      if (regionDisposed) return;
+      landmarkQueue.complete(batch, failedLandmarks, cancelled);
+      landmarkQueue.trim(dropGroup);
+      if (currentLod === 'high') showBuildings();
+      applyLightingState();
+      bumpStaticBundle();
+    };
+
+    const mountSingleLandmark = async (lm, signal, cancelled) => {
       try {
-        const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+        const preview = landmarkQueue?.previews.get(lm.id);
+        let lmScene, isPreview = false;
+        if (preview) {
+          try {
+            lmScene = await this._loadGlb(preview.url, signal);
+            isPreview = true;
+          } catch (err) {
+            if (signal?.aborted) throw err;
+            this.previews.delete(lm.stats.sha256);
+          }
+        }
+        lmScene ??= await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion), signal);
         if (regionDisposed) return;
         const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
         lmScene.name = `landmark:${lm.id}`;
@@ -809,18 +919,24 @@ export class TheWorldClient {
         lmScene.rotation.y = ((lm.yawDeg || 0) * Math.PI) / 180;
         const s = lm.scale || 1.0;
         lmScene.scale.set(s, s, s);
-        enhanceMaterial(lmScene, 'landmark', lm);
+        enhanceMaterial(lmScene, 'landmark', isPreview ? null : lm);
+        // Swap only after the full model and textures have parsed successfully.
+        if (!isPreview) landmarkQueue?.replacePreview(lm.id, dropGroup);
+        lmScene.userData.isPreview = isPreview;
         layerGroups.landmarks.add(lmScene);
+        landmarkQueue?.retain(lmScene, [lm], isPreview);
       } catch (err) {
+        if (signal?.aborted && err.name === 'AbortError') { cancelled.add(lm.id); return; }
+        failedLandmarks.add(lm.id);
         console.warn(`Failed loading landmark ${lm.id}:`, err);
       }
     };
 
-    const mountMergedLandmarkChunk = async (chunkLms) => {
+    const mountMergedLandmarkChunk = async (chunkLms, signal, cancelled) => {
       const loadedScenes = await Promise.all(
         chunkLms.map(async (lm) => {
           try {
-            const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion));
+            const lmScene = await this._loadGlb(withCacheTag(joinUrl(regionBase, lm.file), assetVersion), signal);
             if (regionDisposed) return;
             const local = enu.wgs84ToLocal(lm.lon, lm.lat, lm.baseAltM || 0);
             lmScene.position.set(local.x, local.y, local.z);
@@ -831,6 +947,8 @@ export class TheWorldClient {
             enhanceMaterial(lmScene, 'landmark', lm);
             return lmScene;
           } catch (err) {
+            if (signal?.aborted && err.name === 'AbortError') { cancelled.add(lm.id); return null; }
+            failedLandmarks.add(lm.id);
             console.warn(`Failed loading landmark ${lm.id}:`, err);
             return null;
           }
@@ -885,7 +1003,8 @@ export class TheWorldClient {
           const idxAttr = geo.getIndex();
           nMat.getNormalMatrix(matrix);
 
-          for (let k = 0; k < vCount; k++) {
+          const accelerated = transformMesh(this.spatial, posAttr, norAttr, matrix, nMat, posOut, norOut, vOff);
+          if (!accelerated) for (let k = 0; k < vCount; k++) {
             vTmp.fromBufferAttribute(posAttr, k).applyMatrix4(matrix);
             const p3 = (vOff + k) * 3;
             posOut[p3] = vTmp.x;
@@ -901,7 +1020,11 @@ export class TheWorldClient {
               norOut[p3 + 1] = 1;
             }
 
-            if (uvOut && uvAttr) {
+          }
+          if (uvOut && uvAttr) {
+            if (!uvAttr.normalized && !uvAttr.isInterleavedBufferAttribute && uvAttr.itemSize === 2) {
+              uvOut.set(uvAttr.array, vOff * 2);
+            } else for (let k = 0; k < vCount; k++) {
               const u2 = (vOff + k) * 2;
               uvOut[u2] = uvAttr.getX(k);
               uvOut[u2 + 1] = uvAttr.getY(k);
@@ -935,7 +1058,10 @@ export class TheWorldClient {
         mergedMesh.receiveShadow = true;
         chunkGroup.add(mergedMesh);
       }
-      layerGroups.landmarks.add(chunkGroup);
+      if (chunkGroup.children.length) {
+        layerGroups.landmarks.add(chunkGroup);
+        landmarkQueue?.retain(chunkGroup, chunkLms.filter((_,i) => loadedScenes[i]));
+      }
     };
 
     let regionDisposed = false;
@@ -953,7 +1079,7 @@ export class TheWorldClient {
           (a, b) => (Number(b.heightM) || 0) - (Number(a.heightM) || 0),
         );
 
-        await Promise.all(heroLms.map(mountSingleLandmark));
+        await Promise.all(heroLms.map(lm => mountSingleLandmark(lm)));
         landmarksLoaded = true;
         bumpStaticBundle();
 
@@ -1067,8 +1193,8 @@ export class TheWorldClient {
         }
         if (total > 120) roadDefs.push({
           pts, cum, total, oneway: rd.oneway === true,
-          laneOffsetM: Number.isFinite(rd.laneOffsetM) ? rd.laneOffsetM : 3.2,
-          speedMps: Number.isFinite(rd.speedMps) && rd.speedMps > 0 ? rd.speedMps : null,
+          lane: Number.isFinite(rd.laneOffsetM) ? rd.laneOffsetM : rd.hw==='secondary' ? 2.55 : 3.2,
+          speed: Number.isFinite(rd.speedMps) && rd.speedMps > 0 ? rd.speedMps : null,
         });
       }
 
@@ -1079,12 +1205,25 @@ export class TheWorldClient {
       if (carCount > 0) {
         const bodyGeo = new THREE.BoxGeometry(2.05, 1.32, 4.5);
         bodyGeo.translate(0, 0.82, 0);
-        const headGeo = new THREE.BoxGeometry(1.75, 0.34, 0.32);
-        headGeo.translate(0, 0.78, -2.28);
-        const tailGeo = new THREE.BoxGeometry(1.82, 0.32, 0.28);
-        tailGeo.translate(0, 0.88, 2.28);
-
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdbe6f2, metalness: 0.72, roughness: 0.24 });
+        // Two lenses on each end, still only one draw per light colour.
+        const lightPair = (y,z) => {
+          const lens = new THREE.BoxGeometry(0.35,0.145,0.14);
+          const p = lens.attributes.position, ids = lens.index.array;
+          const both = new Float32Array(2*p.array.length);
+          for (let i=0;i<2;i++) {
+            both.set(p.array,i*p.array.length);
+            for (let j=0;j<p.count;j++) both[(i*p.count+j)*3]+=(i?1:-1)*0.64;
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position',new THREE.BufferAttribute(both,3));
+          g.setIndex([...ids,...ids.map(n=>n+p.count)]);
+          g.computeVertexNormals();
+          lens.dispose();
+          return g.translate(0,y,z);
+        };
+        const headGeo = lightPair(0.64,-2.115);
+        const tailGeo = lightPair(0.85,2.17);
+        const bodyMat = new THREE.MeshStandardMaterial({color:0xf2f4f8,metalness:0.23,roughness:0.34,side:THREE.DoubleSide});
         headGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff4c8 });
         tailGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2952 });
 
@@ -1098,6 +1237,21 @@ export class TheWorldClient {
           dynamicAmbientGroup.add(im);
         }
 
+        bodiesIM.receiveShadow=true;
+        // Share a single low-detail body download across districts without
+        // delaying city readiness or fetching the drivable car's textures.
+        if (this.trafficUrl) {
+          this.trafficGeometry ??= this._loadGlb(this.trafficUrl)
+            .then(group=>group.getObjectByProperty('isMesh',true)?.geometry)
+            .catch(()=>null);
+          this.trafficGeometry.then(geometry=>{
+            if (!geometry || regionDisposed) return;
+            bodiesIM.geometry=geometry.clone();
+            bodyMat.vertexColors=true;
+            bodyMat.needsUpdate=true;
+            bodyGeo.dispose();
+          });
+        }
         const carPalette = [0xe2e8f0, 0x334155, 0x1e293b, 0x94a3b8, 0x0284c7, 0xd97706, 0xf8fafc, 0x475569];
         const cCol = new THREE.Color();
         const carRoadIdx = new Uint16Array(carCount);
@@ -1109,13 +1263,15 @@ export class TheWorldClient {
           const rIdx = i % roadDefs.length;
           carRoadIdx[i] = rIdx;
           carProgress[i] = ((i * 0.371) % 1.0) * roadDefs[rIdx].total;
-          carSpeed[i] = roadDefs[rIdx].speedMps ?? (15.0 + (i % 7) * 2.6);
+          carSpeed[i] = roadDefs[rIdx].speed ?? 12.0 + (i % 7) * 1.7;
           carDir[i] = roadDefs[rIdx].oneway || i % 2 === 0 ? 1 : -1;
           cCol.setHex(carPalette[i % carPalette.length]);
           bodiesIM.setColorAt(i, cCol);
         }
         if (bodiesIM.instanceColor) bodiesIM.instanceColor.needsUpdate = true;
 
+        const world = new THREE.Vector3();
+        const handedness = /(?:hong-kong|macau|sydney)/.test(manifest.id) ? -1 : 1;
         updateCars = (dt) => {
           for (let i = 0; i < carCount; i++) {
             const rd = roadDefs[carRoadIdx[i]];
@@ -1139,13 +1295,21 @@ export class TheWorldClient {
             const dx = p1[0] - p0[0];
             const dz = p1[2] - p0[2];
             const yaw = Math.atan2(-dx * carDir[i], -dz * carDir[i]);
-            const laneOff = rd.laneOffsetM;
+            const laneOff = rd.lane * handedness;
             const invL = 1.0 / Math.max(0.5, Math.hypot(dx, dz));
             const rx = -dz * invL * laneOff * carDir[i];
             const rz = dx * invL * laneOff * carDir[i];
 
-            dummy.position.set(p0[0] + dx * t + rx, p0[1] + (p1[1] - p0[1]) * t, p0[2] + dz * t + rz);
-            dummy.rotation.set(0, yaw, 0);
+            const dh = p1[1]-p0[1];
+            dummy.position.set(p0[0]+dx*t+rx,p0[1]+dh*t-0.14+staticBundle.position.y,p0[2]+dz*t+rz);
+            if (trafficCamera && this.sampleRoadHeight) {
+              world.copy(dummy.position).applyMatrix4(rootGroup.matrixWorld);
+              if (world.distanceToSquared(trafficCamera.position)<175**2) {
+                const deck=this.sampleRoadHeight(world.x,world.z,false,world.y+1.6,3.2);
+                if (deck!=null) dummy.position.y+=deck+0.016-world.y;
+              }
+            }
+            dummy.rotation.set(Math.atan2(dh*carDir[i],segLen),yaw,0,'YXZ');
             dummy.scale.setScalar(1.0);
             dummy.updateMatrix();
             bodiesIM.setMatrixAt(i, dummy.matrix);
@@ -1406,6 +1570,9 @@ export class TheWorldClient {
           m.emissiveIntensity = 0.22 * litFactor;
         }
         if (detail?.legacy) m.emissiveIntensity *= 0.43;
+        // Under local lights let asphalt receive illumination instead of
+        // glowing at the same intensity as its lane markings.
+        if (this.enhancedLighting && m.name==='mat_asphalt_road_lanes') m.emissiveIntensity *= 0.12;
         m.emissiveIntensity *= manifest.lighting?.roadGain ?? 1;
       }
       ambientAnimator?.syncTheme(currentTheme);
@@ -1432,14 +1599,14 @@ export class TheWorldClient {
         await Promise.all([
           ensureLayer('terrainLow', layers.terrain?.low, 'terrain'),
           ensureLayer('water', layers.water, 'water'),
-          ensureLayer('airfield', layers.airfield, 'airfield'),
+          !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           !surfaceOnly && ensureLayer('buildingsLow', layers.buildings?.low, 'buildings'),
         ]);
       } else {
         await Promise.all([
           ensureLayer('terrainMid', layers.terrain?.mid || layers.terrain?.low, 'terrain'),
           ensureLayer('water', layers.water, 'water'),
-          ensureLayer('airfield', layers.airfield, 'airfield'),
+          !options.progressive && ensureLayer('airfield', layers.airfield, 'airfield'),
           ensureLayer('roads', layers.roads, 'roads'),
           ensureLayer('buildingsMid', layers.buildings?.mid || layers.buildings?.low, 'buildings'),
           !isHigh && detail && manifest.stats?.landmarkCutouts &&
@@ -1447,7 +1614,8 @@ export class TheWorldClient {
           ensureAmbientLife(),
         ]);
         if (isHigh) {
-          await ensureLandmarks();
+          if (options.progressive) await ensureLandmarkRegistry();
+          else await ensureLandmarks();
         } else if (detail && layerGroups.buildingsMid !== layerGroups.buildingsLow) {
           // Some districts have a metro-specific mid mesh sampled at a
           // different grade. Compare against the matching district pair so
@@ -1478,7 +1646,7 @@ export class TheWorldClient {
         if (layerGroups.trees) layerGroups.trees.visible = !isLow;
         dynamicAmbientGroup.visible = !isLow;
         layerGroups.landmarks.visible = isHigh;
-        detail?.show(lod);
+        showBuildings();
         bumpStaticBundle();
         applyLightingState();
       };
@@ -1491,7 +1659,7 @@ export class TheWorldClient {
     // A streamed city needs only metadata and its complete landmark index
     // before the first selection. Avoid loading distant roads or GLBs here.
     if (options.streamed) {
-      if (overlay || options.preloadLandmarkIndex) await ensureLandmarkRegistry();
+      if (!options.progressive && (overlay || options.preloadLandmarkIndex)) await ensureLandmarkRegistry();
     } else {
       onProgress({ stage: 'terrain', label: '加载 3D 地表与水系…', percent: 28 });
       await Promise.all([
@@ -1524,7 +1692,7 @@ export class TheWorldClient {
     const releaseDetail = () => {
       if (!options.streamed) return;
       detail?.reset();
-      if (detail) canonicalMatPool.clear();
+      canonicalMatPool.clear();
       const scenes = new Set(layerGroups.landmarks.children);
       for (const key of ['terrainMid', 'roads', 'buildingsLow', 'buildingsMid']) {
         const scene = layerGroups[key];
@@ -1533,6 +1701,8 @@ export class TheWorldClient {
       }
       landmarksPromise = null;
       landmarksLoaded = false;
+      landmarkQueue = null;
+      failedLandmarks.clear();
       for (const path of [layers.terrain?.mid, layers.roads, layers.buildings?.low, layers.buildings?.mid]) {
         if (path && path !== layers.terrain?.low) layerCache.delete(path);
       }
@@ -1586,6 +1756,14 @@ export class TheWorldClient {
         return ambientData;
       },
       loadAmbientPaths,
+      // Optional transport overlays can load after the first frame even at
+      // low LOD, independent of the detail window and the landmark registry.
+      ensureAirfield: layers.airfield ? async () => {
+        const layer = await ensureLayer('airfield', layers.airfield, 'airfield');
+        if (regionDisposed) return;
+        layer.visible = true;
+        applyLightingState();
+      } : undefined,
       loadAirfieldNetwork: networkReader(layers.airfieldNetwork),
       loadRoadNetwork: networkReader(layers.roadNetwork),
       get lod() {
@@ -1627,6 +1805,14 @@ export class TheWorldClient {
           waterShaderRig.setReferenceLevel(y, rootGroup.worldToLocal(waterPoint.set(0, y, 0)).y);
         }
       },
+      hasLowBuildings: Boolean(layers.buildings?.low),
+      ensureLandmarkRegistry,
+      finishBaseMaterials,
+      planLandmarks,
+      loadLandmarkBatch,
+      get landmarkProgress() {
+        return landmarkQueue?.progress || {done: 0, total: landmarkRegistry?.landmarks.length || 0, failed: 0};
+      },
       prepareLod,
       releaseDetail,
       setLod,
@@ -1635,6 +1821,7 @@ export class TheWorldClient {
       bindMainCamera(mainCam) {
         if (!mainCam) return;
         detail?.bind(mainCam);
+        trafficCamera = mainCam;
         // Main camera sees Layer 0 (terrain, landmarks, buildings, water) + Layer 1 (roads, 1680 trees, 480 cars, ships)
         mainCam.layers.enable(1);
         // Planar water reflector virtual camera sees ONLY Layer 0 — skipping 2,200+ detail instances in reflection pass!
@@ -1705,6 +1892,7 @@ export class TheWorldClient {
           waterShaderRig?.mirror?.dispose?.();
         }
         rootGroup.traverse((obj) => {
+          if (obj.isInstancedMesh) obj.dispose();
           if (obj.isMesh) obj.geometry?.dispose?.();
         });
       },
@@ -1739,9 +1927,10 @@ export class TheWorldClient {
     const coastalContext = ['san-francisco', 'sydney'].includes(city?.contextStyle) ||
       ['north-america/united-states/california/san-francisco', 'oceania/australia/new-south-wales/sydney'].includes(city?.id);
     const coastalWater = coastalContext || options.clusterId === 'asia/china/hong-kong/hong-kong';
-    const progressive = Boolean(coastalContext && city?.streaming && this.assetSource !== 'local');
+    const progressive = options.progressive ?? Boolean(coastalContext && city?.streaming && this.assetSource !== 'local');
     const largeDistrictCluster = !city && (districtIds?.length || 0) >= 6;
-    if (progressive || largeDistrictCluster) this.glbLimit = 16;
+    if (progressive || largeDistrictCluster) this.glbLimit = Math.min(this.glbLimit, progressive ? 6 : 16);
+    if (progressive) options.onProgress?.({ stage: 'manifest', percent: 12 });
     const reflectionScale = coastalContext ? 0.58 : 0.34;
     const sharedTerrainRig = this.useNodeShaders ? createDetailedTerrainMaterial(THREE, waterLevelM) : null;
     const sharedWaterRig = this.useNodeShaders
@@ -1757,6 +1946,7 @@ export class TheWorldClient {
     const onProgress = options.onProgress || (() => {});
     const progresses = new Array(districtIds.length + tiles.length).fill(0);
     const reportClusterProgress = (idx, p) => {
+      if (progressive) return;
       progresses[idx] = p.percent || 0;
       const avg = Math.round(progresses.reduce((a, b) => a + b, 0) / progresses.length);
       onProgress({ stage: p.stage, label: p.label, percent: Math.min(99, avg) });
@@ -1765,27 +1955,28 @@ export class TheWorldClient {
     const pinnedMaterials = city?.streaming ? new Set() : null;
     const shared = {
       ...options, worldAnchor: anchor, sharedTerrainRig, sharedWaterRig, carCount: 150, shipCount: 5,
-      streamed: Boolean(city?.streaming || largeDistrictCluster),
+      progressive, streamed: Boolean(progressive || city?.streaming || largeDistrictCluster),
       preloadLandmarkIndex: largeDistrictCluster,
-      pinnedMaterials, completeLandmarkBatch: progressive,
+      pinnedMaterials,
     };
+    const initialCount = progressive ? (city ? 0 : 1) : districtIds.length;
+    const loadDistrict = (rid, idx) => this.loadRegion(rid, {
+      ...shared, buildingsOnly: Boolean(city), deferSheets: progressive && !city && idx === 0,
+      districtLayers: city?.districtLayers?.[rid] || city?.districtLayers?.[rid.split('/').pop()],
+      contextVersion: city?.buildId,
+      onProgress: (p) => reportClusterProgress(tiles.length + idx, p),
+    });
     const allRegions = await Promise.all([
       ...tiles.map((tile, idx) => this.loadRegion(tile.id, {
         ...shared,
-        contextCity: city.id,
+        contextCity: city.id, deferSheets: progressive,
         source: {
           regionBase: source.regionBase,
           manifest: { buildId: city.buildId, origin: city.origin, lighting: city.lighting, waterLevelM, ...tile },
         },
         onProgress: (p) => reportClusterProgress(idx, p),
       })),
-      ...districtIds.map((rid, idx) => this.loadRegion(rid, {
-        ...shared,
-        buildingsOnly: Boolean(city),
-        districtLayers: city?.districtLayers?.[rid] || city?.districtLayers?.[rid.split('/').pop()],
-        contextVersion: city?.buildId,
-        onProgress: (p) => reportClusterProgress(tiles.length + idx, p),
-      })),
+      ...districtIds.slice(0, initialCount).map(loadDistrict),
     ]);
     const contextTiles = allRegions.slice(0, tiles.length);
     const subRegions = allRegions.slice(tiles.length);
@@ -1797,9 +1988,12 @@ export class TheWorldClient {
       }
       return null;
     };
+    const updateTerrainCoverage = options.clusterId === 'asia/china/zhejiang/hangzhou'
+      ? createTerrainCoverage(THREE, enu) : null;
     let legacyWaterAssigned = false;
     const refreshLegacyReflection = () => {
       if (city) return;
+      updateTerrainCoverage?.(subRegions);
       const districtsWithWater = subRegions.filter(sr => sr.manifest.layers.water);
       if (!legacyWaterAssigned && subRegions.length === districtIds.length &&
           districtsWithWater.every(sr => sr.layers.water && sr.waterCoverageExtent())) {
@@ -1837,20 +2031,19 @@ export class TheWorldClient {
     let desiredLod = activeLod;
     let disposed = false;
     let focus;
-    const selectWindow = city?.streaming
+    let selectWindow = city?.streaming
       ? metroWindow(enu, contextTiles, subRegions, city.streaming)
       : largeDistrictCluster
         ? districtClusterWindow(enu, subRegions, 4)
         : null;
-    const applyPlan = async (plan, lod, onlyListed = false, bootstrap = false) => {
+    const applyPlan = async (plan, lod) => {
       const changes = [];
       for (const sr of allRegions) {
-        if (onlyListed && !plan.has(sr)) continue;
         const next = plan ? plan.get(sr) ?? 'surface' : lod;
         if (sr.lod !== next) changes.push({ sr, next });
       }
       let ready = 0;
-      const initial = bootstrap || changes.length === allRegions.length && !allRegions[0]?.lod;
+      const initial = changes.length === allRegions.length && !allRegions[0]?.lod;
       const commits = await Promise.all(changes.map(async ({ sr, next }) => {
         const commit = await sr.prepareLod(next);
         if (initial) onProgress({ stage: 'terrain', label: '加载城市地形与建筑…',
@@ -1869,34 +2062,7 @@ export class TheWorldClient {
       if (disposed) return;
       const lod = requested ?? desiredLod;
       const plan = selectWindow?.(focus, lod);
-      if (progressive && plan && lod === 'high') {
-        // Commit the complete context and its low massing first. The low
-        // versions cover every cutout until its own detailed block is ready.
-        const staged = new Map(plan);
-        const upgrade = subRegions.filter(sr => plan.get(sr) === 'high' && sr.lod !== 'high');
-        const focusAtStart = focus;
-        for (const sr of upgrade) staged.set(sr, 'low');
-        if (await applyPlan(staged, lod)) {
-          if (activeLod === 'low') activeLod = 'mid';
-          syncContextFacade(lod);
-          options.onTilesChanged?.();
-        }
-        const distanceToFocus = sr => {
-          const p = enu.wgs84ToLocal(sr.manifest.origin.lon, sr.manifest.origin.lat);
-          return Math.hypot(p.x - focusAtStart.x, p.z - focusAtStart.z);
-        };
-        upgrade.sort((a, b) => distanceToFocus(a) - distanceToFocus(b));
-        for (let i = 0; i < upgrade.length; i += 2) {
-          if (disposed || desiredLod !== lod || focus !== focusAtStart) return;
-          const batch = new Map(upgrade.slice(i, i + 2).map(sr => [sr, 'high']));
-          if (await applyPlan(batch, lod, true)) {
-            syncContextFacade(lod);
-            options.onTilesChanged?.();
-          }
-        }
-      } else {
-        if (await applyPlan(plan, lod)) options.onTilesChanged?.();
-      }
+      if (await applyPlan(plan, lod)) options.onTilesChanged?.();
       if (disposed) return;
       const lodChanged = activeLod !== lod;
       activeLod = lod;
@@ -1908,38 +2074,78 @@ export class TheWorldClient {
       return changeLod(lod);
     };
     let setViewCenter;
+    let stream, mainCamera, cachedLandmarks;
+    let theme = options.theme || 'night', lightMode = options.lightMode || 'asian_games';
+    const overview = city?.spawnPoints?.overview ?? subRegions[0]?.manifest?.spawnPoints?.overview ?? anchor;
+    focus = enu.wgs84ToLocal(overview.lon, overview.lat);
+    const distance = (overview.distanceM || 0) * Math.cos((overview.pitchDeg || 0) * RAD);
+    focus.x += distance * Math.sin((overview.headingDeg || 0) * RAD);
+    focus.z -= distance * Math.cos((overview.headingDeg || 0) * RAD);
     const onFocus = (x, z) => {
       const stage = sampleMetroWater(x, z);
       if (!coastalWater && Number.isFinite(stage)) sharedWaterRig?.setReferenceLevel(stage);
     };
-    let beginStreaming;
-    if (selectWindow) {
-      const overview = city?.spawnPoints?.overview ?? subRegions[0]?.manifest?.spawnPoints?.overview ?? anchor;
-      focus = enu.wgs84ToLocal(overview.lon, overview.lat);
-      const distance = (overview.distanceM || 0) * Math.cos((overview.pitchDeg || 0) * RAD);
-      focus.x += distance * Math.sin((overview.headingDeg || 0) * RAD);
-      focus.z -= distance * Math.cos((overview.headingDeg || 0) * RAD);
-      if (progressive) {
-        const initialWindow = metroWindow(enu, contextTiles, subRegions, {
-          ...city.streaming, maxTiles: Math.min(3, city.streaming.maxTiles || 3),
-          maxDistricts: Math.min(3, city.streaming.maxDistricts || 3),
+    if (progressive) {
+      const windowForCity = () => city
+        ? metroWindow(enu, contextTiles, subRegions, city.streaming ? {
+            ...city.streaming,
+            maxDistricts: Math.min(city.streaming.maxDistricts ?? 4, options.detailDistricts ?? 4),
+          } : {radiusM: Infinity, maxTiles: tiles.length, maxDistricts: districtIds.length, districtRadiusM: Infinity})
+        : districtClusterWindow(enu, subRegions, options.detailDistricts ?? 2, 1, 6);
+      selectWindow = windowForCity();
+      const discover = async () => {
+        if (this.previewIndex && !this.previews) loadPreviewIndex(this.previewIndex).then(index => { this.previews = index; });
+        let missing = 0;
+        const materials = Promise.all(allRegions.map(sr => sr.finishBaseMaterials()));
+        const remaining = districtIds.slice(initialCount);
+        const additions = await mapLimited(remaining, 4, async (id, i) => {
+          if (disposed) return;
+          try { return await loadDistrict(id, initialCount + i); }
+          catch (error) {
+            missing++;
+            console.warn('City manifest unavailable', id, error);
+          }
         });
-        // Region massing files are small. Start with their complete outlines
-        // over the nearby terrain and water instead of waiting for the much
-        // larger full-context tile building meshes.
-        const initialPlan = initialWindow(focus, 'mid');
-        const districtSet = new Set(subRegions);
-        for (const [sr, level] of initialPlan) {
-          if (!districtSet.has(sr)) initialPlan.set(sr, 'surface');
-          else if (level === 'mid') initialPlan.set(sr, 'low');
-          else initialPlan.delete(sr);
+        for (const sr of additions) {
+          if (!sr) continue;
+          if (disposed) { sr.dispose(); continue; }
+          if (city) sr.setWaterSamplerDelegate(sampleMetroWater);
+          else sr.setStaticOverlapOffset(-subRegions.length * 0.03);
+          if (mainCamera) sr.bindMainCamera(mainCamera);
+          sr.applyTheme(theme);
+          sr.setLightMode(lightMode);
+          subRegions.push(sr);
+          allRegions.push(sr);
+          metroGroup.add(sr.group);
         }
-        await applyPlan(initialPlan, 'low', true, true);
-        activeLod = 'low';
-        beginStreaming = () => changeLod();
-      } else {
-        await changeLod(activeLod);
-      }
+        await materials;
+        if (disposed) return missing;
+        selectWindow = windowForCity();
+        refreshLegacyReflection();
+        return missing;
+      };
+      stream = createCityStream({
+        enu, city, tiles: contextTiles, districts: subRegions, discover,
+        select: (point, lod) => selectWindow(point, lod),
+        initialFocus: focus, initialLod: activeLod, landmark: options.landmark,
+        isDisposed: () => disposed, onStatus: options.onStream, onFocus,
+        onIndex(sr) {
+          cachedLandmarks = null;
+          options.onLandmarkIndex?.(sr);
+        },
+        onChange(lod) {
+          refreshLegacyReflection();
+          if (activeLod !== lod || !contextFacade) syncContextFacade(lod);
+          activeLod = lod;
+          options.onTilesChanged?.();
+        },
+      });
+      onProgress({stage: 'terrain', percent: 36});
+      await stream.bootstrap();
+      activeLod = 'low';
+      setViewCenter = stream.setViewCenter;
+    } else if (selectWindow) {
+      await changeLod(activeLod);
       // Coalesce camera movement while a slow request is outstanding. The
       // next pass uses the latest focus and the most recently committed LOD.
       let tracking = false;
@@ -1975,12 +2181,12 @@ export class TheWorldClient {
       metroGroup.add(sr.group);
     }
     refreshLegacyReflection();
-    onProgress({ stage: 'ready', label: '全域加载完成', percent: 100 });
+    onProgress(progressive ? {stage: 'base', percent: 90} : { stage: 'ready', label: '全域加载完成', percent: 100 });
 
-    const totalBuildings = city?.stats?.buildingsCount ??
-      subRegions.reduce((acc, r) => acc + (r.manifest?.stats?.buildingsCount || 0), 0);
-    const totalLandmarks = subRegions.reduce((acc, r) =>
-      acc + (r.landmarks.length || r.manifest.stats?.landmarksCount || 0), 0);
+    const stats = districtIds.map(id => subRegions.find(sr => sr.id === id)?.manifest.stats ??
+      this.catalogCache?.regions?.find(r => r.id === id)?.stats);
+    const totalBuildings = city?.stats?.buildingsCount ?? stats.reduce((n, s) => n + (s?.buildingsCount || 0), 0);
+    const totalLandmarks = stats.reduce((n, s) => n + (s?.landmarksCount || 0), 0);
     const metroManifest = {
       ...(city || {
         adcode: '330100',
@@ -1993,7 +2199,7 @@ export class TheWorldClient {
       schemaVersion: 'theworld.metro/v1',
       id: options.clusterId || 'asia/china/zhejiang/hangzhou',
       origin: anchor,
-      districts: subRegions.map((r) => r.id),
+      districts: districtIds.slice(),
       stats: {
         ...city?.stats,
         buildingsCount: totalBuildings,
@@ -2020,7 +2226,7 @@ export class TheWorldClient {
         },
       },
       get landmarks() {
-        return subRegions.flatMap((sr) =>
+        return cachedLandmarks ??= subRegions.flatMap((sr) =>
           (sr.landmarks || []).map((lm) => ({
             ...lm,
             regionId: sr.id,
@@ -2030,10 +2236,10 @@ export class TheWorldClient {
         );
       },
       get lod() {
-        return activeLod;
+        return stream?.lod ?? activeLod;
       },
       get pendingLod() {
-        return progressive && activeLod !== desiredLod ? desiredLod : null;
+        return stream?.pendingLod ?? null;
       },
       get lightMode() {
         return subRegions[0]?.lightMode || 'asian_games';
@@ -2044,17 +2250,21 @@ export class TheWorldClient {
       setWaterReflectionStage(y) {
         if (!coastalWater && Number.isFinite(y)) sharedWaterRig?.setReferenceLevel(y);
       },
-      setLod,
+      setLod: stream?.setLod ?? setLod,
       setViewCenter,
-      beginStreaming,
-      applyTheme(theme) {
+      beginStreaming: stream?.beginStreaming,
+      prioritizeLandmark: stream?.prioritize,
+      applyTheme(next) {
+        theme = next;
         for (const sr of allRegions) sr.applyTheme(theme);
       },
       setLightMode(mode) {
+        lightMode = mode;
         for (const sr of allRegions) sr.setLightMode(mode);
       },
       bindMainCamera(mainCam) {
         if (!mainCam) return;
+        mainCamera = mainCam;
         mainCam.layers.enable(1);
         for (const sr of subRegions) sr.bindMainCamera(mainCam);
         if (sharedWaterRig?.mirror?.reflector?.getVirtualCamera) {
@@ -2085,10 +2295,11 @@ export class TheWorldClient {
         return { triangles, drawCalls };
       },
       update(dt, allowMotion = true) {
-        for (const sr of allRegions) sr.update(dt, allowMotion);
+        for (const sr of allRegions) if (sr.lod && sr.lod !== 'surface') sr.update(dt, allowMotion);
       },
       dispose() {
         disposed = true;
+        stream?.cancelModels();
         contextFacade?.dispose();
         for (const mat of pinnedMaterials || []) {
           for (const tex of Object.values(mat)) if (tex?.isTexture) tex.dispose();

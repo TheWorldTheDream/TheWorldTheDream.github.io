@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "theworld.plugin/v1",
+  "id": "city-hangar",
+  "name": "城市机库 · City Hangar",
+  "kind": "library",
+  "imports": { "tour": "../flight/plugin.json" },
+  "assets": {
+    "trainer": { "ref": "tour/plane" },
+    "quadcopter": "builtin:drone"
+  }
+}
