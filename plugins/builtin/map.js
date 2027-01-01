@@ -1,9 +1,14 @@
 export function create({ camera, orbit, overview, reducedMotion }) {
+  const fov = 46;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   let dragging = false;
-  function flyTo({ target, distance, yaw, pitch }) {
+  function flyTo({ target, distance, yaw, pitch, spanM }) {
     orbit.goalTarget = target;
-    orbit.goalDist = distance;
+    // Fit a grouped landmark once, without constraining subsequent zoom.
+    // Use the map's FOV even when arriving from a different controller.
+    const fit = spanM > 0 && camera.aspect > 0
+      ? spanM / (2 * camera.aspect * Math.tan(fov * Math.PI / 360)) : 0;
+    orbit.goalDist = Math.max(distance, fit);
     const delta = yaw - orbit.yaw;
     orbit.goalYaw = orbit.yaw + Math.atan2(Math.sin(delta), Math.cos(delta));
     orbit.goalPitch = pitch;
@@ -12,7 +17,7 @@ export function create({ camera, orbit, overview, reducedMotion }) {
     focus: orbit.target,
     get destination() { return orbit.goalTarget; },
     get shadowSpan() { return orbit.distance * 0.82; },
-    fov: 46,
+    fov,
     get followStreet() { return !!orbit.tactical; },
     flyTo,
     activate(goal) { if (goal) flyTo(goal); },

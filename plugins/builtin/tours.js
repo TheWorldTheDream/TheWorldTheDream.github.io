@@ -37,6 +37,19 @@ export const tours = {
     drive: { a: [120.1375, 30.2588, 6.8], b: [120.1508, 30.2588, 6.8] },
   },
   [HANGZHOU_METRO]: {
+    // Horizontal scene spans at the orbit target, including the nearer
+    // setbacks. The two towers have slightly different off-centre targets.
+    landmarkSpansM: {
+      'hangzhou-west-station': 490,
+      'hangzhou-west-station-approach': 530,
+      'hangzhou-west-cloud-gate': 230,
+      'yunmen-centre-tower-a': 596,
+      'yunmen-centre-tower-b': 610,
+      'yunmen-centre-terraces': 540,
+      'efc-british-centre-source-tower': 350,
+      'efc-uk-centre-t2': 404,
+      'efc-live-galleries': 134,
+    },
     overview: { lon: 120.2155, lat: 30.2375, altM: 60, yaw: -2.05, pitch: 0.24, distance: 3150 },
     // Xiaoshan roads/ambient-paths.json (OpenStreetMap contributors,
     // ODbL). Follow sampled streets instead of interpolating across the river.

@@ -4,10 +4,37 @@ import { Group, PerspectiveCamera, Vector3 } from '../vendor/three/three.webgpu.
 import { createJourney } from '../plugins/builtin/journey.js';
 import { create as createDrone } from '../plugins/builtin/drone.js';
 import { create as createCruise } from '../plugins/builtin/cruise.js';
+import { create as createMap } from '../plugins/builtin/map.js';
+import { tours, HANGZHOU_METRO } from '../plugins/builtin/tours.js';
 import { withFollowCamera } from '../sdk/theworld-follow-camera.mjs';
 import { resolvePlugin, PLUGIN_ABI } from '../sdk/theworld-plugin-manifest.mjs';
 
 const close = (a,b) => assert.ok(Math.abs(a-b) < 1e-7, a+' vs '+b);
+
+test('portrait landmark views fit both towers and the station without locking manual zoom', () => {
+  const spans = tours[HANGZHOU_METRO].landmarkSpansM;
+  const camera = new PerspectiveCamera(88, 390/844);
+  const orbit = {target:new Vector3(), yaw:0, pitch:0, distance:600};
+  const map = createMap({camera, orbit, reducedMotion:()=>true});
+  for (const [id,distance] of [['yunmen-centre-tower-a',705], ['yunmen-centre-tower-b',704],
+    ['hangzhou-west-station',698], ['efc-uk-centre-t2',431], ['efc-live-galleries',170]]) {
+    const goal = {target:new Vector3(0,90,0), distance, yaw:.22, pitch:.29, spanM:spans[id]};
+    camera.aspect = 390/844;
+    map.activate(goal);
+    map.step(0);
+    const fitted = orbit.distance;
+    assert.ok(fitted > distance);
+    close(2 * fitted * camera.aspect * Math.tan(map.fov*Math.PI/360), spans[id]);
+    map.wheel(-10);
+    assert.ok(orbit.distance < fitted);
+    camera.aspect = 16/9;
+    map.flyTo(goal);
+    close(orbit.goalDist, distance);
+  }
+  camera.aspect = 390/844;
+  map.flyTo({target:new Vector3(), distance:280, yaw:0, pitch:.2});
+  close(orbit.goalDist, 280);
+});
 function setup() {
   const changes=[];
   return {
