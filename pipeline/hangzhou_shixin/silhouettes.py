@@ -13,7 +13,7 @@ import shapely as sh
 from shapely.geometry import Polygon
 
 from hangzhou_west.geometry import Skin, lift
-from . import baosheng, kaiyuan, lvdu, tailong
+from . import baosheng, hemeijia, kaiyuan, lvdu, tailong
 from .profiles import close, in_parent, mapped
 from .sites import SITES
 
@@ -119,7 +119,28 @@ def bank(m, q):
     m.tint((.122,.139,.178)).slab(low,levels[-1],tailong.HEIGHT,False)
 
 
+def hemeijia_one(m, q):
+    """Both OSM wings of the bent slab stream and retire as one unit."""
+    from .residence import frame
+    west, = in_parent(q, hemeijia.EAST_WING, hemeijia.WEST_WING)
+    h = hemeijia.height(26)
+    m.orient(np.zeros(2),(1.,0.))
+    m.tint((.243,.216,.186)).slab(hemeijia.hinge(q,west),-2.61,h-1.98,False)
+    for part in (q,west):
+        center, u, w, d = frame(part,1)
+        m.orient(center,u)
+        r = h-hemeijia.HEAD
+        m.tint((.122,.191,.239)).box(0.,(r-2.6)/2,0.,2*w-.33,r+2.6,2*d-.48)
+        m.tint((.625,.547,.43))
+        m.box(np.linspace(-w+.42,w-.42,9),r/2,0.,.923,r,2*d)
+        m.box(np.array([-w+.33,w-.33]),r/2,0.,.671,r,2*d-.154)
+        m.box(0.,h-hemeijia.HEAD/2,0.,2*w-.112,hemeijia.HEAD,2*d-.294)
+        m.tint((.38,.32,.272))
+        m.box(0.,np.linspace(hemeijia.LOBBY,r,36)[::2]-.215,0.,2*w+.08,.434,2*d-.169)
+
+
 PLANS = {
+    hemeijia.identity(26): ((str(hemeijia.EAST_WING), str(hemeijia.WEST_WING)), hemeijia_one, ()),
     'hz-xs-refined-416-605026697': (('605026697',), bank, ()),
     'tailong-bank-base': (('1019977194',), pierce, (tailong.BASE,tailong.ANNEX,tailong.BANK)),
     'hz-xs-refined-406-605026698': (('605026698',), blossom, ()),
@@ -158,7 +179,8 @@ def fallback(enu, features, registry=None, *, district=False, tile_bounds=None):
         replaced.update(ways)
         x, z = enu.to_xz(row['lon'], row['lat'])
         m = Skyline(key)
-        m.anchor = np.array([x, row['baseAltM'], z])
+        grade = row.get('metroBaseAltM', row['baseAltM']) if metro else row['baseAltM']
+        m.anchor = np.array([x, grade, z])
         build(m, mapped(ways[0], row['lon'], row['lat']), *args)
         layers.append(m)
     if supplemental:

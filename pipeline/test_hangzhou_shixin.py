@@ -85,6 +85,7 @@ class Shixin(unittest.TestCase):
                1010851633, 1010851634, 544319782,
                605026697,605026698,605026699,605026700,605026701,605026702,
                1085498448,1085498449,1019977194]
+        ids.extend(s.oid for s in self.spec if s.category == 'residential' and s.oid)
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
         layers = [
@@ -415,6 +416,67 @@ class Shixin(unittest.TestCase):
                     self.assertFalse(len(sample(lm, origin, mid)), (key, layer))
                 self.assertAlmostEqual(max(sample(lm, origin, low)) - lm[grade],
                                        targets[key][1], delta=.06, msg=key)
+
+    def test_feihong_decks_and_entrances(self):
+        from hangzhou_shixin.residence import frame
+        city = DISTRICT.parent
+        tile = next(t for t in read(city/'metro.json')['contextTiles'] if t['id']=='r2c4')
+        terrain = mesh(city/tile['layers']['terrain']['mid'])
+        for s in self.spec:
+            if s.city_grade is None:
+                continue
+            lm = self.rows[s.id]
+            h = max(sample(lm, tile['origin'], terrain))
+            self.assertAlmostEqual(lm['metroBaseAltM'], h, delta=.085, msg=s.id)
+            lijin = s.id.startswith('jiangnan-lijin-')
+            (x,z),(u,v),w,d = frame(mapped(s.oid,lm['lon'],lm['lat']),0 if lijin else 1)
+            local = (mesh(DISTRICT/lm['file'])-[x,0,z]) @ [[u,0,-v],[0,1,0],[v,0,u]]
+            deck = max(ray(local,.123,.11,1))
+            self.assertLess(deck, s.height-1.7, s.id)
+            if not lijin:
+                continue
+            self.assertAlmostEqual(deck, s.height-2.61, delta=.015, msg=s.id)
+            for side in (-1,1):
+                # At the abscissa of every support the overhang must be
+                # the uppermost surface, including the two downhill ones.
+                for x0 in (w-.872,w-4.052):
+                    for z0 in (-.581,-4.67,-d+2.18):
+                        cap = np.interp(z0, [-d+.15,-d+3.245,.432], [2.045,2.074,.998])
+                        hits = ray(local, side*x0, -z0, 1)
+                        self.assertAlmostEqual(max(hits), deck+cap+.24, delta=.008, msg=s.id)
+                self.assertGreater(max(ray(local, side*(w+.622), .693, 1)), deck-6, s.id)
+
+    def test_hemeijia_number_one_is_one_slab_with_two_wings(self):
+        from hangzhou_shixin import hemeijia as hm
+        from build_hangzhou_shixin import join_hemeijia
+        slug = hm.identity(26)
+        lm = self.rows[slug]
+        self.assertEqual(self.owners[str(hm.WEST_WING)], [slug])
+        self.assertNotIn(hm.identity(27), self.rows)
+        self.assertEqual(self.rows[hm.identity(20)]['floors'], 34)
+        for k in (19,24,25):
+            self.assertFalse(self.rows[hm.identity(k)]['photoVerified'])
+        q, west = [mapped(oid,lm['lon'],lm['lat']) for oid in (hm.EAST_WING,hm.WEST_WING)]
+        joint = hm.hinge(q,west)
+        for part in (q,west):
+            self.assertGreater(Polygon(joint).intersection(Polygon(part)).area, 5.)
+        group = mesh(DISTRICT/lm['file'])
+        all_low = mesh(DISTRICT/'buildings/low.glb')
+        mid = mesh(DISTRICT/'buildings/mid.glb')
+        origin = read(DISTRICT/'manifest.json')['origin']
+        pivot = LocalENU(origin['lon'], origin['lat']).to_xz(lm['lon'], lm['lat'])
+        for ring in (q,west,joint):
+            x,z = ring.mean(0)
+            deck = max(ray(group,x,z,1))
+            self.assertAlmostEqual(deck, hm.height(26)-hm.HEAD, delta=.92)
+            x,z = pivot + ring.mean(0)
+            self.assertFalse(len(ray(mid,x,z,1)))
+            self.assertAlmostEqual(max(ray(all_low,x,z,1))-lm['baseAltM'], deck, delta=3.)
+        # A rerun cannot drop a separately reviewed asset.
+        rows = {hm.identity(27): dict(replacesOsmIds=[str(hm.WEST_WING)],photoVerified=True)}
+        with self.assertRaises(ValueError):
+            join_hemeijia(rows, self.spec)
+        self.assertIn(hm.identity(27), rows)
 
     def test_north_bank_occlusion(self):
         # Fit to the original 4240x2832 frame of minhe-north. The six

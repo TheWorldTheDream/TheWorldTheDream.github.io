@@ -32,6 +32,8 @@ class Entry:
     category: str = 'skyscraper'
     status: str = 'existing'
     part_heights: dict = field(default_factory=dict)
+    estimated: bool = False
+    city_grade: float | None = None
 
     @property
     def keys(self):

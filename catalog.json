@@ -2,14 +2,14 @@
   "schemaVersion": "theworld.catalog/v1",
   "name": "TheWorld — Open-Source 3D Earth by Administrative Divisions",
   "description": "Public, commercial-safe 3D terrain & Low/Mid/High city models indexed by administrative hierarchy for GitHub Pages + Three.js.",
-  "updatedAt": "2027-01-01T22:01:47.470Z",
+  "updatedAt": "2027-01-01T22:45:42.136Z",
   "defaultRegion": "asia/china/zhejiang/hangzhou/xiaoshan",
   "submodules": {
     "asia/china/zhejiang/hangzhou": {
       "repo": "TheWorldTheDream/asia-china-zhejiang-hangzhou",
       "branch": "main",
-      "commit": "d353c96a48596fc95ea400b1d2ac27689c23b0c4",
-      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4",
+      "commit": "94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849",
+      "rawRootUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849",
       "pagesRootUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou"
     },
     "asia/china/shanghai/shanghai": {
@@ -7566,7 +7566,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/binjiang",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4/binjiang",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849/binjiang",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/binjiang",
       "manifest": "manifest.json",
       "bounds": [
@@ -7658,7 +7658,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/shangcheng",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4/shangcheng",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849/shangcheng",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/shangcheng",
       "manifest": "manifest.json",
       "bounds": [
@@ -7750,7 +7750,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xiaoshan",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4/xiaoshan",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849/xiaoshan",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/xiaoshan",
       "manifest": "manifest.json",
       "bounds": [
@@ -7771,23 +7771,23 @@
       ],
       "stats": {
         "buildingsCount": 3912,
-        "buildingsMidCount": 2603,
-        "landmarkCutouts": 1309,
-        "landmarksCount": 1263,
-        "landmarkBuildingsCount": 1247,
+        "buildingsMidCount": 2596,
+        "landmarkCutouts": 1316,
+        "landmarksCount": 1269,
+        "landmarkBuildingsCount": 1253,
         "unmodeledOver100mCount": 0,
         "heightSources": {
-          "osm": 1490,
+          "osm": 1473,
           "dsm": 16,
           "typology": 2324,
-          "reference": 82
+          "reference": 99
         },
         "buildingArchetypes": {
-          "residential_balcony_tower": 1277,
+          "residential_balcony_tower": 1270,
           "modern_curtain_tower": 684,
           "academic_campus": 265,
           "jiangnan_heritage": 126,
-          "landmark": 8,
+          "landmark": 10,
           "financial_gold_tower": 66,
           "tech_headquarters": 56,
           "industrial_depot": 113,
@@ -7803,8 +7803,8 @@
           "terrainMid": 5601508,
           "water": 2996752,
           "roads": 7381360,
-          "buildingsLow": 6435256,
-          "buildingsMid": 11773060,
+          "buildingsLow": 6509556,
+          "buildingsMid": 11728372,
           "airfield": 1406088
         },
         "triangles": {
@@ -7812,17 +7812,17 @@
           "terrainMid": 186136,
           "water": 64704,
           "roads": 146958,
-          "buildingsLow": 67906,
-          "buildingsMid": 154753,
+          "buildingsLow": 68640,
+          "buildingsMid": 154165,
           "airfield": 30941
         },
         "footprintDuplicatesResolved": 1,
-        "recentPhotoVerifiedLandmarksCount": 57,
-        "recentPhotoVerifiedBuildingCount": 54,
+        "recentPhotoVerifiedLandmarksCount": 70,
+        "recentPhotoVerifiedBuildingCount": 67,
         "legacyPhotoAuditPendingCount": 16,
-        "proceduralLandmarksCount": 1190,
-        "silhouetteSourceCount": 8,
-        "landmarkSilhouettes": 10
+        "proceduralLandmarksCount": 1183,
+        "silhouetteSourceCount": 10,
+        "landmarkSilhouettes": 11
       },
       "tags": [
         "threejs",
@@ -7846,7 +7846,7 @@
       "status": "ready",
       "mount": "submodule",
       "path": "asia/china/zhejiang/hangzhou/xihu",
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4/xihu",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849/xihu",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou/xihu",
       "manifest": "manifest.json",
       "bounds": [
@@ -11417,27 +11417,27 @@
         "inputFootprints": 51337,
         "districtFootprints": 28895,
         "districtDuplicatesRemoved": 0,
-        "districtBuildingsMidCount": 27026,
-        "landmarksCount": 1614,
-        "landmarkBuildingsCount": 1591,
-        "landmarkCutouts": 1869,
-        "recentPhotoVerifiedBuildingCount": 71,
-        "recentPhotoVerifiedLandmarksCount": 78,
+        "districtBuildingsMidCount": 27019,
+        "landmarksCount": 1620,
+        "landmarkBuildingsCount": 1597,
+        "landmarkCutouts": 1876,
+        "recentPhotoVerifiedBuildingCount": 84,
+        "recentPhotoVerifiedLandmarksCount": 91,
         "legacyPhotoAuditPendingCount": 112,
-        "proceduralLandmarksCount": 1424,
+        "proceduralLandmarksCount": 1417,
         "siteSurfacesCount": 1,
         "heightSources": {
-          "osm": 3595,
+          "osm": 3578,
           "dsm": 845,
           "typology": 46800,
-          "reference": 97
+          "reference": 114
         },
-        "cityBuildingLandmarkRatio": 0.0013830180961100181,
-        "detailedBuildingLandmarkRatio": 0.002457172521197439,
+        "cityBuildingLandmarkRatio": 0.001636246761594951,
+        "detailedBuildingLandmarkRatio": 0.002907077349022322,
         "maxBuildingHeightM": 320,
-        "contextBytes": 532181900
+        "contextBytes": 532256656
       },
-      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/d353c96a48596fc95ea400b1d2ac27689c23b0c4",
+      "rawBaseUrl": "https://raw.githubusercontent.com/TheWorldTheDream/asia-china-zhejiang-hangzhou/94c3ab9fc45cceeaf3bc9e7cd65dba6a003e2849",
       "pagesBaseUrl": "https://theworldthedream.github.io/asia-china-zhejiang-hangzhou"
     },
     {

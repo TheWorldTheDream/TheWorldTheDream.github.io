@@ -22,6 +22,7 @@ from build_region import (RasterGrid, LocalENU, _ground_at_lonlat, build_buildin
                           compute_bare_ground, compute_water_elevation_field)
 from build_hangzhou_metro_context import layer
 from hangzhou_shixin.profiles import SOURCES, mapped
+from hangzhou_shixin import hemeijia
 from hangzhou_shixin.silhouettes import fallback
 from hangzhou_shixin.sites import SITES, validate_sites
 from hangzhou_shixin.reviews import definitions, photo_list
@@ -97,6 +98,21 @@ def split_compounds(rows, items):
     del rows[legacy]
 
 
+def join_hemeijia(rows, items):
+    """Migrate the old second mass only with No. 1's complete two-way model."""
+    west, east = hemeijia.identity(27), hemeijia.identity(26)
+    old = rows.get(west)
+    if not old or not any(s.id == east for s in items):
+        return
+    key = str(hemeijia.WEST_WING)
+    if (not any(s.id == east and s.keys == (str(hemeijia.EAST_WING), key) for s in items)
+            or old.get('replacesOsmIds') != [key]
+            or old.get('qualityTier') != 'procedural-footprint'
+            or old.get('photoVerified') or old.get('tallBuildingRank')):
+        raise ValueError('Review Hemeijia 1 west before combining the two wings')
+    del rows[west]
+
+
 def register(spec, row, location, folder, license_text):
     lon, lat, base = location
     output = folder/'landmarks'/f'{spec.id}.glb'
@@ -131,6 +147,10 @@ def register(spec, row, location, folder, license_text):
         if not reviewed or spec.height < 100 or not spec.independent:
             raise ValueError(f'Not an independently verified tower: {spec.id}')
         record.update(tallBuildingRank=spec.rank, independentBuildingId='hz-xs-'+str(spec.oid))
+    if spec.estimated:
+        record['heightEstimated'] = True
+    if spec.city_grade is not None:
+        record['metroBaseAltM'] = spec.city_grade
     if site:
         record.update(independentBuildingId='hz-xs-'+spec.id, cutoutRadiusM=.25,
                       metroBaseAltM=site.city_grade, footprintSource='photo-estimate',
@@ -148,6 +168,11 @@ def register(spec, row, location, folder, license_text):
                              method='保留原 OSM 平面与城市轴向，按地区 DEM 定位。仅按已核对的源轮廓编号替换，不用半径挖去邻楼。'),
         constructionStatus=spec.status, nightLighting=dict(signature=spec.night, supportedModes=MODES),
         materialIds=sorted(set(stats['materialSlots'])))
+    if spec.estimated:
+        audit['heightEstimated'] = True
+    if spec.city_grade is not None:
+        audit['coordinateAudit'].update(metroBaseAltM=spec.city_grade,
+            metroMethod='城市模式按建筑中心在已有城市地形中模上的高程落地。分区模式沿用地区基准。')
     if site:
         audit['referenceSources'].extend(site.urls)
         audit['coordinateAudit'].update(site.audit)
@@ -174,6 +199,8 @@ def tall_inventory(items, manifest):
                               heightM=s.height, heightUrl=s.urls[0], sourceIds=[typed(k) for k in s.keys],
                               landmarkId=s.id, reviewStatus='verified-recent',
                               constructionStatus=s.status, notes=s.assumptions[0])
+        if s.estimated:
+            existing[s.id]['heightEstimated'] = True
     if len({r['rank'] for r in existing.values()}) != len(existing):
         raise ValueError('Duplicate tall-building rank')
     inventory.update(buildings=sorted(existing.values(), key=lambda r: r['rank']), count=len(existing))
@@ -207,6 +234,8 @@ def stage_heights(folder, items):
                 raise ValueError(f'{key} does not belong to {spec.id}')
             profile = 'modern_curtain_tower' if height >= 100 else 'commercial_mall'
             record = overrides.setdefault(key, dict(osmId=key, archetype=profile))
+            if spec.category == 'residential':
+                record['archetype'] = 'residential_balcony_tower'
             record.update(name=spec.name, heightM=height, heightSource=spec.urls[0])
             record.pop('supportingPart', None)
             if spec.photos:
@@ -272,6 +301,7 @@ def build(only=()):
         validate_sites(features, layer(zf,'road')['features'], sites)
     check_shapes(features, items)
     split_compounds(rows, items)
+    join_hemeijia(rows, items)
     owners = {str(key).split('/')[-1]: r['id'] for r in rows.values()
               for key in r.get('replacesOsmIds', [])}
     for item in items:
