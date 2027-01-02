@@ -34,6 +34,7 @@ WINGS = (NW, EAST, SOUTH)
 PODIUM = "hz-xs-refined-003-285385168"
 NAMES = {k: "xiaoshan-agriculture-" + s for k, s in zip(WINGS, ("northwest", "east", "south"))}
 MALL = 14.82
+PAVILION = 20.84
 FLOORS = {NW: 29, EAST: 29, SOUTH: 18}
 TOP = {NW: 110.65, EAST: 111.35, SOUTH: 72.85}
 DECK = {NW: 99.13, EAST: 100.17, SOUTH: 65.58}
@@ -43,7 +44,7 @@ DECK = {NW: 99.13, EAST: 100.17, SOUTH: 65.58}
 # a fraction of the run, and initial/final setbacks below the highest rib.
 FACES = {
     NW: (
-        (-5, 0.213, 0.0, 7.21),
+        (-3, 0.309, 3.22, 9.33),
         (2, 0.0, 0.0, 1.78),
         (2, 0.38, 3.57, 5.36),
         (-3, 0.275, 0.0, 6.37),
@@ -52,14 +53,14 @@ FACES = {
     EAST: (
         (-4, 0.249, 0.0, 5.78),
         (1, 0.0, 0.0, 0.0),
-        (5, 0.208, 0.0, 1.74),
+        (4, 0.239, 0.0, 8.91),
         (-5, 0.224, 0.0, 7.49),
         (4, 0.0, 0.0, 5.66),
         (1, 0.432, 7.54, 7.54),
     ),
     SOUTH: (
-        (-3, 0.24, 0.0, 2.64),
-        (2, 0.0, 0.0, 1.0),
+        (4, 0.239, 0.0, 0.0),
+        (-2, 0.316, 0.93, 0.93),
         (3, 0.299, 1.59, 3.33),
         (-3, 0.25, 0.0, 2.51),
         (-5, 0.189, 0.0, 3.03),
@@ -166,8 +167,10 @@ def pier(a, p, q, n, base, head, depth):
     a["paving"].panels(lift(p, base), lift(q, base), lift(bb, base), lift(aa, base))
 
 
-def runs(q, oid):
+def runs(q, oid, edge=None):
     for (p, r), (count, end, d0, d1) in zip(pairwise(close(q)), FACES[oid], strict=True):
+        if edge is not None and not np.array_equal(p, q[edge]):
+            continue
         top = TOP[oid]
         cuts = np.linspace(0.0, 1.0 - end, abs(count) + 1)
         parts = p + (r - p) * (cuts if count > 0 else 1.0 - cuts)[:, None]
@@ -268,7 +271,9 @@ def crown(a, q, oid):
     deck = DECK[oid]
     polygon = Polygon(q)
     a["shade"].slab(polygon, deck - 0.435, deck, False)
-    strip(a["cast"], q, [deck - 0.092, deck + 0.79, deck + 0.79, deck - 0.068], [0.019, 0.019, -0.264, -0.264])
+    strip(
+        a["cast"], q, [deck - 0.092, deck + 0.79, deck + 0.79, deck - 0.068], [0.019, 0.019, -0.264, -0.264]
+    )
     # Low ventilation plinths behind the grille. Keep the wells around them
     # clear and the perimeter open, including above the shallow south wing.
     inset = polygon.buffer(-9.2, join_style="mitre")
@@ -416,7 +421,11 @@ def plinth(a, start, end, door=False, west=False):
         ys = np.linspace(lo, hi, 4)
         for y0, y1 in pairwise(ys):
             flat_jamb(
-                a["paving"], pts[:-1] + n * 0.377 + arris, pts[1:] + n * 0.377 - arris, y0 + 0.012, y1 - 0.012
+                a["paving"],
+                pts[:-1] + n * 0.377 + arris,
+                pts[1:] + n * 0.377 - arris,
+                y0 + 0.012,
+                y1 - 0.012,
             )
         slab("post", length * 0.5, lo - 0.07, 0.194, length, 0.094, 0.426)
     posts = joints[1:-1:4]
@@ -430,6 +439,130 @@ def plinth(a, start, end, door=False, west=False):
         aperture(a, mid + 0.522 * n, n, min(length * 0.44, 12.1), 5.82, 3.55, 0.236, "post")
 
 
+def north_frame(a, body):
+    """Continuous high stone surround behind the three lower north-facing portals."""
+    start, end = body[:2]
+    along = unit(end - start)
+    n = right(along)
+    length = np.linalg.norm(end - start)
+    mid = (start + end) * 0.5
+    left = DECK[NW] + 1.42
+    top = TOP[NW]
+    # The frame sits inside the bays; it wraps the corner glazing without
+    # closing the main roof well. All pieces are bounded by this elevation.
+    blades(a["cast"], mid - 0.71 * n, n, length - 0.038, 1.216, left, top - 0.099)
+    blades(a["paving"], mid - 0.72 * n, n, length + 0.06, 1.416, top - 0.126, top)
+    for c, width in ((start + 1.162 * along, 2.307), (end - 1.423 * along, 2.818)):
+        blades(a["cast"], c - 0.419 * n, n, width, 1.064, 0.225, top - 0.083)
+        blades(a["travertine"], c + 0.169 * n, n, width - 0.064, 0.147, 0.247, top - 0.093)
+    # Stack real tile courses across the full exposed upper part.
+    seams = np.linspace(start, end, 33)
+    for h0, h1 in pairwise(np.linspace(left, top - 0.076, 10)):
+        flat_jamb(
+            a["travertine"],
+            seams[:-1] - 0.059 * n + 0.016 * along,
+            seams[1:] - 0.059 * n - 0.016 * along,
+            h0 + 0.026,
+            h1 - 0.015,
+        )
+
+
+def hotel_sign(a, body):
+    """White lettering, one character per stone head on the short west face."""
+    start, end = body[:2]
+    wall = end - start
+    n = right(unit(wall))
+    width = np.linalg.norm(wall) * (1 - FACES[SOUTH][0][1]) / 4
+    depth = min(1.087, width * 0.143)
+    centre = start + unit(wall) * 2 * width
+    a["blue"].night_gain = 1.19
+    a["blue"].night_color = (0.83, 0.923, 1.0)
+    blades(a["cast"], centre - 0.584 * n, n, width * 4, 1.103, TOP[SOUTH] - 4.579, TOP[SOUTH] - 0.108)
+    blades(a["travertine"], centre - 0.597 * n, n, width * 4 + 0.027, 1.153, TOP[SOUTH] - 0.121, TOP[SOUTH])
+    channel_letters(
+        a,
+        "全季酒店",
+        centre + n * (depth + 0.022),
+        n,
+        TOP[SOUTH] - 2.78,
+        3.83,
+        width / 3.83,
+        depth=0.257,
+        face="blue",
+        side="post",
+    )
+
+
+def hotel_door(a, p, r):
+    """Recessed bronze portal, lit soffit and glazed cylindrical entry on the side street."""
+    n = right(unit(r - p))
+    t = right(n)
+    centre = (p + r) * 0.5 + t * 2.47
+
+    def box(key, x, d, w, b, lo, hi):
+        blades(a[key], centre + np.asarray(x)[..., None] * t + np.asarray(d)[..., None] * n, n, w, b, lo, hi)
+
+    # The long, low canopy covers a narrower glazed lobby. Its warm rim
+    # runs around both returns, with the louvers behind the lettering.
+    width = 26.08
+    half = width / 2
+    box("shade", 0.0, 1.84, width + 0.74, 4.45, -0.26, 0.274)
+    box("paving", 0.0, 2.12, width + 0.63, 4.01, 0.27, 0.363)
+    box("sand", 0.0, 3.876, width - 0.97, 0.452, 0.36, 0.391)
+    box("gold", 0.0, 4.102, width - 0.98, 0.072, 0.273, 0.36)
+    box("post", 0.0, 1.82, width + 0.039, 4.11, 3.862, 5.941)
+    box("rib", 0.0, 1.83, width + 0.129, 4.21, 5.941, 6.029)
+    box("sand", 0.0, 1.772, width - 0.58, 3.952, 3.761, 3.862)
+    box("rib", np.linspace(-half + 0.19, half - 0.19, 119), 3.944, 0.063, 0.203, 4.216, 5.624)
+    box("rail", 0.0, 4.021, width - 0.18, 0.236, 3.754, 4.247)
+    box("gold", 0.0, 4.065, width - 0.56, 0.088, 5.646, 5.758)
+    box("gold", 0.0, 2.206, width - 0.61, 0.078, 3.728, 3.778)
+    box("light", np.linspace(-11.7, 11.7, 15), 3.435, 0.173, 0.182, 3.686, 3.77)
+    for s in (-1, 1):
+        box("rail", s * (half - 0.233), 1.886, 0.47, 4.198, 0.34, 5.746)
+        box("rib", s * (half - 0.277), 1.81, 0.092, 4.364, 0.335, 5.823)
+        box("gold", s * (half - 0.281), 4.035, 0.07, 0.11, 0.39, 5.736)
+        box("rib", s * 3.847, 0.255, 1.42, 0.604, 0.353, 3.842)
+        box("post", s * 3.867, 0.574, 0.847, 0.06, 1.554, 2.589)
+        box("gold", s * 3.867, 0.612, 0.598, 0.032, 2.25, 2.353)
+        box("sand", s * 3.867, 0.612, 0.486, 0.03, 1.97, 2.074)
+    box("foyer", 0.0, 0.14, width - 0.62, 0.193, 0.357, 3.852)
+    # One solid blind panel on the west, a broad lobby window to the east.
+    box("post", -10.838, 0.362, 3.365, 0.443, 0.356, 3.83)
+    box("sand", -6.069, 0.317, 3.029, 0.409, 0.361, 3.813)
+    box("post", np.linspace(4.61, 12.57, 6), 0.271, 0.079, 0.168, 0.364, 3.816)
+    box("gold", 8.544, 0.406, 7.938, 0.073, 3.317, 3.373)
+    # The rotary drum and two side doors sit well within the canopy edges.
+    angles = np.linspace(-np.pi / 2, np.pi / 2, 35)
+    ring = centre + t * np.sin(angles[:, None]) * 1.725 + n * (0.426 + 1.725 * np.cos(angles[:, None]))
+    for side in (ring[:10], ring[-10:]):
+        a["glass"].wall(side, 0.381, 3.298)
+    for i in (0, 9, 25, 34):
+        blades(a["rail"], ring[i], unit(ring[i] - centre - n * 0.426), 0.093, 0.115, 0.358, 3.398)
+    for low, high in ((0.366, 0.427), (3.272, 3.498)):
+        a["rail"].slab(ring, low, high)
+    for s in (-1, 1):
+        box("post", s * np.array([0.60, 1.625, 2.951]), 0.469, 0.089, 0.147, 0.39, 3.531)
+        box("rib", s * 2.083, 0.596, 0.041, 0.064, 1.09, 2.019)
+    box("post", 0.0, 0.443, 6.073, 0.32, 3.31, 3.561)
+    channel_letters(
+        a, "全季酒店", centre + n * 4.031, n, 4.928, 0.846, 1.53, depth=0.135, face="blue", side="rail"
+    )
+    for dx, word in ((-1.15, "JI"), (0.469, "HOTEL")):
+        channel_letters(
+            a,
+            word,
+            centre + n * 4.135 + t * dx,
+            n,
+            3.999,
+            0.286,
+            1.32,
+            depth=0.064,
+            face="blue",
+            side="rail",
+        )
+
+
 def build(q, oid):
     a = finishes()
     q = ccw(q)
@@ -441,17 +574,43 @@ def build(q, oid):
     # Only street-facing edges have a full storefront. Other sides bear
     # against the retail base, and have a single recessed dividing wall.
     outer = {NW: (0, 1, 4), EAST: (1, 2, 3, 4), SOUTH: (2, 3, 4)}[oid]
+    # The July street photos show upright piers continuing past the top
+    # of the passage on the two public elevations. The rear-facing shop
+    # floors still end against the plaza roof.
+    tall = {NW: 4, EAST: None, SOUTH: 4}[oid]
     for i, (p, t) in enumerate(pairwise(close(q))):
-        if i in outer:
+        levels_here = levels
+        if i == tall:
+            lo = 5.934 if oid == SOUTH else 5.334
+            v, w = body[i], body[(i + 1) % len(q)]
+            levels_here = np.r_[lo, (lo + MALL) * 0.5, levels]
+            flat_jamb(a["foyer"], v, w, 0.207, lo)
+            n = right(unit(w - v))
+            blades(
+                a["post"], (v + w) * 0.5 - 0.065 * n, n, np.linalg.norm(w - v), 2.3, lo - 0.43, lo + 0.006
+            )
+            if oid == SOUTH:
+                hotel_door(a, v, w)
+                hotel_sign(a, body)
+            else:
+                aperture(a, (v + w) * 0.5 + 0.29 * n, n, 13.25, 4.59, 3.96, 0.291, "post")
+            u = np.linspace(v, w, round(np.linalg.norm(v - w) / 1.76) + 1)
+            u = u[np.abs((u - (v + w) * 0.5) @ unit(w - v)) > (13.7 if oid == SOUTH else 6.8)]
+            blades(a["rail"], u + 0.034 * n, n, 0.084, 0.169, 0.19, lo)
+            for a0, b0 in ((p, v), (w, t)):
+                flat_jamb(a["cast"], a0, b0, 0.217, MALL)
+        elif i in outer:
             plinth(a, p, t, i == {NW: 4, EAST: 3, SOUTH: 4}[oid])
         else:
             flat_jamb(a["cast"], p, t, 0.22, MALL)
-    strip(
-        a["cast"], q, [MALL - 0.347, MALL + 0.056, MALL + 0.056, MALL - 0.258], [0.066, 0.066, -1.296, -1.296]
-    )
-    for p, r, h, corner in runs(body, oid):
-        office_bay(a, p, r, h, corner, levels, rng)
+        if i != tall:
+            j = (i + 1) % len(q)
+            a["cast"].slab(np.stack([p, t, body[j], body[i]]), MALL - 0.365, MALL + 0.063)
+        for s, r, h, corner in runs(body, oid, i):
+            office_bay(a, s, r, h, corner, levels_here, rng)
     crown(a, body, oid)
+    if oid == NW:
+        north_frame(a, body)
     return a
 
 
@@ -464,12 +623,118 @@ def shops(q):
     return room
 
 
+def pavilion_frame(room):
+    """Frontage of the upper floor, measured relative to the long shopping elevation."""
+    (wall,) = [
+        (p, r)
+        for p, r in pairwise(close(ccw(np.asarray(room.exterior.coords[:-1]))))
+        if np.linalg.norm(r - p) > 60
+    ]
+    p, r = wall
+    n = right(unit(r - p))
+    centre = (p + r) * 0.5 + 0.51 * right(n) - n * 5.86
+    plan = Polygon(
+        [
+            centre + x * right(n) - y * n
+            for x, y in ((-21.474, 0.0), (21.474, 0.0), (21.474, 15.43), (-21.474, 15.43))
+        ]
+    )
+    if not room.buffer(-1).contains(plan):
+        raise ValueError("Roof pavilion must clear all three shafts and the street parapet")
+    return plan, centre, n
+
+
+def pavilion(a, room):
+    """The name is mounted on six separate faces above the three storeys of shops."""
+    plan, mid, n = pavilion_frame(room)
+    t = right(n)
+    bottom = MALL - 0.448
+    sill, head = bottom + 0.306, PAVILION - 1.36
+    a["cast"].slab(plan, bottom - 0.068, sill)
+    a["shade"].slab(plan, head - 0.312, head)
+    # Return walls, a recessed casement in each pier, and a full-height
+    # light between neighbouring piers. The sign faces the road.
+    for i, (l, r) in enumerate(pairwise(plan.exterior.coords)):
+        if i:
+            p, q = np.array(l), np.array(r)
+            w = unit(q - p)
+            k = right(w)
+            count = round(np.linalg.norm(q - p) / 1.56)
+            pts = np.linspace(p, q, count + 1)
+            flat_jamb(a["smoke"], p, q, sill, head)
+            blades(a["post"], pts + 0.024 * k, k, 0.072, 0.132, sill, head)
+            blades(a["cast"], pts[::3] + 0.14 * k, k, 0.83, 0.34, sill, head)
+    positions = np.linspace(-19.18, 19.18, 6)
+    for j, x in enumerate(positions):
+        c = mid + x * t
+
+        def box(key, dx, d, w, b, lo, hi, base=c):
+            blades(a[key], base + np.asarray(dx)[..., None] * t + d * n, n, w, b, lo, hi)
+
+        box("glass", 0.0, -0.074, 4.62, 0.151, sill, sill + 2.052)
+        box("rail", np.array([-1.10, 0.0, 1.10]), 0.083, 0.081, 0.183, sill, sill + 2.14)
+        box("post", 0.0, 0.058, 2.31, 0.155, sill + 1.581, sill + 1.681)
+        box("cast", np.array([-1.71, 1.71]), 0.17, 1.166, 0.71, sill, sill + 2.081)
+        box("travertine", 0.0, 0.173, 4.592, 0.718, sill + 2.073, PAVILION - 0.345)
+        # Courses of faced stone continue behind the letters.
+        for z in np.linspace(sill + 2.138, PAVILION - 0.428, 5):
+            box("rib", 0.0, 0.535, 4.571, 0.038, z, z + 0.026)
+        box("rib", np.array([-1.78, 1.78]), 0.69, 0.23, 0.316, sill, sill + 0.252)
+        box("light", np.array([-1.78, 1.78]), 0.694, 0.208, 0.201, sill + 0.252, sill + 0.391)
+        if j:
+            centre = -3.836
+            box("dusk", centre, -0.186, 3.172, 0.161, sill, PAVILION - 0.527)
+            box("rail", centre + np.array([-1.528, 0.0, 1.528]), -0.077, 0.096, 0.18, sill, PAVILION - 0.482)
+            for y in (sill + 1.731, sill + 2.49, head - 0.465):
+                box("post", centre, -0.082, 3.12, 0.172, y, y + 0.102)
+    channel_letters(
+        a,
+        "萧山农业大厦",
+        mid + 0.541 * n,
+        n,
+        18.623,
+        2.186,
+        7.672 / 2.186,
+        depth=0.298,
+        face="gold",
+        side="post",
+    )
+    # True openings above the recessed roof, with short perimeter beams
+    # supporting two sets of skew ribs, instead of a tiled roof texture.
+    grid = plan.buffer(0.436, join_style="mitre")
+    strip(
+        a["travertine"],
+        ccw(np.array(grid.exterior.coords[:-1])),
+        [head - 0.131, PAVILION, PAVILION, head - 0.145],
+        [0.084, 0.084, -0.344, -0.344],
+    )
+    axis = unit(t * 0.62 + n)
+    pivot = np.array(grid.centroid.coords[0])
+    for v, pitch, top in ((axis, 2.59, PAVILION - 0.021), (right(axis), 4.145, PAVILION - 0.447)):
+        k = right(v)
+        for i in range(-11, 12):
+            c = pivot + k * i * pitch
+            segment = grid.intersection(sh.LineString((c - 42 * v, c + 42 * v)))
+            if segment.length < 0.82:
+                continue
+            blades(
+                a["paving"],
+                np.mean(sh.get_coordinates(segment), axis=0),
+                k,
+                segment.length,
+                0.379,
+                top - 0.442,
+                top,
+            )
+
+
 def podium(q):
     a = finishes()
     room = shops(q)
     # Only the exterior walls carry windows. No shopfronts inside the towers.
     a["paving"].slab(room, -2.507, 0.237)
     a["shade"].slab(room.buffer(-0.048, join_style="mitre"), MALL - 0.579, MALL - 0.432, False)
+    pavilion(a, room)
     site = Polygon(q)
     walls = ccw(np.asarray(room.exterior.coords[:-1]))
     for p, r in pairwise(close(walls)):
@@ -483,11 +748,11 @@ def podium(q):
         plinth(a, p, r, west, west)
         blades(a["post"], mid - 0.109 * n, n, length, 0.47, MALL - 0.226, MALL + 0.006)
         if west:
-            # Centre the four letters on the stone band above the upper lights.
-            mark = mid
-            channel_letters(
-                a, "农业大厦", mark + 0.365 * n, n, 13.57, 1.861, 1.86, depth=0.267, face="gold", side="post"
-            )
+            # The vertical display recesses break the long band on the north half.
+            for d in (-0.466, -0.407, -0.331, -0.271, -0.157, -0.101):
+                c = mid + d * (p - r)
+                blades(a["post"], c + 0.416 * n, n, 2.532, 0.356, 6.519, 12.554)
+                blades(a["smoke" if d < -0.38 else "foyer"], c + 0.6 * n, n, 2.29, 0.064, 6.613, 12.425)
             for x in (-0.31, 0.31):
                 point = mid + x * (r - p)
                 blades(a["post"], point + 1.76 * n, n, 13.4, 3.71, 4.176, 4.41)
@@ -501,12 +766,34 @@ def proxy(m, q, oid):
     """Trace the same setbacks above the roof when the high tile streams out."""
     m.orient(np.zeros(2), (1.0, 0.0))
     if oid == BASE:
-        m.tint((0.364, 0.227, 0.162)).slab(shops(q).buffer(-0.034, join_style="mitre"), -2.57, MALL, False)
+        room = shops(q)
+        m.tint((0.364, 0.227, 0.162)).slab(room.buffer(-0.034, join_style="mitre"), -2.57, MALL, False)
+        plan, centre, n = pavilion_frame(room)
+        m.tint((0.409, 0.238, 0.181)).slab(plan, MALL, PAVILION, False)
+        for i in range(-2, 3):
+            c = centre + right(n) * i * 7.672 + 0.072 * n
+            flat_jamb(
+                m.tint((0.113, 0.139, 0.157)),
+                c - 1.54 * right(n),
+                c + 1.54 * right(n),
+                MALL,
+                PAVILION - 0.649,
+            )
         return
     q = ccw(q)
     m.tint((0.319, 0.189, 0.147)).slab(q, -2.52, MALL, False)
     body = q - miters(q) * 1.13
     m.tint((0.136, 0.157, 0.181)).slab(body, MALL, DECK[oid], False)
+    if oid == NW:
+        flat_jamb(m.tint((0.354, 0.20, 0.136)), body[0], body[1], DECK[oid] + 1.42, TOP[oid])
+    if oid == SOUTH:
+        flat_jamb(
+            m.tint((0.354, 0.20, 0.136)),
+            body[0],
+            body[0] + (body[1] - body[0]) * 0.761,
+            TOP[oid] - 4.579,
+            TOP[oid],
+        )
     for p, r, h, corner in runs(body, oid):
         n = right(unit(r - p))
         if corner:

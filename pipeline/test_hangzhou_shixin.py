@@ -132,7 +132,7 @@ class Shixin(unittest.TestCase):
             from hangzhou_shixin.agriculture import DECK
             return [(np.zeros(2), DECK[oid])]
         if oid == 285385168:
-            return [(np.array([-28.,12.]),14.82)]
+            return [(np.array([-28.,12.]),20.84), (np.array([-41.,12.]),14.82)]
         if oid == 1089987752:
             second = mapped(1089987753, lm['lon'], lm['lat']).mean(0)
             return [(np.zeros(2), lm['heightM']), (second*.5, 12.43)]
@@ -233,7 +233,19 @@ class Shixin(unittest.TestCase):
         self.assertEqual(legacy[base]['replacesOsmIds'], [str(ag.BASE)])
         podium = self.rows[base]
         self.assertFalse(podium['countsTowardBuildingCoverage'])
-        self.assertAlmostEqual(podium['heightM'], 14.82)
+        self.assertAlmostEqual(podium['heightM'], 20.84)
+        self.assertEqual(podium['floors'],4)
+        mesh_base = mesh(DISTRICT/podium['file'])
+        self.assertGreater(max(ray(mesh_base,-28.,12.,1)),19.1)
+        self.assertLess(max(ray(mesh_base,-41.,12.,1)),15.)
+        # At the upper level the skew grille carries real voids over the
+        # recessed roof. It must not overlap any of the three towers.
+        hits = [max(ray(mesh_base,-29.,z,1)) for z in np.linspace(12.,42.,91)]
+        self.assertGreater(max(hits)-min(hits),1.17)
+        q=mapped(ag.BASE,podium['lon'],podium['lat'])
+        footprint,_,_=ag.pavilion_frame(ag.shops(q))
+        for oid in ag.WINGS:
+            self.assertTrue(footprint.disjoint(Polygon(mapped(oid,podium['lon'],podium['lat']))))
         # Check the delivered files. The two taller crests and lower south
         # corner must agree with the visible envelopes in the May panorama.
         enu = LocalENU(120.25, 30.18)

@@ -221,13 +221,18 @@ def penthouse(a, q):
             blades(a['rail'], posts + v * x, u, 0.049, 1.419, DECK + 1.486, DECK + 1.523)
 
 
-def sign(a, start, end):
-    """White channel letters fixed to rails above the main curtain wall."""
+def sign(a, start, end, side):
+    """Two colours on adjacent elevations, supported on narrow stand-off rails."""
     n = right(unit(end - start))
     mid = (start + end) / 2
-    for yy in [164.88, 167.23]:
-        blades(a['post'], mid + n * 0.446, n, 31.827, 0.198, yy - 0.102, yy + 0.102)
-    channel_letters(a, 'GEC港汇中心', mid + 0.538 * n, n, 166.02, 4.21, pitch=1.128, depth=0.269)
+    if side:
+        a["red"].night_gain = 1.88
+        a["red"].night_color = (1., .023, .012)
+    for yy in [166.37, 168.95]:
+        blades(a['post'], mid + n * 0.446, n, 20.21 if side else 31.827, 0.198, yy - 0.102, yy + 0.102)
+    channel_letters(a, '绿都控股' if side else 'GEC港汇中心', mid + 0.538 * n,
+                    n, 167.68, 4.37, pitch=1.14 if side else 1.037, depth=0.269,
+                    face='red' if side else 'light', side='post')
 
 
 def shops(a, start, end, door=False):
@@ -296,8 +301,8 @@ def build(q, north):
         # Retail elevations on the other two sides belong to the podium.
         if j in ((0, 1) if north else (2, 3)):
             shops(a, start + 0.202 * m[j], end + 0.202 * m[(j + 1) % 4], j == (1 if north else 2))
-        if north and j in (0, 2):
-            sign(a, start, end)
+        if north and j in (0, 1, 2):
+            sign(a, start, end, j == 1)
     penthouse(a, glass)
     # The gap to the inner edge of the screen is only a metal flashing.
     strip(a['rib'], glass, [DECK - 0.068, DECK + 0.027, DECK + 0.032], [0.018, 0.018, -0.148])

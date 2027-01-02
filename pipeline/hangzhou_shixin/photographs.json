@@ -1232,5 +1232,57 @@
     "viewHeightEvidence": "沿外墙向上取景，未见离地高度记录。",
     "sha256": "9c107a202f36ab185150cfcc45a7b5a8fcb56b91273212402946460ccac855c4",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "july-junction": {
+    "descriptionUrl": "https://hotels.ctrip.com/hotels/131301752.html",
+    "author": "全季酒店（杭州钱江世纪城振宁路地铁站店）／携程展示照片，摄影者未署名",
+    "sourceType": "camera-photo",
+    "viewType": "drone",
+    "viewHeightEvidence": "无人机 XMP RelativeAltitude 显示相对起飞点约 60.7 米，不能等同于当地地面净高。",
+    "captureDate": "2025-07-23",
+    "dateEvidence": "原图 5264 × 3942，L2D-20c 的 EXIF DateTimeOriginal 为 2025:07:23 19:14:03。该图经后期处理，以原始拍摄字段判定日期，未据导出或上线时间推算。",
+    "imageId": "1mc3u12000n56t6hf796C.jpg",
+    "imageUrl": "https://dimg04.c-ctrip.com/images/1mc3u12000n56t6hf796C.jpg",
+    "sha256": "6f51b384f60fec9b3fc26c9ea3fdb9dd3df6ab1c76f3e6fa3264770e218a2912",
+    "use": "仅核对建筑外观、楼层关系与可见构造，不嵌入、不分发原图。"
+  },
+  "july-avenue": {
+    "descriptionUrl": "https://hotels.ctrip.com/hotels/131301752.html",
+    "author": "全季酒店（杭州钱江世纪城振宁路地铁站店）／携程展示照片，摄影者未署名",
+    "sourceType": "camera-photo",
+    "viewType": "drone",
+    "viewHeightEvidence": "无人机 XMP RelativeAltitude 显示相对起飞点约 99.2 米，不能等同于当地地面净高。",
+    "captureDate": "2025-07-23",
+    "dateEvidence": "原图 5260 × 3939，L2D-20c 的 EXIF DateTimeOriginal 为 2025:07:23 19:16:46。该图经后期处理，以原始拍摄字段判定日期，未据导出或上线时间推算。",
+    "imageId": "1mc2512000n56tqax41C8.jpg",
+    "imageUrl": "https://dimg04.c-ctrip.com/images/1mc2512000n56tqax41C8.jpg",
+    "sha256": "5a80fd365e64385ae694c75ef48bbae7c22e7269fe426d94349a91714cf6fe5c",
+    "use": "仅核对建筑外观、楼层关系与可见构造，不嵌入、不分发原图。"
+  },
+  "ji-facade": {
+    "descriptionUrl": "https://hotels.ctrip.com/hotels/131301752.html",
+    "author": "全季酒店（杭州钱江世纪城振宁路地铁站店）／携程展示照片，摄影者未署名",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从人行道路面平视，镜头高度未标。",
+    "captureDate": "2025-07-24",
+    "dateEvidence": "原图 9495 × 6330，ILCE-7RM5 的 EXIF DateTimeOriginal 为 2025:07:24 19:15:57。该图经后期处理，以原始拍摄字段判定日期，未据导出或上线时间推算。",
+    "imageId": "1mc7312000n56t3r31085.jpg",
+    "imageUrl": "https://dimg04.c-ctrip.com/images/1mc7312000n56t3r31085.jpg",
+    "sha256": "4771817ef49e22592cdd62775b8422873424c77e3f88428b1f3da65f1dd98557",
+    "use": "仅核对建筑外观、楼层关系与可见构造，不嵌入、不分发原图。"
+  },
+  "ji-porch": {
+    "descriptionUrl": "https://hotels.ctrip.com/hotels/131301752.html",
+    "author": "全季酒店（杭州钱江世纪城振宁路地铁站店）／携程展示照片，摄影者未署名",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从人行道路面平视，镜头高度未标。",
+    "captureDate": "2025-07-24",
+    "dateEvidence": "原图 9495 × 6330，ILCE-7RM5 的 EXIF DateTimeOriginal 为 2025:07:24 19:30:19。该图经后期处理，以原始拍摄字段判定日期，未据导出或上线时间推算。",
+    "imageId": "1mc4o12000n56soo8EE12.jpg",
+    "imageUrl": "https://dimg04.c-ctrip.com/images/1mc4o12000n56soo8EE12.jpg",
+    "sha256": "b1992a4b083b4c18dbe2c9f0fc38e6165189f8590a028fd1c9af2b874db474ee",
+    "use": "仅核对建筑外观、楼层关系与可见构造，不嵌入、不分发原图。"
   }
 }
