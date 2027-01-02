@@ -58,6 +58,7 @@ class Shixin(unittest.TestCase):
 
     def test_separate_tower_openings(self):
         for slug, ids in [
+            ('hz-xs-refined-003-285385168', [605017677,605017678,605017680]),
             ('hz-mega-xiaoshan-184-581811454', [920617152, 920617153]),
             ('hz-mega-xiaoshan-027-1444652623', [1444652622]),
             ('hz-tall-xiaoshan-085-581869894', [604681800]),
@@ -85,7 +86,7 @@ class Shixin(unittest.TestCase):
                1010851633, 1010851634, 544319782,
                605026697,605026698,605026699,605026700,605026701,605026702,
                1085498448,1085498449,1019977194,605017672,605017674,605017675,581848042,
-               1089987752,1089987753]
+               1089987752,1089987753,285385168,605017677,605017678,605017680]
         ids.extend(s.oid for s in self.spec if s.category == 'residential' and s.oid)
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
@@ -127,6 +128,11 @@ class Shixin(unittest.TestCase):
     @staticmethod
     def roof_targets(oid, lm):
         """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid in (605017677,605017678,605017680):
+            from hangzhou_shixin.agriculture import DECK
+            return [(np.zeros(2), DECK[oid])]
+        if oid == 285385168:
+            return [(np.array([-28.,12.]),14.82)]
         if oid == 1089987752:
             second = mapped(1089987753, lm['lon'], lm['lat']).mean(0)
             return [(np.zeros(2), lm['heightM']), (second*.5, 12.43)]
@@ -215,6 +221,40 @@ class Shixin(unittest.TestCase):
         tower = self.rows[expected[0]]
         core = sample(tower, tower, mesh(DISTRICT/tower['file']))
         self.assertLess(max(core),tower['heightM']-5)
+
+    def test_agriculture_split_and_roof_grilles(self):
+        from hangzhou_shixin import agriculture as ag
+        base = ag.PODIUM
+        legacy = {base: dict(replacesOsmIds=[str(ag.BASE), str(ag.EAST)],
+                             qualityTier='procedural-footprint')}
+        with self.assertRaisesRegex(ValueError, 'all three towers'):
+            split_compounds(legacy, [s for s in self.spec if s.id == ag.NAMES[ag.EAST]])
+        split_compounds(legacy, self.spec)
+        self.assertEqual(legacy[base]['replacesOsmIds'], [str(ag.BASE)])
+        podium = self.rows[base]
+        self.assertFalse(podium['countsTowardBuildingCoverage'])
+        self.assertAlmostEqual(podium['heightM'], 14.82)
+        # Check the delivered files. The two taller crests and lower south
+        # corner must agree with the visible envelopes in the May panorama.
+        enu = LocalENU(120.25, 30.18)
+        for k,left,right,top in ((ag.NW,296,327,294),(ag.EAST,263,293,293),(ag.SOUTH,246,277,320)):
+            lm = self.rows[ag.NAMES[k]]
+            triangles = mesh(DISTRICT/lm['file'])
+            self.assertEqual(lm['replacesOsmIds'], [str(k)])
+            self.assertTrue(lm['heightEstimated'])
+            self.assertAlmostEqual(max(sample(lm,lm,triangles)), ag.DECK[k]+1.361, delta=.02)
+            roof = triangles.reshape(-1,3)
+            roof = roof[roof[:,1] > ag.DECK[k]-.05]
+            x,z = enu.to_xz(lm['lon'],lm['lat'])
+            dx = 2061.47 - x - roof[:,0]
+            dz = -5427.554 - z - roof[:,2]
+            col = 766.2 + np.arctan2(dz,dx)*543
+            row = 344.9 - np.arctan2(roof[:,1]-30.5,np.hypot(dx,dz))*543
+            for actual,want in ((col.min(),left),(col.max(),right),(row.min(),top)):
+                self.assertAlmostEqual(actual, want, delta=2.1)
+            # A diagonal screen should expose both the beams and the deck.
+            samples = [max(ray(triangles, x, -4.78, 1)) for x in np.linspace(-10.,10.,41)]
+            self.assertGreater(max(samples)-min(samples), 1.28)
 
     def test_crown_and_vent_clearances(self):
         for oid in (581869885,581869886,920617150,920617151):

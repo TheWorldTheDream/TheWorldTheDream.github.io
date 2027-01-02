@@ -1160,5 +1160,77 @@
     "viewHeightEvidence": "沿路人行道仰望写字楼后的住宅，镜头离地高度未知。",
     "sha256": "91546438bb86f5dc5bee49882b2a9fe81493686299332185956e4f31821cbe91",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-street": {
+    "descriptionUrl": "https://www.xiaoshannongye.cn/",
+    "dateEvidence": "未给拍摄时间。仅核对沿街构造。",
+    "captureDate": "",
+    "author": "杭州写字楼信息网",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从市心北路侧仰看，树冠、商业檐口及三栋塔楼均可见，无拍摄高度记录。",
+    "sha256": "b2d9201140b4ec38791f2c423fcc2cf0c4cb2e7115d25c7b0898b63ab5bba786",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-west": {
+    "descriptionUrl": "https://hz.sydc.anjuke.com/shangban/loupan/l3455207687094788/",
+    "dateEvidence": "无可核实拍摄日期，仅作沿街构造参考。",
+    "captureDate": "",
+    "author": "安居客商办",
+    "imageId": "a3f39840-a92d-11e9-a462-9cb654b19560.cover.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从人行道沿街仰拍，近处可见低栏及铺装。",
+    "sha256": "1962640121197e92759ef9821b2755ede6f5cfd81851b7f482e7cf94484071c9",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-southeast": {
+    "descriptionUrl": "https://www.bxh8.com/show.php?id=2352",
+    "dateEvidence": "拥奥府首开前的历史踏勘，未记录拍摄日，仅核对相对高度和立面布局。",
+    "captureDate": "",
+    "author": "房叔跑盘 No.125",
+    "imageId": "20240112092145-6-285.png",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "从东南侧高处俯看，低于高塔楼冠，可见南楼顶部和附近在建住宅，未标离地高度。",
+    "sha256": "ad74a6beed3c4e77b14938f4967b356aa5b8cd91303f2cb2696571d2f502fbb5",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-grille": {
+    "descriptionUrl": "https://hz.fang.anjuke.com/loupan/518451.html",
+    "dateEvidence": "图中拥奥府尚在施工。只用作历史结构核查，不据此判断当前楼顶设备。",
+    "captureDate": "",
+    "author": "拥奥府楼盘相册 / 安居客",
+    "imageId": "600x450x98c.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "oblique-aerial",
+    "viewHeightEvidence": "在西侧上方俯看，能看到南楼上方透空骨架和东侧工地，未提供测高。",
+    "sha256": "6a0c39bafa5d9c9a5e956a98fec8e2cec6b5cca0d450c40c30c0a39d4c608467",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-lobby": {
+    "descriptionUrl": "https://www.xiaoshannongye.cn/",
+    "dateEvidence": "无拍摄日期，用于判断入口形式。",
+    "captureDate": "",
+    "author": "杭州写字楼信息网",
+    "imageId": "2.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "大堂入口外向内拍摄，能识别回转门，顶棚下的分片灯面和侧门可见。",
+    "sha256": "8aaf5edcd66c94c17e41db1d1acfed339a9013b489384a621ca6dc4cf6ced973",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "agriculture-name": {
+    "descriptionUrl": "https://wapbaike.baidu.com/item/%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%8E%A6/22966603",
+    "dateEvidence": "照片未列拍摄时间，未用来判定近期外观。",
+    "captureDate": "",
+    "author": "农业大厦词条所载局部近照",
+    "imageId": "35a85edf8db1cb134954c31e6104414e9258d109dd27",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿外墙向上取景，未见离地高度记录。",
+    "sha256": "9c107a202f36ab185150cfcc45a7b5a8fcb56b91273212402946460ccac855c4",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

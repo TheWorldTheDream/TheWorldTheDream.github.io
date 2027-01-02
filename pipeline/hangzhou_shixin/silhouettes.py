@@ -14,7 +14,18 @@ import shapely as sh
 from hangzhou_west.geometry import Skin, lift
 from shapely.geometry import Polygon
 
-from . import baosheng, ganghui, hemeijia, kaiyuan, lvdu, minshang, tailong, wanhe_residence, yunzhen
+from . import (
+    agriculture,
+    baosheng,
+    ganghui,
+    hemeijia,
+    kaiyuan,
+    lvdu,
+    minshang,
+    tailong,
+    wanhe_residence,
+    yunzhen,
+)
 from .profiles import close, in_parent, mapped
 from .sites import SITES
 
@@ -153,6 +164,8 @@ def exchange(m, q):
 
 
 PLANS = {
+    agriculture.PODIUM: ((str(agriculture.BASE),), agriculture.proxy, (agriculture.BASE,)),
+    **{name: ((str(k),), agriculture.proxy, (k,)) for k, name in agriculture.NAMES.items()},
     'wanhe-residence-court': (('581869876',), wanhe_residence.proxy, (76,)),
     'wanhe-residence-east': (('581869877',), wanhe_residence.proxy, (77,)),
     'wanhe-residence-north': (('581869878',), wanhe_residence.proxy, (78,)),

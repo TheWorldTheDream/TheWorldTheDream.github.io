@@ -22,7 +22,7 @@ from build_region import (RasterGrid, LocalENU, _ground_at_lonlat, build_buildin
                           compute_bare_ground, compute_water_elevation_field)
 from build_hangzhou_metro_context import layer
 from hangzhou_shixin.profiles import SOURCES, mapped
-from hangzhou_shixin import hemeijia
+from hangzhou_shixin import agriculture, hemeijia
 from hangzhou_shixin.silhouettes import fallback
 from hangzhou_shixin.sites import SITES, validate_sites
 from hangzhou_shixin.reviews import definitions, photo_list
@@ -83,8 +83,21 @@ def split_compounds(rows, items):
     """Move legacy compound entries only when all their ways are claimed once.
 
     A partial rebuild must never leave an empty lot or let another landmark
-    take over a building. Only the old, known three-part entry can migrate.
+    take over a building. Only explicitly reviewed groups can migrate.
     """
+    mall = rows.get(agriculture.PODIUM)
+    if mall and set(mall['replacesOsmIds']) == {str(agriculture.BASE), str(agriculture.EAST)}:
+        keys = {str(k) for k in (agriculture.BASE, *agriculture.WINGS)}
+        selected = {s.id:s.keys for s in items if keys.intersection(s.keys)}
+        expected = {agriculture.PODIUM: (str(agriculture.BASE),),
+                    **{v:(str(k),) for k,v in agriculture.NAMES.items()}}
+        if selected and selected != expected:
+            raise ValueError('The initial Agriculture split needs its podium and all three towers')
+        if selected:
+            if mall.get('photoVerified') or mall.get('qualityTier') != 'procedural-footprint':
+                raise ValueError('Review the previous Agriculture model before separating its towers')
+            # Retain the public landmark id of the original street address.
+            mall['replacesOsmIds'] = [str(agriculture.BASE)]
     legacy = 'nuode-wealth-center'
     keys = {'581869889', '581869890', '1020171745'}
     old = rows.get(legacy)
