@@ -130,6 +130,11 @@ class Shixin(unittest.TestCase):
     @staticmethod
     def roof_targets(oid, lm):
         """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid in (284653501,284653500,284653497,284653498):
+            from hangzhou_shixin import jiajing as jj
+            q=jj.plan(mapped(oid,lm['lon'],lm['lat']),oid)
+            return [(p.mean(0),jj.TOP) for p in jj.housings(q)] + [
+                (q[j:j+2].mean(0)*.87,jj.CORNICE) for j in (0,4)]
         if oid==628255363:
             return [(np.array([-5.3,-3.6]),110.62), (np.array([-.5,7.4]),108.36)]
         if oid in (628255364,628255375):
@@ -288,6 +293,35 @@ class Shixin(unittest.TestCase):
         self.assertEqual(east['floors'],28)
         self.assertFalse(len(sample(east,west,mesh(DISTRICT/west['file']))))
         self.assertFalse(len(sample(west,east,mesh(DISTRICT/east['file']))))
+
+    def test_lofts_keep_folded_elevations_and_two_level_window_reveals(self):
+        from hangzhou_shixin import jiajing as jj
+        corners=[]
+        for i,k in enumerate(jj.ORDER):
+            lm=self.rows[jj.HOUSES[k]]
+            self.assertEqual(lm['floors'],11)
+            self.assertNotIn('tallBuildingRank',lm)
+            self.assertTrue(lm['heightEstimated'])
+            q=jj.plan(mapped(k,lm['lon'],lm['lat']),k)
+            corners.append(np.sign(q[3,1]-q[2,1]))
+            tri=mesh(DISTRICT/lm['file'])
+            # Hit the short east end through a clear part of a bay. The white
+            # ledge is continuous across both halves of one double-height room.
+            p=q[4]+.21*(q[5]-q[4])
+            def front(y):
+                at=ray(tri,y,p[1],0)
+                self.assertTrue(len(at),(k,y))
+                return at[-1]
+            for h in jj.ROWS[:-1]:
+                outer=front(h)
+                self.assertGreater(outer-front(h+1.436),.39)
+                self.assertGreater(outer-front(h+4.266),.39)
+            self.assertAlmostEqual(front(jj.ROWS[-3]+1.436)-front(jj.ROWS[-2]+1.436),
+                                   1.413,delta=.08)
+            self.assertLess(tri[:,:,1].max(),67.)
+            self.assertTrue(all(not len(sample(self.rows[jj.HOUSES[other]],lm,tri))
+                                for other in jj.ORDER if other!=k))
+        self.assertEqual(corners,[1,-1,1,-1])
 
     def test_corridor_snapshot(self):
         report = read(DISTRICT.parent/'shixin-corridor.json')

@@ -19,6 +19,7 @@ from . import (
     baosheng,
     ganghui,
     hemeijia,
+    jiajing,
     kaiyuan,
     lvdu,
     mingcheng,
@@ -165,6 +166,7 @@ def exchange(m, q):
 
 
 PLANS = {
+    **{name: ((str(k),), jiajing.proxy, (k,)) for k, name in jiajing.HOUSES.items()},
     mingcheng.GOLD_ID: ((str(mingcheng.GOLD),), mingcheng.gold_proxy, ()),
     **{row[0]: ((str(k),), mingcheng.slab_proxy, (k,)) for k, row in mingcheng.SLABS.items()},
     agriculture.PODIUM: ((str(agriculture.BASE),), agriculture.proxy, (agriculture.BASE,)),

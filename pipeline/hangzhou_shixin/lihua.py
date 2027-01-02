@@ -1,5 +1,6 @@
 """Camera checks at the Shixin North Road / Lihua Road junction."""
 
+from . import jiajing
 from . import mingcheng as m
 from .evidence import Entry
 from .zhenning import AG_SOUTH, JI_GALLERY, JI_PHOTO_NOTE
@@ -137,5 +138,68 @@ def north_row(key):
     )
 
 
+LOFT = "https://news.lianjia.com/hz/xiaoqu/1815525619446575.html"
+FLOOR = "https://m.fang.com/esf/hz/8_1004077681.html?source_page=13"
+HOUSE = "https://m.fang.com/xiaoqu/hz/2010087934.html"
+VIEWS = (
+    "最北端。约第 2990 至 3385 列。东北角两跨大窗向右折入长立面，十道双层窗下是较暗的商业部分。窗下可辨出零散室外机。",
+    "北侧第二栋。约第 2950 至 2996 列的竖边露在最近一栋左侧。顶边向右上斜走，能辨转折的白框和深色竖隔，右下被挡。",
+    "南侧第二栋。第 2810 至 2950 列的主体外缘、东端白框和斜向窗带可从上看到下，右端大部分被更近的两座遮挡。",
+    "最南端。约第 2790 至 3010 列，左边可见窄端的白色竖框，后排白色折檐沿第 2140 至 2155 行上升。仅露出最高一排的部分深色窗、竖肋和端角，上部结构可辨，往下被前楼挡住。",
+)
+FOCUS = ((116, 12, 120), (72, 12, 120), (111, 13, 124), (78, 14, 121))
+
+
+def loft(key):
+    i = jiajing.ORDER.index(key)
+    position = ("北端", "北侧第二栋", "南侧第二栋", "南端")[i]
+    en = ("north end", "second from north", "second from south", "south end")[i]
+    slope = "东南" if i % 2 == 0 else "东北"
+    name = "佳境天城临街复式楼"
+    return Entry(
+        key,
+        jiajing.HOUSES[key],
+        f"{name}（{position}）",
+        f"Jiajing Tiancheng lofts, {en}",
+        jiajing.TOP,
+        11,
+        None,
+        lambda q: jiajing.build(q, key),
+        f"市心北路西侧，{position}。中段从西向{slope}斜接两端，浅色外框跨过两排窗，底部为灰色商业门面。",
+        "A diagonal residential wing joins two offset ends. Tall windows, inset balconies and terracotta-coloured recesses above a dark shopfront.",
+        [
+            VIEWS[i],
+            "同组早期实景可见双层通高窗、红褐色凹带、外框内的阳台和上部局部内退，底部为石材分隔的商铺。",
+        ],
+        [
+            NORTH_VIEW,
+            JI_PHOTO_NOTE,
+            (
+                "由北向南四个独立折线轮廓依次投影。按当前尺寸推算，四个檐口约在原图第 2228–2256、2196–2210、2163–2183、2143–2152 行。末排仅用露出的屋檐和端部交叉辨认。"
+                "楼名中的方位只用来区分四个模型，不代表正式幢号。"
+            ),
+            (
+                "沿街一排与境合苑常见复式户型相符。公开资料有 11 层、层高 5.4 和 5.6 米两种说法。最北栋可数到十排复式窗。"
+                "按十排各约 5.55 米，下部双层外观的商业基座约 8.3 米，加檐口和浅出屋面构件估约 65 米。旧图层的 120 或 150 米与沿街实拍不符。"
+                "没有核实竣工高度、内部结构、各户有无夹层或每幢的层数差异。"
+            ),
+            "折角保留各楼原轮廓。照片遮挡处按可见同组立面推算，特别是背街窗位、屋面小构件、室外机数量、底层开间及阳台进深。",
+        ],
+        {"july-avenue": VIEWS[i]},
+        [JI_GALLERY, HOUSE, LOFT, FLOOR],
+        "七月暮景中可见零散亮窗和明亮商铺。各户及商铺按窗组模拟，未加楼顶灯带。",
+        FOCUS[i],
+        structure="白色水平分层构件、金属窗框和部分通高开口。承重体系待核。",
+        additional={
+            "jj-yard": "院内水景两旁沿街复式楼的斜面有成组落地窗、窄竖槽和双横缝。临下方商铺有黑色水平百叶。",
+            "jj-court": "从内院可见相对的错位端部，长窗旁为凹入的阳台和通高窄色带。",
+            "jj-deck": "平台上观察，顶层框架处局部退后，短边和长边的封闭墙面比例不同。",
+        },
+        category="residential",
+        estimated=True,
+        photo_review_date=DATE,
+    )
+
+
 def entries():
-    return [gold(), *map(north_row, m.SLABS)]
+    return [gold(), *map(north_row, m.SLABS), *map(loft, jiajing.ORDER)]

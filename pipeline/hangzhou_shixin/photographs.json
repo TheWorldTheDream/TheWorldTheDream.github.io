@@ -1356,5 +1356,41 @@
     "viewHeightEvidence": "站在小区入口处，侧面可见平台转角、门前道路和墙身。",
     "sha256": "dcf2ec589b77e4360a0308205a89979d3be588efc03241df81225c4e3c0ec0fd",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "jj-yard": {
+    "descriptionUrl": "https://m.fang.com/xiaoqu/photo/hz/2010087934.html",
+    "dateEvidence": "照片相册路径含 2016 年，未注明拍摄日期。仅核对原有构造。",
+    "captureDate": "",
+    "author": "房天下 · 佳境天城小区实景",
+    "imageId": "wKgHFVeDCq-ICoXBAAKYrCnoemUAALMHACeON8AApjE411/1400x1050.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从内院水池边仰视，近处两面都是复式的通高窗，底部可对照商业门楣。",
+    "sha256": "1addb74281689cee0a26435b1b432f3cc0ef368917600541534e591ae6aa4b36",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "jj-court": {
+    "descriptionUrl": "https://m.fang.com/xiaoqu/photo/hz/2010087934.html",
+    "dateEvidence": "照片相册路径含 2016 年，未注明拍摄日期。仅核对原有构造。",
+    "captureDate": "",
+    "author": "房天下 · 佳境天城小区实景",
+    "imageId": "wKgHDVeDCrKIIzThAAJIjcXpSocAALMGgFh1HcAAkil347/1400x1050.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "从上部平台俯看广场和临街数楼，实拍高度未注明。",
+    "sha256": "4b7b0d5e62c1f2583a86793a2bc11cfc256e1e28d9b6c15812c5476db2db8f79",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "jj-deck": {
+    "descriptionUrl": "https://mfang.58.com/hz/xinfang/xq100461328/",
+    "dateEvidence": "未注明拍摄日期，仅参照构造。",
+    "captureDate": "",
+    "author": "58 同城爱房 · 顺发佳境天城小区照片",
+    "imageId": "f3a9a226f717010e704f02f39f965df7/400x300.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "elevated",
+    "viewHeightEvidence": "越过商业平台，可见上部栏杆、凹入窗间和轻型顶框，拍摄层高不明。",
+    "sha256": "80df494cf20a4c76022bde70bf7c92dbe49e7ef8bd01022df0454137abc86292",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }
