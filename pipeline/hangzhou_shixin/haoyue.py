@@ -1,6 +1,6 @@
 """Independent assessments of the buildings on both sides of Haoyue Road."""
 from .evidence import Entry
-from . import huahong, nuode, wanhe
+from . import huahong, nuode, wanhe, wanhe_residence
 
 NORD = 'https://www.nd-cf.cn/index.html'
 ZHINK = 'https://www.zhink.cc/index/industry_brand/project/cat_id/18.html'
@@ -72,6 +72,7 @@ def haoyue_entries():
     return [
         metropolitan(True), metropolitan(False),
         wanhe_office(6), wanhe_office(7),
+        *(wanhe_house(k) for k in APARTMENTS),
         Entry(
             581869889, 'nuode-wealth-center', '诺德财富中心 A 座',
             'Nuode Wealth Center A', 155., 37, 120, nuode.tower,
@@ -107,3 +108,74 @@ def haoyue_entries():
             {}, [NORD], '日常低亮度窗光模拟。', (48,21,66),
             independent=False, category='podium'),
     ]
+
+
+# Stable descriptions are by location, not marketing or door numbers.
+APARTMENTS = {
+    76: (
+        '南排东侧', 'Court', 7.30, 11.81,
+        '左边缘起约 130 至 165 像素，前排左侧住宅有圆角和密集阳台，向右露出窄的浅色实墙。',
+        {'farm-west': '原片左侧约第 1250 至 1284 像素，前景两幢白色横框楼之间只有部分上段露出。可见多级屋顶和一列向外挑出的阳台。'},
+    ),
+    77: (
+        '北排东侧', 'East', 6.46, 12.11,
+        '约第 168 至 208 像素，三座相邻暖色端墙中间的一幢。顶部和左边一幢接近，两端的暗色竖带不等宽。',
+        {'paddy': '第 428 至 467 像素，瑰郦双塔右侧、正凯主塔左侧的暖色高楼。屋顶局部高起，一侧有浅色实墙，另一侧阳台连续外挑。西边一幢在这一视角几乎重合。',
+         'harvest-east': '从东偏北看，第 487 至 506 像素有一段带卷角的浅棕色高层，楼顶的台阶和右侧的竖向窗带可见。'},
+    ),
+    78: (
+        '北排西侧', 'North', 7.55, 11.86,
+        '约第 210 至 257 像素，近处与中间楼的端墙断开，右边紧邻浅色竖框的办公楼。冠部有短实墙，窄面上有多级横带。',
+        {'harvest-east': '第 516 至 529 像素，两片前景白色住宅之间。带竖向石柱的办公楼左侧露出另一段浅棕色顶边和阳台，和较近的暖色楼之间留有空隙。'},
+    ),
+}
+
+
+def wanhe_house(k):
+    zh, en, base, grade, may, views = APARTMENTS[k]
+    count = wanhe_residence.FLOORS[k]
+    h = wanhe_residence.height(k)
+    return Entry(
+        581869800+k,
+        'wanhe-residence-'+en.lower(),
+        '万和国际住宅 · '+zh,
+        'Wanhe Residences · '+en,
+        h, count, 148+k-76, lambda q: wanhe_residence.build(q,k),
+        '皓月路两座写字楼以南的石材住宅。圆弧阳台沿短边折回，凸窗旁有一列狭窄的小窗。'
+        + ('朝路口的一面有竖排楼名。' if k==78 else ''),
+        'Stone apartment slab with round loggias, projected window bays and a stepped parapet.',
+        [
+            '项目资料载住宅部分 32、33 层，外墙大面积采用石材干挂。住宅与旁边的 28 层写字楼分开。',
+            may,
+            ('临街一面有四列一组的小窗，中间实墙上有竖排万和国际四字。' if k == 78 else
+             '内部花园的近景可辨出圆弧阳台、转角凸窗、窄窗和石材分格。'),
+        ],
+        [
+            f'按约 {count} 层估算。首层约 4.1 米，标准层约 2.96 米，屋面突出部分约 4.6 米，'
+            f'模型高 {h:g} 米。原 OSM 标 90 米，与层数和透视比对有差距。无竣工标高，误差可达数米，百米临界值待复核。',
+            '以 2025 年 5 月 20 日夏阳航拍的 3000 × 2249 原图左上角为原点，根据相机位置、'
+            '原图 XMP 的 Upright 透视矫正和裁切，按博亚、博地 C、望朝、山水时代、诺德和大象的屋脊校准。'
+            '局部偏差约十余像素。对照两个稻田方位、相邻写字楼和小区街角旧照区分相互遮挡的端面。',
+            '沿用各自 OSM 轴向，方位后缀不代表楼号。背面窗数、转角尺寸和独立门厅根据同一小区的旧照近似复原。'
+            '未核实每栋室内分隔、准确层数、首层入口位置和屋顶设备。未将项目设计示意图当作实拍。',
+        ],
+        {'wheat-may-west': may, **views},
+        [
+            'https://www.kan3721.com/newhouse/show-768.html',
+            'https://hznews.hangzhou.com.cn/chengshi/content/2025-05/22/content_9000041.htm',
+            'https://commons.wikimedia.org/wiki/File:Xiaoshan_Farm_CBD.jpg',
+            'https://www.wanhe-guoji.cn/',
+            'https://hz.5i5j.com/xq_news/100000000001179.html',
+            'https://www.openstreetmap.org/way/1090381284',
+        ],
+        '以户为单位模拟部分开灯，首层门厅保持暖白照明。没有按照片核实逐层亮灯状态。',
+        (98, 13, 160) if k != 78 else (167, 14, 206),
+        structure='高层住宅，石材干挂、弧形阳台、玻璃及金属栏板。主体结构类型待核。',
+        additional={
+            'wanhe-fountain': '近景显示花园侧阳台为弧线，转角处有通长石材水平线，凸窗旁有一列窄窗。用来辨认小区共有构造，不据此分配楼号。',
+            'wanhe-two-offices': '从路口看，两幢竖框办公楼右后侧有一幢浅棕色住宅，白色窗框之间的实墙上有竖排楼名，楼顶中间高、两边低。',
+            'wanhe-lettering': '从路口仰拍，带竖排字的北排西侧住宅在商业裙楼右上方，后面露出一段较远的弧形阳台。',
+        },
+        category='residential', estimated=True, district_grade=base, city_grade=grade,
+        photo_review_date='2027-01-02',
+    )

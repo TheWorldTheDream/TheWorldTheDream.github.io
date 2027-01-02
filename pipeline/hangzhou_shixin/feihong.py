@@ -354,7 +354,7 @@ def yunzhen_entry(west):
             'https://house.hangzhou.com.cn/content/2025-07/08/content_9034453.html',
         ],
         '按分户模拟局部亮灯，首层门厅有暖色檐灯。没有据以判断灯光时序的近期夜景。',
-        (72, 11, 156),
+        (72, 13, 194),
         structure='玻璃幕墙，银灰色金属竖向构件。主体结构和机房标高待核。',
         additional={
             'litai-roofs': '两幢塔楼各有独立完整的屋顶，短边可见竖向分格，中央低层屋面与塔身分开。',

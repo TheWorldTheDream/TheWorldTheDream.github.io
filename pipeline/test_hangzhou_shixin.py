@@ -428,7 +428,7 @@ class Shixin(unittest.TestCase):
                 self.assertAlmostEqual(max(sample(lm, origin, low)) - lm[grade],
                                        targets[key][1], delta=.06, msg=key)
 
-    def test_feihong_decks_and_entrances(self):
+    def test_residential_decks_and_entrances(self):
         from hangzhou_shixin.residence import frame
         city = DISTRICT.parent
         tile = next(t for t in read(city/'metro.json')['contextTiles'] if t['id']=='r2c4')
@@ -442,6 +442,17 @@ class Shixin(unittest.TestCase):
             lijin = s.id.startswith('jiangnan-lijin-')
             (x,z),(u,v),w,d = frame(mapped(s.oid,lm['lon'],lm['lat']),0 if lijin else 1)
             local = (mesh(DISTRICT/lm['file'])-[x,0,z]) @ [[u,0,-v],[0,1,0],[v,0,u]]
+            if s.id.startswith('wanhe-residence-'):
+                roof = s.height-4.63
+                self.assertTrue(lm['heightEstimated'])
+                self.assertAlmostEqual(max(ray(local, .21, -4., 1)), s.height, delta=.01)
+                for sign in (-1., 1.):
+                    self.assertAlmostEqual(max(ray(local, sign*5., 1.5, 1)), roof, delta=.01)
+                    # Both loggias turn through 90 degrees, so the corner
+                    # of the nominal envelope must be clear above grade.
+                    self.assertTrue(len(ray(local, sign*13., 5.95, 1)) > lm['floors'])
+                    self.assertLess(max(ray(local, sign*16., 7.81, 1)), 5.)
+                continue
             deck = max(ray(local,.123,.11,1))
             self.assertLess(deck, s.height-1.7, s.id)
             if not lijin:
@@ -553,6 +564,25 @@ class Shixin(unittest.TestCase):
             local = g @ [[u,0,-v],[0,1,0],[v,0,u]]
             self.assertAlmostEqual(max(ray(local, 12.83, 2.84, 1)), 96.43, delta=.015)
             self.assertAlmostEqual(max(ray(local, -6.82, 0., 1)), 103., delta=.015)
+
+    def test_wanhe_street_lettering_and_office_alignment(self):
+        from hangzhou_shixin.residence import frame
+        prefix = 'wanhe-residence-'
+        for oid, direction in ((581869876, 'court'), (581869877, 'east'), (581869878, 'north')):
+            lm = self.rows[prefix+direction]
+            self.assertEqual(lm['replacesOsmIds'], [str(oid)])
+            (x,z),(u,v),_,_ = frame(mapped(oid,lm['lon'],lm['lat']), 1)
+            tris = mesh(DISTRICT/lm['file'])
+            local = (tris-[x,0,z]) @ [[u,0,-v],[0,1,0],[v,0,u]]
+            # Only the north slab has channel letters proud of the central pier.
+            high = local.reshape(-1, 3)
+            high = high[(abs(high[:,0]) < 2.3) & (high[:,1] > 63) & (high[:,1] < 95)]
+            if direction == 'north':
+                self.assertAlmostEqual(float(high[:,2].min()), -8.649, delta=.016)
+            else:
+                self.assertGreater(high[:,2].min(), 0.)
+            for other in ('581869885', '581869886'):
+                self.assertFalse(len(sample(self.rows[self.owners[other][0]], lm, tris)))
 
     def test_north_bank_occlusion(self):
         # Fit to the original 4240x2832 frame of minhe-north. The six

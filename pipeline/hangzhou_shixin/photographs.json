@@ -1112,5 +1112,53 @@
     "viewHeightEvidence": "透过稻田和高架铁路望向瑰郦中心，前景可见未收割作物。没有镜头离地高度。",
     "sha256": "ab1b20e856546d591c38d0ef6bdb0996f1e9f07f521e9aee812034a09b7bb590",
     "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wheat-may-west": {
+    "descriptionUrl": "https://hznews.hangzhou.com.cn/chengshi/content/2025-05/22/content_9000041.htm",
+    "dateEvidence": "3000 × 2249 原图 EXIF DateTimeOriginal 为 2025:05:20 15:16:08，XMP 记录原片文件名 DJI_20250520151608_0021_D.DNG。",
+    "captureDate": "2025-05-20",
+    "author": "都市快报 夏阳 / 杭州网",
+    "imageId": "81477536-39d0-4a84-bfca-aa76dfbf81f0.JPG",
+    "sourceType": "camera-photo",
+    "viewType": "drone",
+    "viewHeightEvidence": "原始 JPEG 的 DJI XMP 记录相对起飞点 120 米，按航拍高位远景使用，未把它当作百米以下近景。",
+    "sha256": "0cbe16c17a03005ad4f0735ea84c842565770e29b9026fe9956f58c15bb37e85",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wanhe-fountain": {
+    "descriptionUrl": "https://hz.5i5j.com/xq_news/100000000001179.html",
+    "dateEvidence": "历史照片，原始拍摄时间未注明，仅补充阳台和窗扇做法。",
+    "captureDate": "",
+    "author": "我爱我家小区资料",
+    "imageId": "da50b693-2a1f-4623-b594-80e01c1adce0.JPG",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从住宅花园喷泉附近仰拍，镜头离地高度未知。",
+    "sha256": "c9c2dcccfc7e873998c57e1cf79167732d913026524c50333c40d8f6b4abbad1",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wanhe-two-offices": {
+    "descriptionUrl": "https://www.wanhe-guoji.cn/",
+    "dateEvidence": "街角近景未标注原始拍摄时间，仅用于辨认楼栋关系、立面和楼名。",
+    "captureDate": "",
+    "author": "万和国际楼宇资料",
+    "imageId": "1.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "道路信号灯旁仰拍，近处有过街车辆。相机精确高度未知。",
+    "sha256": "2cbcffa6f4758d2cb78308e84141295ba7f07e47a0f348d449edd979717e916e",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "wanhe-lettering": {
+    "descriptionUrl": "https://mfang.58.com/hz/xinfang/xq100463048/huxingtu/",
+    "dateEvidence": "拍摄时间不明，仅用来复核与写字楼相对的位置。",
+    "captureDate": "",
+    "author": "58 同城小区资料",
+    "imageId": "400x300.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "沿路人行道仰望写字楼后的住宅，镜头离地高度未知。",
+    "sha256": "91546438bb86f5dc5bee49882b2a9fe81493686299332185956e4f31821cbe91",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

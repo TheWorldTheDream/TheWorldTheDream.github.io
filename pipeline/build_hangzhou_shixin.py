@@ -32,7 +32,6 @@ from sync_building_provenance import inspect_glb_provenance, write_json
 DISTRICT = Path('asia/china/zhejiang/hangzhou/xiaoshan')
 SOURCE = Path('raw-sources/hangzhou/xiaoshan')
 GENERATOR = 'pipeline/build_hangzhou_shixin.py'
-REVIEW = '2027-01-01'
 MODES = ['daily', 'asian_games', 'golden_gala', 'cyber_pulse']
 
 
@@ -166,7 +165,7 @@ def register(spec, row, location, folder, license_text):
         structuralSystem=spec.structure, keyFeaturesVerified=spec.facts,
         referenceSources=[*spec.urls, *('https://www.openstreetmap.org/'+typed(k) for k in spec.keys)],
         modelAssumptions=spec.assumptions, recentPhotoVerified=reviewed,
-        photoReviewDate=REVIEW, photoReferences=photo_list(spec.photos),
+        photoReviewDate=spec.photo_review_date, photoReferences=photo_list(spec.photos),
         supplementaryReferences=photo_list(spec.additional),
         coordinateAudit=dict(sourceDistrict='xiaoshan', sourceOsmIds=list(spec.keys),
                              pivotWGS84=[lon, lat], baseAltM=base, yawDeg=0,
@@ -185,7 +184,7 @@ def register(spec, row, location, folder, license_text):
         audit['referenceSources'].extend(site.urls)
         audit['coordinateAudit'].update(site.audit)
     if reviewed:
-        if not reviewed_photo_set(audit, date.fromisoformat(REVIEW)):
+        if not reviewed_photo_set(audit, date.fromisoformat(spec.photo_review_date)):
             raise ValueError(f'Invalid photographed exterior evidence for {spec.id}')
         audit['photoReviewedSha256'] = stats['sha256']
     return record, audit

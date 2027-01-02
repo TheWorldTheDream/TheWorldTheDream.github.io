@@ -35,6 +35,8 @@ class Entry:
     estimated: bool = False
     city_grade: float | None = None
     district_grade: float | None = None
+    # Preserve the date of the actual photographic audit across rebuilds.
+    photo_review_date: str = '2027-01-01'
 
     @property
     def keys(self):
