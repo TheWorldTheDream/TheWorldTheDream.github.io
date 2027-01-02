@@ -130,6 +130,29 @@ def join_hemeijia(rows, items):
     del rows[west]
 
 
+def focus_span(spec, model):
+    """Width in metres at the camera target, including perspective and a small margin.
+
+    A radius around a long diagonal plan can pull the camera behind another
+    building on phones. Project the actual local vertices onto the authored
+    sightline and keep the orbit pivot in the middle of the image.
+    """
+    yaw, pitch, distance = spec.focus
+    a, b = np.deg2rad([yaw, pitch])
+    points = np.concatenate([p for skin in model.layers.values() for p in skin.positions])
+    x, y, z = points.T
+    side = x*np.cos(a) - z*np.sin(a)
+    depth = (x*np.sin(a) + z*np.cos(a))*np.cos(b) + (y-spec.height*.5)*np.sin(b)
+    if distance <= depth.max():
+        raise ValueError(f'{spec.id}: viewpoint intersects the facade')
+    width = 2*np.max(np.abs(side) * distance / (distance - depth))
+    # Wide podia need a centre crop on a phone. Pulling back to fit a
+    # whole block crosses the opposite tower (e.g. the GEC south shaft).
+    # Cap the protected span at the authored distance on a 390x844 screen.
+    portrait = 2 * distance * (390/844) * np.tan(np.deg2rad(46/2))
+    return int(min(np.ceil(width*1.065), np.floor(portrait)))
+
+
 def register(spec, row, location, folder, license_text):
     lon, lat, base = location
     output = folder/'landmarks'/f'{spec.id}.glb'
@@ -157,6 +180,7 @@ def register(spec, row, location, folder, license_text):
                   extentRadiusM=radius, triangles=stats['triangles'], bytes=stats['bytes'],
                   qualityTier='photo-reviewed' if reviewed else 'procedural-footprint',
                   photoVerified=reviewed, focusDistanceM=distance, focusPitchDeg=pitch,
+                  focusSpanM=focus_span(spec,model),
                   focusYawDeg=yaw, sourceFootprintCount=len(spec.keys), heightSource=spec.urls[0],
                   countsTowardBuildingCoverage=spec.independent,
                   constructionStatus=spec.status)

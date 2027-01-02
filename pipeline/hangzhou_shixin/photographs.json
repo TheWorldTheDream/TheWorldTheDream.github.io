@@ -1284,5 +1284,77 @@
     "imageUrl": "https://dimg04.c-ctrip.com/images/1mc4o12000n56soo8EE12.jpg",
     "sha256": "b1992a4b083b4c18dbe2c9f0fc38e6165189f8590a028fd1c9af2b874db474ee",
     "use": "仅核对建筑外观、楼层关系与可见构造，不嵌入、不分发原图。"
+  },
+  "ming-pier": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/192878.html",
+    "dateEvidence": "销售期旧照片，外墙有招租或售楼广告。无可靠拍摄日期，仅交叉核对开间、面材与入口。",
+    "captureDate": "",
+    "author": "杭州吉屋网 · 江南明城金座楼盘相册",
+    "imageId": "17557024_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "路口仰拍，门前汽车和底层店面可见。",
+    "sha256": "a6ee1842336daff73c68498c8fda1bd8def724767d81bea69f00b6b5710babb6",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ming-west": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/192878.html",
+    "dateEvidence": "销售期旧照片，外墙有招租或售楼广告。无可靠拍摄日期，仅交叉核对开间、面材与入口。",
+    "captureDate": "",
+    "author": "杭州吉屋网 · 江南明城金座楼盘相册",
+    "imageId": "17557027_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "近距离沿外立面上仰，未标注机位高度。",
+    "sha256": "e5665fbbdb1cc4a5c16aa75860db51c149d9a1ec5a583d125270f9537a606950",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ming-doors": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/192878.html",
+    "dateEvidence": "销售期旧照片，外墙有招租或售楼广告。无可靠拍摄日期，仅交叉核对开间、面材与入口。",
+    "captureDate": "",
+    "author": "杭州吉屋网 · 江南明城金座楼盘相册",
+    "imageId": "17557032_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从路面正对转角拍摄，入口广场及挑檐清晰。",
+    "sha256": "578d91d20d8998997ae199236bc6a3ae9c6fdfe87b72b2145fc408447f8477c0",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ming-wing": {
+    "descriptionUrl": "https://hz.jiwu.com/loupan/192878.html",
+    "dateEvidence": "销售期旧照片，外墙有招租或售楼广告。无可靠拍摄日期，仅交叉核对开间、面材与入口。",
+    "captureDate": "",
+    "author": "杭州吉屋网 · 江南明城金座楼盘相册",
+    "imageId": "17557026_m.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "从小区侧道路斜望，能看到外墙短边与相邻小区。",
+    "sha256": "f340e591dd40d759a65f4ab53f82173e61ec4315c6f3eba70fd661ebbca5cf8c",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ming-bases": {
+    "descriptionUrl": "https://mfang.58.com/hz/xinfang/xq100464161/",
+    "dateEvidence": "没有可靠拍摄日期。只用于补充核对临街店面、门廊、窗格。",
+    "captureDate": "",
+    "author": "58 同城 · 江南明城实景相册",
+    "imageId": "400x300n.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "隔道路口可见店铺与两层商业，未标拍摄高度。",
+    "sha256": "5fcf9357f9083b6973a220f2dffd165a942b9acc855e732cb96486ed7dcafce0",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
+  },
+  "ming-gate": {
+    "descriptionUrl": "https://mfang.58.com/hz/xinfang/xq100464161/",
+    "dateEvidence": "没有可靠拍摄日期。只用于补充核对临街店面、门廊、窗格。",
+    "captureDate": "",
+    "author": "58 同城 · 江南明城实景相册",
+    "imageId": "400x300n.jpg",
+    "sourceType": "camera-photo",
+    "viewType": "ground",
+    "viewHeightEvidence": "站在小区入口处，侧面可见平台转角、门前道路和墙身。",
+    "sha256": "dcf2ec589b77e4360a0308205a89979d3be588efc03241df81225c4e3c0ec0fd",
+    "use": "仅用于核对建筑外观和空间关系，不分发或烘焙原照片。"
   }
 }

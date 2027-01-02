@@ -36,6 +36,8 @@ class Shixin(unittest.TestCase):
         all_towers = reviewed_towers(DISTRICT.parent)
         for s in self.spec:
             lm = self.rows[s.id]
+            self.assertGreater(lm["focusSpanM"],0)
+            self.assertLessEqual(lm["focusSpanM"], 2*lm["focusDistanceM"]*(390/844)*np.tan(np.deg2rad(23)))
             path = DISTRICT/lm['file']
             dossier = read(DISTRICT/'building'/(s.id+'.json'))
             audit = dossier['architecturalAudit']
@@ -86,7 +88,7 @@ class Shixin(unittest.TestCase):
                1010851633, 1010851634, 544319782,
                605026697,605026698,605026699,605026700,605026701,605026702,
                1085498448,1085498449,1019977194,605017672,605017674,605017675,581848042,
-               1089987752,1089987753,285385168,605017677,605017678,605017680]
+               1089987752,1089987753,285385168,605017677,605017678,605017680,628255363]
         ids.extend(s.oid for s in self.spec if s.category == 'residential' and s.oid)
         metro = read(DISTRICT.parent/'metro.json')
         origin = read(DISTRICT/'manifest.json')['origin']
@@ -128,6 +130,12 @@ class Shixin(unittest.TestCase):
     @staticmethod
     def roof_targets(oid, lm):
         """Strike the actual rod tips, wings and stepped roofs, not just a site's pivot."""
+        if oid==628255363:
+            return [(np.array([-5.3,-3.6]),110.62), (np.array([-.5,7.4]),108.36)]
+        if oid in (628255364,628255375):
+            from hangzhou_shixin import mingcheng as m
+            _,q=m.setbacks(mapped(oid,lm['lon'],lm['lat']),oid)
+            return [(np.array(poly.centroid.coords[0]),h) for poly,h,_,_ in m.slab_roofs(q,oid)]
         if oid in (605017677,605017678,605017680):
             from hangzhou_shixin.agriculture import DECK
             return [(np.zeros(2), DECK[oid])]

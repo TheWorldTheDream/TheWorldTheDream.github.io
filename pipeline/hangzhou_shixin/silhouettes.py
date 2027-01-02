@@ -21,6 +21,7 @@ from . import (
     hemeijia,
     kaiyuan,
     lvdu,
+    mingcheng,
     minshang,
     tailong,
     wanhe_residence,
@@ -164,6 +165,8 @@ def exchange(m, q):
 
 
 PLANS = {
+    mingcheng.GOLD_ID: ((str(mingcheng.GOLD),), mingcheng.gold_proxy, ()),
+    **{row[0]: ((str(k),), mingcheng.slab_proxy, (k,)) for k, row in mingcheng.SLABS.items()},
     agriculture.PODIUM: ((str(agriculture.BASE),), agriculture.proxy, (agriculture.BASE,)),
     **{name: ((str(k),), agriculture.proxy, (k,)) for k, name in agriculture.NAMES.items()},
     'wanhe-residence-court': (('581869876',), wanhe_residence.proxy, (76,)),

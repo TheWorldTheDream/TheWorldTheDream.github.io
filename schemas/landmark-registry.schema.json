@@ -33,6 +33,7 @@
           "focusLat": { "type": "number", "minimum": -90, "maximum": 90 },
           "focusAltM": { "type": "number" },
           "focusDistanceM": { "type": "number", "exclusiveMinimum": 0 },
+          "focusSpanM": { "type": "number", "exclusiveMinimum": 0, "description": "Width at the target plane to keep in view. A framed landmark keeps its sightline during idle streaming." },
           "focusYawDeg": { "type": "number" },
           "focusPitchDeg": { "type": "number" },
           "replacesOsmIds": {

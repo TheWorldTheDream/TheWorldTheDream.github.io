@@ -869,7 +869,9 @@ export async function mountWorldDemo(container, options = {}) {
       flyTo({
         target,
         distance: lm.focusDistanceM > 0 ? lm.focusDistanceM : Math.max(210, height * 1.88),
-        spanM: tours[region.id]?.landmarkSpansM?.[lm.id],
+        // A tour can frame several buildings. Otherwise use the authored
+        // facade width so a long stream cannot orbit into a neighbour.
+        spanM: tours[region.id]?.landmarkSpansM?.[lm.id] ?? lm.focusSpanM,
         yaw: Number.isFinite(lm.focusYawDeg) ? THREE.MathUtils.degToRad(lm.focusYawDeg) : yaw,
         pitch: Number.isFinite(lm.focusPitchDeg) ? THREE.MathUtils.degToRad(lm.focusPitchDeg) : 0.23,
       });

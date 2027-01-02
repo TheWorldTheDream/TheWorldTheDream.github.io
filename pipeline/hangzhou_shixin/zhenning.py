@@ -256,7 +256,7 @@ def agriculture_entries():
         },
         [AG_SITE, AG_ROOM, FARM, JI_GALLERY],
         "模拟商铺暖光和楼名金色光泽。",
-        (269, 13, 136),
+        (309, 10, 151),
         category="commercial",
         independent=False,
         estimated=True,
